@@ -5,6 +5,7 @@ namespace Sovereign.View;
 public sealed partial class Game
 {
     private const string WaitingForUpdate = "Order queued until the current update finishes";
+    private bool _receiptPending;
     private bool _clockFeedback, _holdAim, _inputFrame, _gaveInputFrame, _discreteInput, _gaveMotionFrame;
 
     // Compile these dispatch paths during the first campaign load. Preparing
@@ -38,6 +39,9 @@ public sealed partial class Game
         Prepare((Action<Sovereign.Core.CombatStrike, float, bool, bool>)_view.Units.Strike);
         Prepare((Func<BattleCue, Vector3, int, ulong, bool>)_audio!.PlayBattle);
         _view.Combat.PrepareEffects();
+        // Roster tiles normally cause their first SVG rasterization mid-click.
+        foreach (string icon in new[] { "sword", "shield", "crown", "compass", "crew", "market" })
+            _ = Heraldry.Icon(icon, 20);
         Prepare((Action<InputEventMouseButton>)MouseButtonInput);
         _preparedDispatch = true;
     }
@@ -158,6 +162,8 @@ public sealed partial class Game
 
     private void HoldInput(InputEvent input)
     {
+        if (input is InputEventKey { Pressed: true, Echo: false } or InputEventMouseButton { Pressed: true })
+            _receiptPending = true;
         if (TryClockInput(input) || TryCameraInput(input)) return;
         if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true, DoubleClick: false } press &&
             CanPreviewBox(press.Position))
@@ -207,19 +213,19 @@ public sealed partial class Game
     // presses a key in the very next frame, do not let the earlier hover
     // consume the command's opportunity to draw. A third frame always
     // makes progress, even with alternating clicks and moves.
-    private bool PresentInputFirst()
+    private bool PresentInputFirst(bool afterHitch = false)
     {
         bool due = Speed < 0 || _accumulator >= Sim.Step;
         bool canPresent = !_gaveInputFrame || (_gaveMotionFrame && _discreteInput);
         // A pointer event already applied to the current world should not
         // wait behind a fresh daily close. At high speeds also protect it
         // before the one-second service batch if the debt is still small.
-        // At 4x a single frame can add nearly a whole tick of debt. Leave
-        // the pointer one frame of room at two ticks, but never at three.
+        // Let motion reach the first frame after a stall even if catch-up
+        // is due. On ordinary 4× frames reserve the clock at 2.5 ticks.
         // The existing one-frame allowance prevents motion from starving ticks.
         bool defer = _inputFrame && canPresent && due && Speed != 0 &&
             !Sim.TickInProgress && _fieldWork == null && (_discreteInput || Speed > 0 &&
-                (_accumulator < (Speed == 4 ? 2.5 : 1.5) * Sim.Step || NextTickDay != Sim.Day ||
+                (afterHitch || _accumulator < (Speed == 4 ? 2.5 : 1.5) * Sim.Step || NextTickDay != Sim.Day ||
                     Speed > 1 && _accumulator < 3 * Sim.Step && (Sim.Tick + 1) % Sim.Rules.TickRate == 0));
         _gaveMotionFrame = defer && !_discreteInput;
         _gaveInputFrame = defer;

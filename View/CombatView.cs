@@ -120,7 +120,7 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
         _active.Add(new(strike,viewer,from,to,launch,cue,due,0,!source,!destination,handSling,weapon,fieldShot,source,destination));
     }
 
-    public void Render(float dt, bool reduced)
+    public void Render(float dt, bool reduced, Vector3? prepare = null)
     {
         _pieces.Begin();
         _shot.Begin();
@@ -200,6 +200,12 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
             _active[i] = blow with { Age = age };
             if (target && age >= blow.Due)
                 Impact(blow, age - blow.Due, reduced || camera.Size > 108);
+        }
+        if (prepare is Vector3 below)
+        {
+            _pieces.PrepareMaterial(below);
+            _shot.PrepareMaterial(below);
+            _smoke.PrepareMaterial(below);
         }
         _pieces.End();
         _shot.End();

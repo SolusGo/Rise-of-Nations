@@ -96,8 +96,12 @@ public sealed partial class Simulation
 {
     public SoldierRank Rank(Citizen soldier)
     {
-        int level = Array.FindLastIndex(Rules.Service.PromotionExperience, value => soldier.Experience >= value);
-        return (SoldierRank)Math.Max(level, 0);
+        // Called for morale and discipline throughout a formation review.
+        // Preserve the last matching threshold even for custom rule sets.
+        var thresholds = Rules.Service.PromotionExperience;
+        for (int level = thresholds.Length - 1; level > 0; level--)
+            if (soldier.Experience >= thresholds[level]) return (SoldierRank)level;
+        return (SoldierRank)0;
     }
 
     public Company? FormCompany(int nation, IEnumerable<int> ids, string title)

@@ -123,7 +123,7 @@ public sealed partial class Terrain
         {
             land = -28;
             float coast = 49 + (Noise(p, 18) - .5f) * 10;
-            foreach (Point capital in _towns.At(p))
+            foreach (Point capital in _towns.CellSpan(p))
             {
                 var offset = p - capital;
                 // Extend three headlands while leaving sheltered bays within
@@ -164,8 +164,8 @@ public sealed partial class Terrain
         foreach (var lake in _lakes)
             height = MathF.Min(height, (p.DistanceTo(lake) - 13) * 0.61f);
 
-        var towns = _towns.At(p);
-        for (int i = 0; i < towns.Count; i++)
+        var towns = _towns.CellSpan(p);
+        for (int i = 0; i < towns.Length; i++)
         {
             Point town = towns[i];
             float blend = Smooth(Math.Clamp((56 - town.DistanceTo(p)) / 14, 0, 1));
@@ -357,8 +357,8 @@ public sealed partial class Terrain
         // slope samples for points inside 41 m. Gentle is at least 3.8 m.
         // Smooth's maximum derivative is 1.5, so each axis is bounded by
         // 1.5 * (4/40 + 1.8/12) = .375 and total slope stays below .54.
-        var towns = _towns.At(p);
-        for (int i = 0; i < towns.Count; i++)
+        var towns = _towns.CellSpan(p);
+        for (int i = 0; i < towns.Length; i++)
             if ((towns[i] - p).LengthSquared <= 41 * 41) return true;
         // Many routes revisit the exact same grid and entrance coordinates. Use the full float bits as the cache key.
         int x = BitConverter.SingleToInt32Bits(p.X), y = BitConverter.SingleToInt32Bits(p.Y);
@@ -372,9 +372,9 @@ public sealed partial class Terrain
 
     public float Fertility(Point p)
     {
-        var towns = _towns.At(p);
+        var towns = _towns.CellSpan(p);
         float village = 0;
-        for (int i = 0; i < towns.Count; i++)
+        for (int i = 0; i < towns.Length; i++)
             village = Math.Max(village, Math.Clamp(1 - towns[i].DistanceTo(p) / 58, 0, 1));
         return Math.Clamp(0.16f + Noise(p, 18) * 0.63f + village * 0.37f - Slope(p) * 0.46f, 0, 1);
     }

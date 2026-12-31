@@ -1,12 +1,25 @@
-# Playing The Seat of Power · 0.18.1
+# Playing The Seat of Power · 0.18.2
 
 Use [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) in the installed checkout. If you have the Windows archive, extract the entire folder before starting **SOVEREIGN.exe**.
+
+### Display settings
+
+On a fresh Windows profile, 0.18.2 caps the game at 60 FPS and turns VSync off. If you have saved performance settings, the game uses your saved frame limit. Choose **60 FPS** under **Frame limit** to match the Windows tests.
+
+If you see screen tearing, close the game and add these lines to `override.cfg` next to `SOVEREIGN.exe`. If the file already contains a `[display]` section, add the setting there. Restart the game to apply it.
+
+```ini
+[display]
+window/vsync/vsync_mode.windows=1
+```
+
+Remove that setting to restore the release default. The separate **0.18.2 Dev** launcher supports `SOVEREIGN_USE_VSYNC=1` for preview H.
 
 ### Open a checkpoint
 
 The official build uses the regular Windows campaign library under `%APPDATA%\Godot\app_userdata\SOVEREIGN\campaigns`. Keep copies of older saves before writing in format 31. Earlier builds may be unable to read an upgraded campaign.
 
-To continue a preview world, use **Open checkpoint** in the campaign library. Choose a copy of the saved JSON or compressed JSON file. For the 0.18.1 development build, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0181\Godot\app_userdata\SOVEREIGN\campaigns`. For 0.17.23, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-01723\Godot\app_userdata\SOVEREIGN\campaigns`. The checkpoint opens paused as a separate campaign. [Personal nation designs](../NationPresets.md) already use the shared library.
+To continue a preview world, use **Open checkpoint** in the campaign library. Choose a copy of the saved JSON or compressed JSON file. For the 0.18.2 development build, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0182\Godot\app_userdata\SOVEREIGN\campaigns`. For 0.18.1, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0181\Godot\app_userdata\SOVEREIGN\campaigns`. For 0.17.23, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-01723\Godot\app_userdata\SOVEREIGN\campaigns`. The checkpoint opens paused as a separate campaign. [Personal nation designs](../NationPresets.md) already use the shared library.
 
 ### Find the next available decision
 

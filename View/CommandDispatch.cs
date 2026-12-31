@@ -60,7 +60,6 @@ public sealed partial class Game
         _alertTimes.Clear();
         _nextAlert=0;
         ResetBulletins();
-        _rosterKey="";
         _viewMode=0;
         _rallyKind=null;
         _reverse=false;

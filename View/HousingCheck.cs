@@ -39,7 +39,8 @@ public sealed partial class Game
         ScheduleTicks(5, true);
         if (_accumulator != debt) throw new InvalidOperationException("Pause changed outstanding ticks.");
         ScheduleTicks(2, true);
-        if (_peakDueTicks != TickCapacity || _accumulator != TickCapacity * Sim.Step || _throttledSeconds <= 0)
+        double limit = Math.Max(TickCapacity * Sim.Step, 4);
+        if (_peakDueTicks != (int)(limit / Sim.Step) || _accumulator != limit || _throttledSeconds <= 0)
             throw new InvalidOperationException("Unbounded or unreported simulation debt.");
         SetSpeed(0);
         _accumulator = _throttledSeconds = _peakDueTicks = 0;
@@ -240,6 +241,8 @@ public sealed partial class Game
             GD.Print("Verified 30 maximum-length company names and the final management button at 110%.");
             var observed = Simulation.New(_rules, 42, world: WorldSettings.Standard with { Spectator = true, Reconnaissance = true }, allComputer: true);
             Mount(observed, true);
+            if (_dispatchButton != null || _tiles.Count != 0)
+                throw new InvalidOperationException("Spectator campaign retained the player's command strip.");
             CheckFramePacing();
             SetSpeed(0);
             var reference = Simulation.Load(_rules, observed.Save());

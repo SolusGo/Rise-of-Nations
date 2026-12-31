@@ -154,8 +154,7 @@ public sealed partial class Game
                 _observeAfterVictory = true;
                 Sim.SetObservationNation(-1);
                 ClearSelection();
-                _hud?.Root.QueueFree();
-                _hud = new Hud(_canvas, this, _view.Nations);
+                MountSpectatorHud();
                 CloseOverlay();
             });
             MenuButton(buttons, "Save as", () => ShowSaveName());

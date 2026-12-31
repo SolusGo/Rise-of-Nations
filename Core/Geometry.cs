@@ -108,7 +108,7 @@ public sealed class SpatialIndex<T>(float bucketSize, int halfCells = 0)
     public IReadOnlyList<T> At(Point p)
     {
         var (x, y) = Cell(p);
-        return Entries(x, y) is { } entries ? entries : [];
+        return Entries(x, y) is { } entries ? entries : Array.Empty<T>();
     }
 
     public IEnumerable<T> Over(Point a, Point b)

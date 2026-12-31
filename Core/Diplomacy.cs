@@ -195,9 +195,14 @@ public sealed partial class Simulation
     {
         if(traveller==owner)return true;
         if(!HasDiplomacy)return false;
-        if(!_inTick)
-            return !MayFight(traveller,owner) && State.Treaties.Values.Any(agreement =>
-                agreement.Proposer==traveller && agreement.Receiver==owner && GatePassCurrent(agreement));
+        if (!_inTick)
+        {
+            if (MayFight(traveller, owner)) return false;
+            foreach (var agreement in State.Treaties.Values)
+                if (agreement.Proposer == traveller && agreement.Receiver == owner && GatePassCurrent(agreement))
+                    return true;
+            return false;
+        }
         if(_passTick!=Tick || _passCount!=State.Treaties.Count)
         {
             _gatePasses.Clear();

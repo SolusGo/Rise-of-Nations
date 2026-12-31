@@ -8,11 +8,30 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
+    // Keep the handoff between the first selection, update and draw visible.
+    // Times are relative to the prior ProcessFrame signal, including delivery
+    // of input and camera orders. Held frames do not have a fresh scene.
+    private struct FrameTrace
+    {
+        public long Process, Scene, Orders, Hud, BeforeDraw, AfterDraw;
+    }
+    private FrameTrace _trace;
+    private readonly record struct FrameEvidence(int Frame, long Tick, double DurationMs,
+        double ProcessAtMs, double SceneAtMs, double OrdersAtMs, double HudAtMs,
+        double PreDrawAtMs, double PostDrawAtMs, double PauseMs, int Selected);
+    private FrameEvidence FrameReport(int index, long start, double duration, double pause)
+    {
+        double At(long t) => t < start ? -1 : Stopwatch.GetElapsedTime(start, t).TotalMilliseconds;
+        return new(index, Sim.Tick, duration, At(_trace.Process), At(_trace.Scene), At(_trace.Orders),
+            At(_trace.Hud), At(_trace.BeforeDraw), At(_trace.AfterDraw), pause, Soldiers.Count);
+    }
+
     private long _firstInput, _waitingForRender, _inputForDraw;
     private SampleWindow? _inputToDraw;
 
     private void MeasureCommittedDraw()
     {
+        _trace.AfterDraw = Stopwatch.GetTimestamp();
         if (_inputForDraw == 0) return;
         _inputToDraw?.Add(Stopwatch.GetElapsedTime(_inputForDraw).TotalMilliseconds);
         _inputForDraw = 0;
@@ -176,6 +195,12 @@ public sealed partial class Game
             var phaseUploadBytes = new long[phases.Length];
             int frames = 0, peakReplans = 0, peakVisible = 0, phase = -1;
             long oldestReplanTicks = 0, peakDrawCalls = 0;
+            var opening = new FrameEvidence[4];
+            FrameEvidence slowest = default;
+            // Keep the other hitches too. A long renderer wait can mask an
+            // unrelated autosave or day-boundary spike in the same trial.
+            var stalls = new List<FrameEvidence>(12);
+            var drawIntervals = new SampleWindow();
             double worstFrame = 0;
             int worstFrameIndex = 0;
             long worstFrameTick = 0;
@@ -223,9 +248,16 @@ public sealed partial class Game
                 double time = Stopwatch.GetElapsedTime(start, now).TotalSeconds;
                 if (time - memory[^1].Seconds >= 1) SampleMemory(time);
                 var currentPause = GC.GetTotalPauseDuration();
+                if (_trace.BeforeDraw >= last && _trace.AfterDraw >= _trace.BeforeDraw)
+                    drawIntervals.Add(Stopwatch.GetElapsedTime(_trace.BeforeDraw, _trace.AfterDraw).TotalMilliseconds);
+                if (frameTime > 50 && stalls.Count < 12)
+                    stalls.Add(FrameReport(frames + 1, last, frameTime, (currentPause - previousPause).TotalMilliseconds));
+                if (frames < opening.Length)
+                    opening[frames] = FrameReport(frames + 1, last, frameTime, (currentPause - previousPause).TotalMilliseconds);
                 if (frameTime > worstFrame)
                 {
                     worstFrame = frameTime;
+                    slowest = FrameReport(frames + 1, last, frameTime, (currentPause - previousPause).TotalMilliseconds);
                     worstFrameIndex = frames + 1;
                     worstFrameTick = Sim.Tick;
                     worstFramePauseMs = (currentPause - previousPause).TotalMilliseconds;
@@ -345,6 +377,7 @@ public sealed partial class Game
                 sceneNodes = GetTree().GetNodeCount(),
                 logicalWidth = canvas.X, logicalHeight = canvas.Y,
                 sliceTiming = _benchmarkSlices.Summary(), frameTiming = samples.Summary(), tickTiming = _benchmarkTicks.Summary(), presentationTiming = _benchmarkPresentation.Summary(),
+                opening, slowest, stalls, drawIntervals = drawIntervals.Summary(),
                 drawWork = _drawSlices.Summary(), drawJoin = _drawJoins.Summary(),
                 selectionSize, inputToUpdate = _inputDelay.Summary(), hudRefresh = _hudRefresh.Summary(),
                 inputToCommittedDraw = _inputToDraw?.Summary(),

@@ -79,7 +79,11 @@ public sealed partial class Simulation
 
     private void RefitAtDepot(Citizen soldier)
     {
-        if (!NeedsArrows(soldier) && !NeedsRepair(soldier)) return;
+        if (NeedsArrows(soldier) || NeedsRepair(soldier)) FindRefitDepot(soldier);
+    }
+
+    private void FindRefitDepot(Citizen soldier)
+    {
         foreach (var depot in _sites.Around(soldier.Position, 11).Where(b => b.Nation == soldier.Nation &&
                      b.Complete && b.Health > 0 && DepotCapacity(b, Resource.Food) > 0)
                  .OrderBy(b => b.Position.DistanceTo(soldier.Position)).ThenBy(b => b.Id))

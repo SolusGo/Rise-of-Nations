@@ -14,6 +14,7 @@ public sealed partial class Game
     private ulong _seenAt;
     private Transform3D _screenTransform;
     private float _screenZoom;
+    private Vector2 _screenSize;
     private int _lastIdleSoldier;
     private int _selectionPage, _viewMode;
     private int[] _marqueeIds = [];
@@ -141,13 +142,16 @@ public sealed partial class Game
     private void VisibleUnits(bool force = false)
     {
         ulong now = Time.GetTicksMsec();
-        if (!force && _seenAt != 0 && now - _seenAt < 110 && _screenTransform == Camera.GlobalTransform &&
+        var viewport = GetViewport().GetVisibleRect();
+        if (!force && _seenAt != 0 && _screenSize == viewport.Size && now - _seenAt < 110 && _screenTransform == Camera.GlobalTransform &&
             _screenZoom == Camera.Size) return;
         _seenAt = now;
         _screenTransform = Camera.GlobalTransform;
         _screenZoom = Camera.Size;
         _visibleUnits.Clear();
-        var bounds = GetViewport().GetVisibleRect().Grow(16);
+        _screenSize = viewport.Size;
+        var projection = new StrategyCamera.MapProjection(Camera);
+        var bounds = viewport.Grow(16);
         float radius = Camera.ViewSize * (bounds.Size.Aspect() + 1);
         foreach (var c in Sim.State.Citizens.Values)
         {
@@ -155,7 +159,7 @@ public sealed partial class Game
                 !_view.VisiblePerson(c)) continue;
             var p = _view.PersonPoint(c);
             if (Camera.IsPositionBehind(p)) continue;
-            var screen = Camera.UnprojectPosition(p);
+            var screen = projection.Pixel(p);
             if (bounds.HasPoint(screen)) _visibleUnits.Add((c.Id,screen));
         }
     }

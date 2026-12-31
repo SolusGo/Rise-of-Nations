@@ -533,7 +533,16 @@ public sealed partial class Simulation
         if (_deliveryNextId != State.NextId) _deliveryNextId = -1;
         _inTick = true;
         _inLocalTick = HasLocalInventories;
-        try { foreach (var step in TickJobs()) yield return step; }
+        // Keep a single owner across the suspended jobs. Even if a draw
+        // reaches the last service or strategy job, the main thread must
+        // finish finally, publish the tick and process player commands.
+        _canOverlapDraw = true;
+        try
+        {
+            foreach (var step in TickJobs()) yield return step;
+            _canOverlapDraw = false;
+            if (_drawing != null) yield return 0;
+        }
         finally
         {
             _canOverlapDraw = false;
@@ -581,7 +590,6 @@ public sealed partial class Simulation
         }
         if (Day > State.LastDay)
         {
-            _canOverlapDraw = true;
             StartVisits();
             if (HasLocalInventories) RecountLocalStocks();
             ReviewWeather();
@@ -687,17 +695,13 @@ public sealed partial class Simulation
                     profile = System.Diagnostics.Stopwatch.GetTimestamp();
                 }
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.DailyHistory, profile);
-            // Return before combat, even if the render is still in progress.
-            _canOverlapDraw = false;
-            if (_drawing != null || SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
+            // A survey can use the rest of this draw without an extra handoff.
+            if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
         }
 
         bool combat = Tick % Math.Max(1, Rules.TickRate / 2) == 0;
         if (combat)
         {
-            // Let a suspended survey or formation review use a held
-            // draw. Strike resolution stays on the owner thread.
-            _canOverlapDraw = true;
             RefreshPeople();
             if (_recon != null)
             {
@@ -718,6 +722,8 @@ public sealed partial class Simulation
                 profile = System.Diagnostics.Stopwatch.GetTimestamp();
             }
             ProfileTicks?.Detail("Combat.Formations",profile);
+            // A volley can generate many ordered scene callbacks. Resolve
+            // strikes on the main thread instead of bouncing between owners.
             _canOverlapDraw = false;
             if (_drawing != null)
             {
@@ -734,17 +740,22 @@ public sealed partial class Simulation
                 profile = strikes = System.Diagnostics.Stopwatch.GetTimestamp();
             }
             ProfileTicks?.Detail("Combat.Strikes",strikes);
+            _canOverlapDraw = true;
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Combat, profile);
             if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
         }
         if(!combat && FieldArmy.Missiles.Count!=0)
+        {
+            _canOverlapDraw = false;
+            if (_drawing != null) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
             foreach(var step in LandMissiles(refreshOnImpact:true))
             {
                 ProfileTicks?.Record(TickStage.Combat,profile);
                 yield return step;
                 profile=System.Diagnostics.Stopwatch.GetTimestamp();
             }
-        _canOverlapDraw = true;
+            _canOverlapDraw = true;
+        }
         int batch = Math.Min(4, Rules.TickRate);
         foreach (var step in MoveTravelers(batch))
         {
@@ -764,13 +775,9 @@ public sealed partial class Simulation
             }
             ProfileTicks?.Detail("Food.Tick",foodStart);
         }
-        _canOverlapDraw = false;
-        if (_drawing != null) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
+        if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
         AdvanceVessels(combat);
         if(HasAges){AirTraffic();AdvanceArmour();SurfaceTraffic();}
-        // The slice already has its stable work list. Suspend at the
-        // existing citizen boundaries and return before service changes.
-        _canOverlapDraw = true;
         if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Movement, profile);
         if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
         // The traffic pass collected IDs before vessel movement. Read live
@@ -789,15 +796,27 @@ public sealed partial class Simulation
                 Civilian(citizen, Step * batch);
         }
         _inCivilianWork = false;
-        _canOverlapDraw = false;
         if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.CivilianWork, profile);
-        if (_drawing != null || SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
+        if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
 
         if (second)
         {
             long service = profile;
             ResolveMonumentRaces();
-            RemoveCasualties();
+            foreach (var step in CasualtySteps())
+            {
+                ProfileTicks?.Detail("Services.Training and casualties", service);
+                ProfileTicks?.Record(TickStage.Services, profile);
+                yield return step;
+                profile = service = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
+            if (SliceDue)
+            {
+                ProfileTicks?.Detail("Services.Training and casualties", service);
+                ProfileTicks?.Record(TickStage.Services, profile);
+                yield return 0;
+                profile = service = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
             CloseBattles();
             if (Tick % (Rules.TickRate * 4) != 0) ReviewBeachCasualties();
             AdvanceTraining();
@@ -955,9 +974,18 @@ public sealed partial class Simulation
         worker.Workplace = 0;
     }
     public int Residents(int building) => _residents.GetValueOrDefault(building);
-    public int Capacity(Building building) =>
-        (building.HousingCapacity ?? Rules.Buildings[building.Kind].Housing) + (LevelOf(building)?.Beds ?? 0) + ExtraBeds(building) +
-        (building.Design is {Habitat:true} d ? d.HabitatUntil>Day?4:Math.Min(4,State.Citizens.Values.Count(c=>c.Home==building.Id&&c.Health>0)):0);
+    public int Capacity(Building building)
+    {
+        int beds = (building.HousingCapacity ?? Rules.Buildings[building.Kind].Housing) +
+            (LevelOf(building)?.Beds ?? 0) + ExtraBeds(building);
+        if (building.Design is not { Habitat: true } habitat) return beds;
+        if (habitat.HabitatUntil > Day) return beds + 4;
+        // An expired module protects up to four current occupants.
+        int occupied = 0;
+        foreach (var person in State.Citizens.Values)
+            if (person.Home == building.Id && person.Health > 0 && ++occupied == 4) break;
+        return beds + occupied;
+    }
 
     // Policy reviews and food processing run in separate, short census
     // windows. Never carry a head count across a birth, death or transfer.

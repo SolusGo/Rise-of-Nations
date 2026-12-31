@@ -182,7 +182,11 @@ public sealed partial class Simulation
             // can see them only after the whole tick has been committed.
             if (SliceDue) yield return 0;
             var intel = viewer.Intel;
-            intel.LastSurvey = _observers[viewer.Id].ToArray();
+            // Snapshot capture detaches this value array before the writer runs.
+            // Refill the existing buffer when the observer count is steady.
+            var group = _observers[viewer.Id];
+            if (intel.LastSurvey.Length != group.Count) intel.LastSurvey = new SightObserver[group.Count];
+            group.CopyTo(intel.LastSurvey);
             Array.Sort(intel.LastSurvey, static (a, b) =>
             {
                 int order = a.Cell.CompareTo(b.Cell);
@@ -235,7 +239,10 @@ internal sealed class ReconGrid
     internal const float VesselEye = 2.4f;
     private readonly Terrain _terrain;
     private readonly VisionRules _rules;
-    private readonly bool[][] _visible, _detected;
+    // One cell records both kinds of sight. Overlapping stamps can only
+    // promote a cell, including when a scout follows a terrain-only sighting.
+    private const byte TerrainOnly = 1, Identified = 2;
+    private readonly byte[][] _sight;
     private readonly float[] _heights;
     private readonly bool[] _forest;
     private Dictionary<SightObserver, int[]> _stamps = [], _previous = [];
@@ -255,8 +262,7 @@ internal sealed class ReconGrid
         _detectionRadius = rules.ForestDetectionRadius;
         Size = Math.Clamp((int)MathF.Ceiling(terrain.Half * 2 / rules.CellSize), 24, 256);
         Step = terrain.Half * 2 / Size;
-        _visible = Enumerable.Range(0, nations).Select(_ => new bool[Size * Size]).ToArray();
-        _detected = Enumerable.Range(0, nations).Select(_ => new bool[Size * Size]).ToArray();
+        _sight = Enumerable.Range(0, nations).Select(_ => new byte[Size * Size]).ToArray();
         _heights = new float[Size * Size];
         _forest = new bool[_heights.Length];
         for (int i = 0; i < _heights.Length; i++)
@@ -275,11 +281,11 @@ internal sealed class ReconGrid
         return x >= 0 && y >= 0 && x < Size && y < Size ? y * Size + x : -1;
     }
 
-    public Sight At(int nation, int cell, byte[] explored) => _visible[nation][cell] ? Sight.Visible :
+    public Sight At(int nation, int cell, byte[] explored) => _sight[nation][cell] != 0 ? Sight.Visible :
         (explored[cell >> 3] & (1 << (cell & 7))) != 0 ? Sight.Remembered : Sight.Unexplored;
 
-    public bool CanDetect(int nation, int cell) => _detected[nation][cell];
-    public bool Visible(int nation, int cell) => _visible[nation][cell];
+    public bool CanDetect(int nation, int cell) => _sight[nation][cell] == Identified;
+    public bool Visible(int nation, int cell) => _sight[nation][cell] != 0;
 
     // Terrain and canopy are fixed for the life of this grid. Keep the
     // previous generation of rays when the current budget fills. Returning
@@ -306,10 +312,8 @@ internal sealed class ReconGrid
             _cachedCells = 0;
             _rotateStamps = false;
         }
-        var visible = _visible[nation];
-        var detected = _detected[nation];
-        Array.Clear(visible);
-        Array.Clear(detected);
+        var sight = _sight[nation];
+        Array.Clear(sight);
         foreach (var observer in observers)
         {
             if (observer.Cell < 0 || observer.Cell >= _heights.Length || observer.Radius < 1 || observer.Radius > Size)
@@ -330,10 +334,10 @@ internal sealed class ReconGrid
             {
                 // A complemented cell reveals terrain but not a hidden unit.
                 int cell = hit >= 0 ? hit : ~hit;
-                if (detected[cell]) continue;
-                if (!visible[cell] && explored is not null) explored[cell >> 3] |= (byte)(1 << (cell & 7));
-                visible[cell] = true;
-                if (hit >= 0) detected[cell] = true;
+                byte previous = sight[cell];
+                if (previous == Identified) continue;
+                if (previous == 0 && explored is not null) explored[cell >> 3] |= (byte)(1 << (cell & 7));
+                sight[cell] = hit >= 0 ? Identified : TerrainOnly;
             }
         }
     }

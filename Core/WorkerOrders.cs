@@ -272,9 +272,14 @@ public sealed partial class Simulation
         if(HasAges&&building.Kind is BuildingKind.LumberCamp or BuildingKind.Quarry&&!Terrain.NearDeposit(building.Position,kind))return null;
         var key = (building.Position, kind);
         if (_gatherSources.TryGetValue(key, out var cached)) return cached;
-        var deposit = Terrain.Deposits.Where(d => d.Kind == kind).MinBy(d => d.Position.DistanceTo(building.Position));
+        return CacheGatherSource(building.Position, kind);
+    }
+
+    private GatherSource CacheGatherSource(Point position, DepositKind kind)
+    {
+        var deposit = Terrain.Deposits.Where(d => d.Kind == kind).MinBy(d => d.Position.DistanceTo(position));
         if (_gatherSources.Count >= 4096) _gatherSources.Clear();
-        return _gatherSources[key] = new GatherSource(DepositResource(kind), deposit.Position, deposit.Radius);
+        return _gatherSources[(position, kind)] = new GatherSource(DepositResource(kind), deposit.Position, deposit.Radius);
     }
 
     public static Resource DepositResource(DepositKind kind) => kind switch

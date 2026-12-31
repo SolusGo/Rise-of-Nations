@@ -69,6 +69,85 @@ $report | Set-Content -Encoding utf8 Docs/SeatOfPower/Coverage.csv
 
 Use the Windows Desktop preset in the existing Godot .NET 4.4.1 editor. In an isolated staging directory include the same Core, View, Data, Audio, scenes and resource imports as the original project. Keep development packages in new versioned locations. Keep the original export template directory available to the editor. Run the resulting console executable with a disposable profile for `--headless --audio-driver Dummy -- --smoke`. Check its log for both a success message and errors. A package must include the console and graphical executables, pack, Sovereign.dll, GodotSharp.dll, coreclr.dll and runtime settings. Match exported input hashes against working sources. The C# compiler can fail while the exporter still produces a pack and executable. Do not rely on export exit status alone.
 
+## 0.18.2 Windows release
+
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and the [0.18.2 launcher](../../Play%20SOVEREIGN%200.18.2.cmd) open `.tools/seat-0182-final`. The release uses the regular Windows campaign library and save format 31. The preview still has its own settings and campaigns. Git tracks the launchers, source, assets, tests and reports. The ZIP stays local.
+
+Godot 4.4.1 .NET and .NET 8 built the x64 release from 1,797 verified project files. All 189 installed files matched the export after ZIP extraction. The executable and game assembly match [preview H](Performance.md#preview-h-on-windows), which ran the live Windows tests. Only the resource pack changed. Of 1,410 entries, the project settings and Godot's generated identifier cache differed. The extracted application reported a 60 FPS cap with VSync off. A separate [override test](Playing.md#display-settings) enabled VSync while retaining the cap.
+
+| File | SHA-256 |
+| --- | --- |
+| SOVEREIGN-0.18.2-Windows-x64.zip | `CDC070241891F3D980F20448C55C72A82FEA439126F6CBC8FF2F7D190BBC9B14` |
+| Sovereign.dll | `1E5A8801E45CDB36B4D517ED0E3FC082FBDE9A1C17F7A0D9B63F0145AA9D76AE` |
+
+The extracted game passed the viewport input, spectator HUD and formation checks. The installed 4× replays matched the reference saves after 960 campaign ticks and 320 battle ticks. All 11 dawn commands received feedback and completed. These checks ran headlessly. The [live frame and input measurements](LiveWindows0182h.csv) were collected on preview H.
+
+Upgrading 39 generated 0.18.1 worlds covered 765 governments and 1,530 traits. All 26,775 named adjustments matched, and all worlds advanced one day and reloaded. Paid orders and inventory for #191–194 survived the next dawn and another save. Shared nation tests covered flags, conflicts, edits, deletions and damaged files in an isolated profile.
+
+```powershell
+./Tests/Measure-SeatMigration.ps1 -From 0.18.1 -To 0.18.2
+./Tests/Measure-SeatCarryover.ps1 -From 0.18.1 -To 0.18.2
+./Tests/Measure-NationLibrary.ps1 -Build 0.18.2
+```
+
+## 0.18.2 development checks
+
+The 0.18.2 tests use the release installation. The `-UseVSync` comparison uses preview H, which has the same game assembly and starts with VSync on. For a manual comparison, set `SOVEREIGN_USE_VSYNC=1` before starting the 0.18.2 dev launcher. The [release setting](Playing.md#display-settings) is separate.
+
+Use a copied checkpoint in `.tools/pacing` or pass `-Checkpoint` with the copy's path. Run the Windows measurements on an idle desktop. Compare the results with [the previous release](LiveWindows0181j.csv) at the same speed, resolution, detail and army size.
+
+```powershell
+dotnet $runner --pacing-checks
+foreach ($speed in 1,2,4) {
+    ./Tests/Measure-SeatReplay.ps1 -Build 0.18.2 -Trial campaign -Speed $speed -Spread
+    ./Tests/Measure-SeatReplay.ps1 -Build 0.18.2 -Trial battle -Speed $speed -Spread
+}
+./Tests/Measure-Battlefield.ps1 -Build 0.18.2 -Pacing
+./Tests/Measure-Battlefield.ps1 -Build 0.18.2 -Pacing -UseVSync
+```
+
+Preview H matched the expected final save in all six packaged viewport replays. Each speed completed 960 campaign ticks and 320 battle ticks. Of 1,200 input samples, 448 arrived during an update. All 33 dawn probes received feedback and completed their actions. The slowest dawn acknowledgement took 5.54 ms. These headless tests check event delivery and final state. See [Windows measurements](Performance.md) for frame and draw times.
+
+The input checks press a reused portrait after its unit group changes and verify the current selection. The snapshot test captures 20 nations, 3,100 citizens and 700 buildings. It changes visibility, survey records, movement and buildings between captures, then reads the snapshots in reverse order. The first snapshot must still match a synchronous copy byte for byte.
+
+Preview H passed the packaged viewport check for an artificial 635.6 ms frame. With 9.5 ticks already due, the 4× clock retained the entire interval. The first mouse movement received a frame, a second one could not defer the simulation again, and switching to 1× preserved all admitted work.
+
+The casualty check processes 17 deaths continuously and again with two handoffs. It checks notice order, the resulting save, child eligibility, estate shares and the rounding remainder. The 120-second campaign and 40-second battle each matched the corresponding preview E save under all four schedules. The default suite and 19 distinct focused commands covered 36 engagements, all 765 transfers, the annual audit, 800,000 ground samples and 86,940 slope comparisons. All 765 rows of the annual audit matched [0.18.1](CampaignAudit0181.csv) exactly.
+
+Two packaged viewport checks passed after the HUD fix. The input check replaces the player's HUD with a spectator HUD, requires the old HUD to be detached immediately and checks that the Log button and portrait list are cleared. The housing check mounts a spectator campaign after a player campaign, refreshes the HUD, switches observers and graphics presets, and compares saves. Treat any runtime exception as a failure even if a later check prints a success message.
+
+The pacing checks cover the last job of a real suspended tick. A draw can reach the end of the work but must leave publication to the owner. The test compares the resulting save with an uninterrupted tick. A separate threaded test checks the order of notices, sounds and strikes.
+
+The Windows report records the opening frames, the first twelve stalls over 50 ms, the slowest frame and a summary of intervals between draw signals. These intervals include work on the renderer thread and possible waits. They are not GPU timings. Times ending in `AtMs` start at the preceding frame signal. A value of −1 means that stage did not run during this frame. Pointer latency ends at the first completed draw of the updated scene. It excludes mouse hardware and display scanout.
+
+### 0.18.2 simulation commands
+
+The default suite and the following commands ran against the simulation sources in H. Use the isolated build directory for this part.
+
+```powershell
+dotnet $runner
+if ($LASTEXITCODE) { throw 'Default simulation checks failed' }
+foreach ($test in 'field-balance','field-command','field-weapons','battlefield','command-edges','command-memory',
+                   'tactical','naval-orders','company-routes','food-field','freight-routes','demolition','capital-recovery',
+                   'levies','workplaces','seat-transfer','seat-payroll-rules','pacing-checks','seat-audit') {
+    dotnet $runner "--$test"
+    if ($LASTEXITCODE) { throw "Failure in $test" }
+}
+```
+
+To compare schedules, use the same checkpoint as the live test. The last line for each scenario should match across all four runs. The draw run also checks that orders and events stay on the owner thread.
+
+```powershell
+$checkpoint = @(Get-ChildItem -LiteralPath .tools/pacing -File -Filter '*.trial.json')
+if ($checkpoint.Count -ne 1) { throw 'Select one isolated campaign checkpoint.' }
+foreach ($mode in 'continuous','slice','budget','draw') {
+    dotnet $runner --pacing $checkpoint[0].FullName 120 warm final $mode
+    if ($LASTEXITCODE) { throw "Campaign replay failed in $mode mode" }
+    dotnet $runner --pacing battle-2500 40 warm final $mode
+    if ($LASTEXITCODE) { throw "Battle replay failed in $mode mode" }
+}
+```
+
 ## 0.18.1 Windows release
 
 The Windows x64 package is `SOVEREIGN-0.18.1-Windows-x64.zip`. It installs in `.tools/seat-0181-final` and uses the standard Windows campaign library with save format 31. The development launcher retains its original profile. Git tracks source, assets, launchers, tests and reports. The ZIP is a local build artifact.

@@ -530,9 +530,16 @@ public sealed partial class Simulation
                 if (ReturningForRest(nation, c)) continue;
                 if (available <= policy.FreeWorkers) continue;
                 bool buildersOnly = available <= policy.FreeWorkers + policy.DedicatedBuilders;
-                var job = State.World.SeparateShores
-                    ? jobs.FirstOrDefault(b => (!buildersOnly || !b.Complete) && SameShore(c.Position, b.Position))
-                    : buildersOnly ? jobs.FirstOrDefault(b => !b.Complete) : jobs[0];
+                // Keep the ranked order without capturing every resident in
+                // a predicate, including people who already have a job.
+                Building? job = null;
+                foreach (var candidate in jobs)
+                {
+                    if (buildersOnly && candidate.Complete) continue;
+                    if (State.World.SeparateShores && !SameShore(c.Position, candidate.Position)) continue;
+                    job = candidate;
+                    break;
+                }
                 if (job is null) continue;
                 if (!nation.Computer && !job.Complete && !job.AutoStaffConstruction && !ReadyToBuild(c))
                     continue;

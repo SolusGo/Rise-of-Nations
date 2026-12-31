@@ -131,6 +131,14 @@ internal sealed partial class UnitView
                 _buffer = new float[Math.Max(16, count + count / 4) * Stride];
         }
 
+        // Submit the real shader once on the opening draw, with no area
+        // to rasterize. Begin drops the instance on the following frame.
+        internal void PrepareMaterial(Vector3 belowGround)
+        {
+            if (_used == 0)
+                Put(new Transform3D(new Basis(Vector3.Zero, Vector3.Up, Vector3.Zero), belowGround), Colors.Transparent);
+        }
+
         internal int Count => _used;
 
         // Only packed rank meshes use the extra four joint channels.

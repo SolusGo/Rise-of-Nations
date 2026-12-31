@@ -55,7 +55,9 @@ internal static class PacingTrial
         }
         Console.WriteLine($"Matched {ground} route samples at tile boundaries and around capitals.");
         Simulation.CheckPacingRosters(balance);
+        Simulation.CheckCasualtyBatches(balance);
         Simulation.CheckDrawHandoff(balance);
+        Simulation.CheckDrawCommit(balance);
         Simulation.CheckObserverHandoff(balance);
         CheckDeferredSnapshot();
         Console.WriteLine($"Matched {samples} scalar terrain slopes and verified live census invalidation");
@@ -66,6 +68,9 @@ internal static class PacingTrial
         // Exercise the parallel copy and the writer's lazy index construction.
         // Change nested values, remove keys and publish two ticks out of order.
         var state = new GameState { Tick = 104 };
+        for (int id = 0; id < 20; id++)
+            state.Nations.Add(new Nation { Id = id, Intel = new() { Explored = [(byte)id],
+                LastSurvey = [new SightObserver(id, 2, 1.55f, false)] } });
         for (int i = 1; i <= 3100; i++)
         {
             int id = i * 3;
@@ -75,22 +80,29 @@ internal static class PacingTrial
         var control = CampaignSnapshot.Capture(state);
         var first = CampaignSnapshot.CaptureForWrite(state);
         state.Tick++;
+        state.Nations[19].Intel.Explored[0] = 42;
+        state.Nations[12].Intel.LastSurvey[0] = default;
         state.Citizens[3].Path.Clear();
         state.Citizens[9300].Field!.Wing = 0;
         state.Citizens.Remove(6);
         state.Buildings[2100].Health = 0;
         var second = CampaignSnapshot.CaptureForWrite(state);
+        state.Nations[19].Intel.Explored[0] = 0;
+        state.Nations.Clear();
         state.Citizens.Clear();
         state.Buildings.Clear();
         var after = Task.Run(() => second.Value).GetAwaiter().GetResult();
         var before = Task.Run(() => first.Value).GetAwaiter().GetResult();
-        if (after.Tick != 105 || after.Citizens.Count != 3099 || after.Citizens.ContainsKey(6) ||
+        if (after.Nations.Count != 20 || after.Nations[19].Intel.Explored[0] != 42 ||
+            before.Nations[19].Intel.Explored[0] != 19 || before.Nations[12].Intel.LastSurvey[0].Cell != 12 ||
+            after.Nations[12].Intel.LastSurvey[0] != default ||
+            after.Tick != 105 || after.Citizens.Count != 3099 || after.Citizens.ContainsKey(6) ||
             after.Citizens[3].Path.Count != 0 || after.Citizens[9300].Field!.Wing != 0 ||
             after.Buildings[2100].Health != 0 || !ReferenceEquals(first.Value, before) ||
             !JsonSerializer.SerializeToUtf8Bytes(control, Balance.Json).AsSpan()
                 .SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(before, Balance.Json)))
             throw new InvalidOperationException("Delayed save changed after publication.");
-        Console.WriteLine("Verified two isolated snapshots with 3,100 citizens and 700 buildings.");
+        Console.WriteLine("Verified two isolated snapshots with 20 nations, 3,100 citizens and 700 buildings.");
     }
 
     internal static void Run(Balance balance,string[] args)
@@ -245,6 +257,23 @@ public sealed partial class Simulation
                 throw new InvalidOperationException($"A hidden connection changed for {n.Id}.");
     }
 
+    internal static void CheckDrawCommit(Balance balance)
+    {
+        var expected = StagedEngagement(balance, 10);
+        expected.Advance();
+        var sim = StagedEngagement(balance, 10);
+        if (sim.AdvanceSlice(0) || !sim._canOverlapDraw)
+            throw new InvalidOperationException("A real tick did not suspend for drawing.");
+        // Run inline to guarantee the draw reaches the final checkpoint
+        // before Finish requests a stop. CheckDrawHandoff covers threading.
+        var draw = sim._drawing = new DrawSlice(sim, 10000);
+        draw.Run();
+        draw.Finish();
+        if (!sim.TickInProgress || sim._canOverlapDraw || !sim.AdvanceSlice(double.PositiveInfinity) ||
+            sim.TickInProgress || sim.Save() != expected.Save())
+            throw new InvalidOperationException("A draw must leave exactly one unchanged tick for the owner to publish.");
+    }
+
     internal static void CheckDrawHandoff(Balance balance)
     {
         var sim = StagedEngagement(balance, 10);
@@ -351,6 +380,51 @@ public sealed partial class Simulation
         sim.Sound?.Invoke(GameCue.Delivery, away, 0);
         if (!shown.SequenceEqual(new[] { "new", "Delivery" }))
             throw new InvalidOperationException("The observer did not follow the current nation.");
+    }
+
+    internal static void CheckCasualtyBatches(Balance balance)
+    {
+        (string Save, string[] Notices) Run(bool interrupt)
+        {
+            var sim = StagedEngagement(balance, 32);
+            var troops = sim.State.Citizens.Values.Where(c => c.Nation == 0 && c.Unit != null).OrderBy(c => c.Id).ToArray();
+            var foreign = sim.State.Citizens.Values.First(c => c.Nation == 1 && c.Unit != null);
+            var notices = new List<string>();
+            sim.Notified += n => notices.Add(n.Text);
+            foreach (var soldier in troops.Take(17))
+            {
+                soldier.Wealth = 11;
+                soldier.Health = 0;
+            }
+            // Three living heirs, a dead child, and a foreign child. The
+            // highest eligible ID gets the rounding remainder as before.
+            var heirs = troops.Skip(17).Take(3).ToArray();
+            foreach (var child in heirs.Append(troops[1]).Append(foreign))
+                child.Parent = troops[0].Id;
+            foreach (var child in heirs) child.Wealth = 0;
+            float before = foreign.Wealth;
+            int pauses = 0;
+            if (interrupt) sim._deadline = 0;
+            foreach (var _ in sim.CasualtySteps())
+            {
+                pauses++;
+                if (notices.Count != pauses * 8) throw new InvalidOperationException("Partial casualty at checkpoint.");
+            }
+            sim._deadline = long.MaxValue;
+            var archive = sim.State.CitizenArchive;
+            float share = 11f / 3;
+            if (pauses != (interrupt ? 2 : 0) || notices.Count != 17 ||
+                !archive[troops[0].Id].Heirs.SequenceEqual(heirs.Select(c => c.Id)) ||
+                archive[troops[1].Id].Heirs.Length != 0 || foreign.Wealth != before ||
+                heirs[0].Wealth != share || heirs[1].Wealth != share || heirs[2].Wealth != 11 - share * 2)
+                throw new InvalidOperationException("Incorrect inheritance after mass casualties.");
+            return (sim.Save(), notices.ToArray());
+        }
+        var continuous = Run(false);
+        var sliced = Run(true);
+        if (continuous.Save != sliced.Save || !continuous.Notices.SequenceEqual(sliced.Notices))
+            throw new InvalidOperationException("Casualty handoff changed the campaign or notification order.");
+        Console.WriteLine("Matched 17 casualties, estates and notices across two handoffs.");
     }
 
     internal static void CheckPacingRosters(Balance balance)

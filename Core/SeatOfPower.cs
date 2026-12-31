@@ -407,6 +407,7 @@ public sealed partial class Simulation
         s.Reviewed = Day;
         Policy(n.Id).ReviewTraditions(n, Day);
         SeatLeadershipDay(n);
+        if(SliceDue)yield return 0;
         VisitDay(n);
         SeatEventsDay(n);
         if(SliceDue)yield return 0;
@@ -415,6 +416,7 @@ public sealed partial class Simulation
         s.Trust += Math.Sign(55-s.Trust);
         s.Legitimacy += Math.Sign((n.Leader == null ? 25 : 60)-s.Legitimacy);
         ExpireLaws(n);
+        if(SliceDue)yield return 0;
         SeatProjectDay(n);
         ReviewStandingOrders(n);
         if(SliceDue)yield return 0;
@@ -422,6 +424,7 @@ public sealed partial class Simulation
         if(SliceDue)yield return 0;
         OrganiseInterests(n);
         PollNation(n);
+        if(SliceDue)yield return 0;
         ProgrammeDay(n);
         HearingDay(n);
         if(s.Office?.Accord!=null)ExchangeDay(n);

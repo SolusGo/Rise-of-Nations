@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.18.2 · The Seat of Power performance patch
+
+* The Windows executable defaults to a 60 FPS cap with VSync off. Existing frame limit preferences take precedence. See [display settings](Docs/SeatOfPower/Playing.md#display-settings) to enable VSync. [Performance measurements](Docs/SeatOfPower/Performance.md) cover 4× campaigns and battles with 5,000 soldiers.
+* A large battle now checks estates once per group of casualties. The game can pause between batches without changing inheritance or the order of death notices.
+* Pointer movement can show on the first frame after a stall. At 4×, the clock can hold one second of pending work while keeping the same limit on each frame.
+* Large maps reclaim the temporary rehearsal world while loading. A resumed day change leaves more time to draw formations.
+* Switching from player to spectator clears the previous command buttons and portrait references.
+* Road checks, promotions and staffing create fewer temporary objects during movement, battles and daily updates. Large campaigns can copy government records alongside citizens when saving.
+* At 4× the game adjusts how much simulation work it starts before drawing, using the time the last frames took to render. It keeps the catch-up budget when two or more ticks are due.
+* Unit portraits stay in place as the selection shrinks during a battle. Clicking a reused portrait selects the soldiers currently shown.
+* At 4×, more of a long update can run while the last complete map is drawing. The main thread still resolves strikes, publishes the result and applies queued orders in sequence.
+* Movement reuses verified open ground for the end of a step. Scouting uses one map for terrain and unit visibility, with separate rules for seeing the land and detecting hidden soldiers.
+* Large games prepare house meshes, construction and combat effects, selection graphics and roster icons when the map opens. At 4× the HUD can refresh on a cheaper frame between battle updates.
+* The selection overlay and unit picking reuse the camera projection within each pass. New clicks and clock changes can show feedback at the next short pause in an update.
+* Large campaigns allow background garbage collection during play and restore the previous setting when leaving the map.
+
 ## 0.18.1 · The Seat of Power patch
 
 * Computer governments in Ages 1–6 can sell surplus food from shared stores to cover a civilian payroll gap. Later governments can temporarily adjust withholding within their tax limit. Player treasuries keep their existing settings.

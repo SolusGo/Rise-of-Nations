@@ -25,6 +25,13 @@ public sealed partial class Game
             $"{StateLabel(c)}   ·   {QueueLength(c)} queued"+(c.Moving?"   ·   "+Travel(c):"");
     }
 
+    private void ReleaseCommandStrip()
+    {
+        _dispatchButton = null;
+        _tiles.Clear();
+        _rosterKey = "";
+    }
+
     internal void CommandStrip(Node bar)
     {
         if (Spectating) return;
@@ -68,13 +75,19 @@ public sealed partial class Game
         }
         card.Visible=true;
         title.Text=$"Selected   {CountSelected}";
-        var hash=new HashCode();
-        foreach(int id in Selection)
+        // Losses and reinforcements change membership frequently. Keep the
+        // controls while the page layout is stable and bind the live IDs
+        // below, so a portrait can never issue an order to its old group.
+        var groups=People(_memory.Source.Count>0 && _viewMode==0?_memory.Source:Selection).GroupBy(c=>_viewMode switch
         {
-            hash.Add(id);
-            if (Sim.State.Citizens.TryGetValue(id,out var c)) {hash.Add(c.Company); hash.Add(Simulation.UnitRole(c));}
-        }
-        string key=$"{hash.ToHashCode()}-{_selectionPage}-{_viewMode}-{_filter}";
+            1=>"#"+c.Id,
+            2=>Sim.State.Companies.GetValueOrDefault(c.Company)?.Name??(c.Unit!=null?"Independent":"Civilian"),
+            _=>Simulation.UnitRole(c)
+        }).ToArray();
+        int pages=Math.Max(1,(groups.Length+3)/4);
+        _selectionPage=Math.Clamp(_selectionPage,0,pages-1);
+        int first=_selectionPage*4, count=Math.Min(4,groups.Length-first);
+        string key=$"{pages}-{count}-{_viewMode}-{_filter}";
         if (force || _rosterKey!=key)
         {
             _rosterKey=key;
@@ -93,45 +106,46 @@ public sealed partial class Game
                 Small(row,action,()=>FilterTo(filter),$"{action} [{KeyLabel(action)}] · filter the original group",_filter==filter);
             }
             Small(row,"×",()=>ChooseUnits([]),"Clear selection");
-            var groups=People(_memory.Source.Count>0 && _viewMode==0?_memory.Source:Selection).GroupBy(c=>_viewMode switch
-            {
-                1=>"#"+c.Id,
-                2=>Sim.State.Companies.GetValueOrDefault(c.Company)?.Name??(c.Unit!=null?"Independent":"Civilian"),
-                _=>Simulation.UnitRole(c)
-            }).ToArray();
-            _selectionPage=Math.Clamp(_selectionPage,0,Math.Max(0,(groups.Length-1)/4));
             var grid=new GridContainer {Columns=2};
             body.AddChild(grid);
-            foreach(var group in groups.Skip(_selectionPage*4).Take(4))
+            for(int i=0;i<count;i++)
             {
-                var ids=group.Select(c=>c.Id).ToArray();
-                string label=_viewMode==1?group.First().PersonalName:group.Key;
+                int slot=i;
                 var b=Chip(grid,"",()=>{});
                 b.CustomMinimumSize=new(119,44);
                 b.ClipText=true;
                 b.AddThemeFontSizeOverride("font_size",12);
-                b.Icon=Heraldry.Icon(group.First().Unit switch
-                {
-                    UnitKind.FlagBearer=>"crown", UnitKind.Archer or UnitKind.Slinger=>"shield",
-                    UnitKind.Scout=>"compass", null=>Simulation.Carrier(group.First())?"market":"crew",_=>"sword"
-                },20);
                 b.GuiInput+=input=>
                 {
-                    if(input is not InputEventMouseButton {Pressed:true} mouse) return;
-                    Portrait(ids,mouse);
+                    if(input is not InputEventMouseButton {Pressed:true} mouse ||
+                        slot>=_tiles.Count || _tiles[slot].Button!=b) return;
+                    Portrait(_tiles[slot].Members,mouse);
                     b.AcceptEvent();
                 };
-                _tiles.Add((b,ids,label));
+                _tiles.Add((b,[],""));
             }
             var nav=Ui.Row(body,4);
             Small(nav,new[]{"Roles","People","Companies"}[_viewMode],()=>{_viewMode=(_viewMode+1)%3;_selectionPage=0;_hud?.Refresh(true);},"Switch role, individual and company views");
-            if(groups.Length>4)
+            if(pages>1)
             {
-                Small(nav,"‹",()=>{_selectionPage=(_selectionPage+(groups.Length-1)/4)%((groups.Length+3)/4);_hud?.Refresh();},"Previous page");
-                Small(nav,"›",()=>{_selectionPage=(_selectionPage+1)%((groups.Length+3)/4);_hud?.Refresh();},"Next page");
+                Small(nav,"‹",()=>{_selectionPage=(_selectionPage+pages-1)%pages;_hud?.Refresh();},"Previous page");
+                Small(nav,"›",()=>{_selectionPage=(_selectionPage+1)%pages;_hud?.Refresh();},"Next page");
             }
             Small(nav,"Actions",()=>ShowRoster(),$"Filters and actions [{KeyLabel("Roster")}]");
             Small(nav,"Queue",ShowSelectedOrders,$"Edit waypoints [{OrdersShortcut}]");
+        }
+        for(int i=0;i<count;i++)
+        {
+            var group=groups[first+i];
+            var member=group.First();
+            var button=_tiles[i].Button;
+            var icon=Heraldry.Icon(member.Unit switch
+            {
+                UnitKind.FlagBearer=>"crown", UnitKind.Archer or UnitKind.Slinger=>"shield",
+                UnitKind.Scout=>"compass", null=>Simulation.Carrier(member)?"market":"crew",_=>"sword"
+            },20);
+            if(button.Icon!=icon)button.Icon=icon;
+            _tiles[i]=(button,group.Select(c=>c.Id).ToArray(),_viewMode==1?member.PersonalName:group.Key);
         }
         foreach(var (b,ids,name) in _tiles)
         {

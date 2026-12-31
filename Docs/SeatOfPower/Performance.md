@@ -1,5 +1,84 @@
 # The Seat of Power • Windows verification
 
+## 0.18.2 Windows release
+
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) opens the [0.18.2 release](Testing.md#0182-windows-release) with the regular campaign library. The Windows executable defaults to the 60 FPS cap and VSync setting used in the tests below. Saved frame limits still apply. [Preview H](../../Play%20SOVEREIGN%200.18.2%20Dev.cmd) keeps a separate settings profile and uses the shared nation library.
+
+### Preview H on Windows
+
+[Final measurements](LiveWindows0182h.csv) cover all five timed runs on a Radeon RX 5700 XT at 1440 × 900, High detail, full render scale and dummy audio. Each process used a separate profile and a three-second warm-up. The 60-second campaign began with 4,525 residents. Battles ran for 45 seconds at 1× and 22 seconds at 4× with 5,000 soldiers and 300 selected.
+
+Day time measures the interval until a new day is available, including the frames drawn during an update. Input time starts with an in-game pointer event and ends after the first draw of the updated scene. It excludes mouse hardware and display scanout. The game can show feedback before a queued command takes effect.
+
+| Settings | Scenario | Speed | Median day (ms) | FPS | Frame P95 (ms) | Frame P99 (ms) | Worst frame (ms) | Frames over 50 ms | Input P95 (ms) | Worst input (ms) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| H | Campaign 4× | 4.002× | 100.1 | 59.6 | 20.5 | 24.4 | 42.8 | 0 / 3578 | 14.3 | 144.3 |
+| H repeat | Campaign 4× | 4.000× | 124.8 | 59.5 | 21.3 | 25.4 | 47.9 | 0 / 3568 | 31.5 | 135.1 |
+| H | Battle 4× | 3.992× | 53.6 | 56.8 | 26.7 | 31.4 | 55.7 | 2 / 1251 | 33.5 | 48.2 |
+| H repeat | Battle 4× | 3.992× | 49.4 | 57.9 | 24.9 | 30.7 | 48.2 | 0 / 1275 | 34.4 | 73.8 |
+| H | Battle 1× | 0.997× | 36.2 | 59.9 | 19.2 | 23.5 | 40.5 | 0 / 2698 | 14.0 | 32.5 |
+
+All 1,238 synthetic motion samples reached a committed draw. Both autosaves finished. The two campaigns and the first 4× battle ended with one tick still due. The other runs had none. No run discarded simulation time. Two of 12,370 frames exceeded 50 ms and none exceeded 100 ms. In 4× battles the longest training and casualty batch was 6.1 ms, down from 31.7 ms in the default-priority comparison on E.
+
+**Remaining variation.** The 635.6 ms stall did not recur. The longest 4× battle frame took 55.7 ms and the longest battle draw interval was 16.7 ms. Across the two campaigns the longest day took 188.4 ms to publish and one input took 144.3 ms to reach a committed draw. The 4× frame P95 is still above the 20 ms target. The short runs do not establish that all driver or runtime stalls are gone.
+
+### How the game handles a long frame
+
+* **Casualties.** A list of deaths shares a single lookup for surviving children in the same nation. Estates still go to the eligible heirs in ID order. Every eight deaths, the game can yield between complete records if the current frame has run out of time. National reviews have additional stopping points.
+* **The first autosave.** On entering a large playable map with at least 1,000 residents, the game collects the temporary population used to rehearse the next day. This moves collection work to loading. A save still copies a complete world and the writer verifies it before publication.
+* **Input and catch-up.** After a frame of 100 ms or longer, motion can receive one frame before another update starts. A second motion cannot repeatedly postpone the next update. At 4× and eight ticks per simulated second, the queue holds up to 32 ticks. The per-frame limit remains 24, with separate time limits for drawing and input. Slowing down preserves already accepted ticks.
+* **Dawn.** A large formation can continue an unfinished day during a draw. The main thread limits a resumed dawn slice to 8 ms when the clock is close and no order is waiting. Rendering always sees a completed world.
+
+### The 636 ms outlier
+
+[Preview E](LiveWindows0182e.csv) recorded a 635.59 ms frame in its second 4× battle. The pre-draw signal arrived at 15.89 ms and post-draw at 635.33 ms. There was no recorded garbage collection pause in that frame. The longest simulation handoff in the entire run was 1.77 ms. These signals locate the wait within the draw interval. They cannot distinguish graphics driver, GPU and OS scheduling time. E discarded 0.182 seconds of elapsed time at the old queue limit. A later comparison on G informed the launcher change below.
+
+A deterministic check supplies 635.6 ms of elapsed time with 9.5 ticks already owed. That reproduces roughly 29.84 ticks of demand. It checks that the clock accepts all of it, that pointer movement gets one frame, that more movement cannot starve the clock and that a switch to 1× retains the debt. This exercises recovery without sleeping or stalling the user's display.
+
+### Windows comparison
+
+[Measurements from F and G](LiveWindows0182fg.csv) cover all eleven timing runs before the spectator fix. F added the casualty changes. G added the collection on load, the new catch-up limit, pointer priority after a stall, a smaller dawn budget and draw diagnostics. H clears the old Log button and portrait references on HUD replacement.
+
+With default VSync on G, the 4× battle spent a median of 14.83 ms between draw signals. In two runs with VSync disabled and a 60 FPS cap, this fell to 2.80 and 2.76 ms. Battle input P95 fell from 45.5 ms to 29.2 and 31.3 ms. Campaign input P95 fell from 43.2 ms to 20.2 and 13.6 ms. The dev launcher applies the two options to the process. Disabling VSync can cause tearing. For preview H, set `SOVEREIGN_USE_VSYNC=1` before starting the dev launcher. For the release, see [Display settings](Playing.md#display-settings).
+
+The first 4× campaign on F had a 146.17 ms frame with 124.50 ms of runtime pauses. G collected the disposable rehearsal during loading. The two G runs with the dev launch settings had worst campaign frames of 97.35 and 46.20 ms. These runs differ in rendering time and background load, so the measurements do not isolate the effect of collection alone.
+
+### Changes in E
+
+* At 4×, large maps reserve time for drawing when the recent render cost reaches 9 ms. This adjustment leaves daily publication, queued orders and catch-up work alone when two or more ticks are due. Selected units can change without rebuilding the portrait controls for the same layout.
+* The road, staffing and promotion checks allocate less temporary data. In isolated .NET replays, managed allocations fell from 477.41 to 271.06 MiB across 960 campaign ticks and from 157.48 to 30.79 MiB across 320 battle ticks. These figures measure cumulative allocations during the simulation. They exclude the renderer and do not measure peak memory.
+* When a campaign has at least eight nations and the runtime sees at least six logical processors, autosaves copy the nations on a worker while the owner copies the other records. All reads finish before the live simulation resumes.
+
+### Earlier Windows results for preview D
+
+The two 4× campaigns crossed 17 day boundaries each. Median time to publish a new day fell from 147–155 ms on 0.18.1 to 79–114 ms. The two 4× battles kept up with the clock, with 46–55 ms worst frames. Performance varied between launches. The first 4× battle on D took longer to respond to input than the fastest 0.18.1 run.
+
+| Build | Scenario | Speed | Median day (ms) | FPS | Frame P95 (ms) | Worst frame (ms) | Frames over 33 ms | Input P95 (ms) | Worst input (ms) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.18.1 | Campaign 4× | 3.998× | 147.4 | 46.9 | 29.8 | 63.7 | 39 / 2,816 | 42.5 | 210.1 |
+| 0.18.1 repeat | Campaign 4× | 3.997× | 155.3 | 43.4 | 30.5 | 60.8 | 51 / 2,603 | 44.1 | 208.3 |
+| D | Campaign 4× | 3.999× | 113.9 | 50.2 | 28.5 | 82.7 | 23 / 3,013 | 22.5 | 132.4 |
+| D repeat | Campaign 4× | 4.001× | 78.8 | 59.6 | 23.7 | 38.1 | 3 / 3,576 | 13.9 | 80.0 |
+| 0.18.1 | Battle 1× | 0.997× | 34.2 | 55.0 | 27.1 | 136.6 | 19 / 2,478 | 28.4 | 133.9 |
+| D | Battle 1× | 0.997× | 37.9 | 58.4 | 24.8 | 61.5 | 6 / 2,627 | 19.3 | 45.0 |
+| 0.18.1 | Battle 4× | 3.994× | 34.3 | 52.5 | 27.0 | 49.7 | 6 / 1,155 | 18.8 | 47.8 |
+| 0.18.1 repeat | Battle 4× | 3.992× | 59.1 | 39.9 | 36.4 | 78.0 | 98 / 878 | 48.3 | 69.3 |
+| D | Battle 4× | 3.994× | 45.9 | 45.0 | 32.6 | 55.4 | 40 / 991 | 38.4 | 51.6 |
+| D repeat | Battle 4× | 3.993× | 31.6 | 58.2 | 24.1 | 46.2 | 2 / 1,281 | 14.8 | 26.0 |
+
+[0.18.2 measurements](LiveWindows0182.csv) include the diagnostic builds A–C. The 1× diagnostic on A was shortened to 16 seconds. The table compares the five full runs of D with [the five recorded runs of 0.18.1 J](LiveWindows0181j.csv). These are short tests on one Radeon RX 5700 XT at 1440 × 900, High detail, full scale, 60 FPS cap and dummy audio. Each process warmed up for three seconds. A 60-second campaign used a copy of a 4,525-citizen save. The 45-second 1× battle and 22-second 4× battle each started with 5,000 soldiers, 300 selected. Run order and driver caches can affect timings.
+
+Day time includes all pauses until publication. Input measures simulated pointer motion every tenth frame until the first updated scene finishes drawing. It excludes the physical device and display. All 1,150 samples on D completed. No simulation time was discarded. One campaign ended with one tick due and all other runs ended with zero. Both campaign autosaves finished.
+
+**Remaining stalls.** Six of the 11,488 frames exceeded 50 ms. The slowest campaign frame took 82.7 ms, including 68.4 ms between draw signals. An autosave frame reached 73.9 ms. The longest wait for a committed pointer update was 132.4 ms. A command can get immediate visual feedback while it waits for a whole tick to finish.
+
+### Changes and checks
+
+* More suspended simulation jobs can run during a draw. The simulation still returns to the owner before strikes, missile impacts and final publication. The longest battle day on D took 67.4 ms at 4×.
+* A's first mass selection took 171.5 ms at 1×. D prepared materials at map load and drew that selection in 41.8 ms. B spent up to 56.8 ms preparing buildings in the 4× battle when a house reached its structure stage. D kept that work below 6 ms in the first 4× run.
+* Movement uses the conservative terrain check on the final route sample. Scouting retains separate terrain and detection states in one byte. Four scheduling modes produced identical final saves for both the campaign and the battle. All 765 annual government audit rows matched the previous release.
+* The input checks compared all 5,010 citizen locations against Godot's projection on three passes. Every difference was under 0.01 pixel. [Testing instructions](Testing.md) cover the windowed measurements and headless replays.
+
 ## 0.18.1 Windows replays
 
 ### Live Windows results

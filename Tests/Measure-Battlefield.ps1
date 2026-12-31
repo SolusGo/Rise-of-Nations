@@ -8,7 +8,8 @@ param(
     [switch]$PreviewD,
     [switch]$PreviewG,
     [switch]$Pacing,
-    [ValidateSet('0.15.3','0.15.4','0.15.5','0.15.6','0.16.0','0.16.1','0.16.2','0.16.3','0.16.4','0.16.5','0.16.6','0.16.7','0.16.8','0.16.9','0.17.0','0.17.1','0.17.2','0.17.3','0.17.4','0.17.5','0.17.6','0.17.7','0.17.8','0.17.9','0.17.10','0.17.11','0.17.12','0.17.13','0.17.14','0.17.15','0.17.16','0.17.17','0.17.18','0.17.19','0.17.20','0.17.21','0.17.22','0.17.23','0.18.0','0.18.1')][string]$Build = '0.15.6'
+    [switch]$UseVSync,
+    [ValidateSet('0.15.3','0.15.4','0.15.5','0.15.6','0.16.0','0.16.1','0.16.2','0.16.3','0.16.4','0.16.5','0.16.6','0.16.7','0.16.8','0.16.9','0.17.0','0.17.1','0.17.2','0.17.3','0.17.4','0.17.5','0.17.6','0.17.7','0.17.8','0.17.9','0.17.10','0.17.11','0.17.12','0.17.13','0.17.14','0.17.15','0.17.16','0.17.17','0.17.18','0.17.19','0.17.20','0.17.21','0.17.22','0.17.23','0.18.0','0.18.1','0.18.2')][string]$Build = '0.15.6'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,7 +18,8 @@ if ($Pacing -and $LongCampaign) { throw 'Choose the pacing tests or the extended
 if (($PreviewG -and ($PreviewD -or $Previous0181)) -or ($PreviewD -and $Previous0181)) { throw 'Select one comparison build.' }
 if ($Pacing) { $DayTiming = $true }
 if ($LongCampaign -and !$DayTiming) { throw 'Use -LongCampaign with -DayTiming.' }
-if (($DayTiming -or $Previous0181 -or $PreviewD -or $PreviewG) -and $Build -ne '0.18.1') { throw 'Select -Build 0.18.1 for the daily comparison.' }
+if ($DayTiming -and $Build -notin '0.18.1','0.18.2') { throw 'Daily comparisons require 0.18.1 or 0.18.2.' }
+if (($Previous0181 -or $PreviewD -or $PreviewG) -and $Build -ne '0.18.1') { throw 'The original patch comparisons require -Build 0.18.1.' }
 $root = Join-Path (Split-Path -Parent $PSScriptRoot) '.tools'
 $package = switch ($Build) {
     '0.15.3' { 'war-0153-final' }
@@ -59,6 +61,8 @@ $package = switch ($Build) {
     '0.17.22' { 'seat-01722-dev' }
     '0.17.23' { 'seat-01723-dev' }
     '0.18.0' { 'seat-0180-final' }
+    # Preview H has the same game assembly and keeps VSync on by default.
+    '0.18.2' { if ($UseVSync) { 'seat-0182h-dev' } else { 'seat-0182-final' } }
     '0.18.1' { if ($Previous0181) { 'seat-0181b-dev' } elseif ($PreviewD) { 'seat-0181d-dev' } elseif ($PreviewG) { 'seat-0181g-dev' } else { 'seat-0181-final' } }
 }
 $exe = (Get-Item -LiteralPath (Join-Path $root "$package\SOVEREIGN.console.exe")).FullName
@@ -73,7 +77,9 @@ if (![IO.File]::Exists($inputFile) -or [IO.Path]::GetExtension($inputFile) -ne '
 }
 $out = Join-Path $root ('battlefield-frames-' + [guid]::NewGuid().ToString('N'))
 $common = @('--windowed','--resolution','1440x900','--audio-driver','Dummy')
-if ($DayTiming) { $common += @('--max-fps','60') }
+$disableVSync = $Build -eq '0.18.2' -and !$UseVSync
+if ($disableVSync) { $common += '--disable-vsync' }
+if ($DayTiming -or $Build -eq '0.18.2') { $common += @('--max-fps','60') }
 $common += @('--','--frame-benchmark','--benchmark-input','--benchmark-continuous','--benchmark-preset=2')
 if ($DayTiming) {
     # Fixed wall-clock samples match the previous Windows preview. Keep
@@ -150,10 +156,20 @@ try {
                 !(Select-String -LiteralPath "$base.log" -SimpleMatch 'HUD demolition checked' -Quiet)))) {
             throw "Unexpected workload or missing samples. Inspect $base.json"
         }
+        if ($Build -eq '0.18.2' -and ($r.opening.Count -ne 4 -or $r.drawIntervals.samples -lt 1 -or
+            $r.stalls.Count -ne [Math]::Min(12, [int]$r.above50) -or
+            $r.slowest.Frame -ne $r.worstFrameIndex -or $r.slowest.DurationMs -ne $r.frameTiming.worstMs)) {
+            throw "Missing frame timing breakdown in $base.json"
+        }
         [pscustomobject]@{
             Trial=$name
             TargetSpeed=$r.requestedSpeed
             Frames=$r.frames
+            VSyncDisabled=$disableVSync
+            DrawIntervalMedianMs=$r.drawIntervals.medianMs
+            DrawIntervalP95Ms=$r.drawIntervals.p95Ms
+            DrawIntervalWorstMs=$r.drawIntervals.worstMs
+            FramesOver50=$r.above50
             Ticks=$r.ticks
             DayChanges=$r.dayBoundaryTicks.samples
             FrameP95Ms=$r.frameTiming.p95Ms
@@ -161,6 +177,9 @@ try {
             WorstFrameMs=$r.frameTiming.worstMs
             WorstFrameIndex=$r.worstFrameIndex
             WorstFrameTick=$r.worstFrameTick
+            SecondFrameMs=if ($r.opening) { $r.opening[1].DurationMs }
+            WorstFramePreDrawMs=$r.slowest.PreDrawAtMs
+            WorstFramePostDrawMs=$r.slowest.PostDrawAtMs
             WorstFrameGcPauseMs=$r.worstFramePauseMs
             FramesOver33=$r.frameTiming.above33
             FramesOver100=$r.above100

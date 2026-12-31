@@ -330,7 +330,10 @@ public sealed partial class Navigation
         return (uint)x < Size && (uint)y < Size ? _townInteriors[y * Size + x] : (byte)0;
     }
 
-    internal bool StrideGround(Point end) => InteriorTown(end)!=0 || _terrain.Walkable(end);
+    // Reuse the same conservative open-ground proof on individual steps.
+    // The precise height is still sampled for movement speed at the actual
+    // foot position. No rounded point supplies a soldier's slope.
+    internal bool StrideGround(Point end) => InteriorTown(end)!=0 || _terrain.PassageGround(end);
 
     // The caller has ruled out barriers and buildings on a step of at most
     // half a metre. Match ClearSegment's division, interpolation and town test.
@@ -340,7 +343,7 @@ public sealed partial class Navigation
         if (steps == 0) return true;
         byte town = InteriorTown(to);
         if (town != 0 && (steps == 1 || InteriorTown(from) == town)) return true;
-        return (steps == 1 || _terrain.Walkable(Point.Lerp(from,to,.5f))) && _terrain.Walkable(to);
+        return (steps == 1 || _terrain.PassageGround(Point.Lerp(from,to,.5f))) && _terrain.PassageGround(to);
     }
 
     public bool Clear(Point a, Point b, RouteObstacles? blocked = null) => ClearSegment(a, b, blocked, -1);
@@ -387,7 +390,7 @@ public sealed partial class Navigation
         {
             var point = Point.Lerp(a, b, (float)i / steps);
             bool barred = (i == steps || ramparts) && blocked?.Blocks(point) == true;
-            if (!(i < steps ? _terrain.PassageGround(point) : _terrain.Walkable(point)) || barred && (!leaving || a.DistanceTo(point) > 6.2f || i == steps))
+            if (!_terrain.PassageGround(point) || barred && (!leaving || a.DistanceTo(point) > 6.2f || i == steps))
                 return false;
             leaving &= barred;
         }

@@ -211,6 +211,23 @@ public sealed partial class Game
         // If input arrives during a catch-up burst, a single completed
         // tick must be published before the next one can hold the view.
         SetSpeed(4);
+        // Reproduce the measured 635.6 ms stall on top of existing debt.
+        // One motion frame may precede catch-up, but never two in a row.
+        _priorSpeed = 4;
+        _accumulator = 9.5 * Sim.Step;
+        double expected = _accumulator + .6356 * 4;
+        double throttled = _throttledSeconds;
+        ScheduleTicks(.6356, true);
+        Check(_accumulator == expected && _throttledSeconds == throttled, "short render stall lost time");
+        Motion(Vector2.One);
+        Check(PresentInputFirst(afterHitch: true) && _gaveMotionFrame, "late frame buried the pointer");
+        Motion(Vector2.One);
+        Check(!PresentInputFirst(afterHitch: true), "stall recovery starved the clock");
+        SetSpeed(1);
+        ScheduleTicks(0, true);
+        ScheduleTicks(0, true);
+        Check(_accumulator == expected, "slowing down discarded admitted ticks");
+        SetSpeed(4);
         _priorSpeed = 0;
         _accumulator = 2.1 * Sim.Step;
         before = Sim.Tick;
@@ -258,7 +275,20 @@ public sealed partial class Game
         SetSpeed(0);
         Finish();
         _observeAfterVictory = false;
-        GD.Print("Viewport input passed · thumbnail scheduling, dawn pause, camera, coalescing, both marquee start times, formation completion, queued release, aim, hover followed by key, ordering, unlimited spectator feedback and tick fairness.");
+        // Replacing a member without changing roles should rebind the
+        // existing portrait. Exercise its actual click handler as well.
+        var portraits = Sim.State.Citizens.Values.Where(c => _memory.Eligible(c.Id))
+            .GroupBy(Simulation.UnitRole).First(g => g.Count() >= 3).Take(3).Select(c => c.Id).ToArray();
+        ChooseUnits(portraits.Take(2));
+        Check(_tiles.Count == 1, "missing group portrait");
+        var portrait = _tiles[0].Button;
+        ChooseUnits(portraits.Skip(1));
+        Check(_tiles.Count == 1 && _tiles[0].Button == portrait &&
+            _tiles[0].Members.ToHashSet().SetEquals(portraits.Skip(1)), "stale group after membership change");
+        using (var removeGroup = new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, ShiftPressed = true })
+            portrait.EmitSignal(Control.SignalName.GuiInput, removeGroup);
+        Check(CountSelected == 0, "portrait click used stale membership");
+        GD.Print("Viewport input passed · roster rebinding, thumbnail scheduling, dawn pause, camera, coalescing, both marquee start times, formation completion, queued release, aim, hover followed by key, ordering, unlimited spectator feedback and tick fairness.");
 
         Check(TownBudget(5, 16.7, false, false) == 7 && TownBudget(7, 16.7, true, false) == 11 &&
             Math.Abs(TownBudget(20, 16.7, true, true)-15.45)<.001 && TownBudget(20,17.4,true,true)==15.5 && TownBudget(16, 33.3, true, true) == 14 &&
@@ -305,6 +335,12 @@ public sealed partial class Game
             !ShowDawn(4,512,.016f,.375,.125) && !ShowDawn(2,511,.04f,0,.125) &&
             !ShowDawn(1,512,0,0,.125) && !ShowDawn(-1,5000,.05f,0,.125),
             "held dawn ignored world size, accumulated time or the playback mode");
+        Check(ReserveBattleDraw(15, 1, .1f) == 12 && ReserveBattleDraw(15, 2, .23f) == 8 &&
+            ReserveBattleDraw(18, 3, .25f) == 18 && ReserveBattleDraw(6, 1, .23f) == 6,
+            "a periodic refresh erased catch-up time or increased the slice");
+        Check(ReserveDrawTime(13, 1, 6, 14) == 9 && ReserveDrawTime(13, 1, 8, 20) == 7 &&
+            ReserveDrawTime(18, 2, 8, 20) == 18 && ReserveDrawTime(8, 1, 6, 10) == 8 &&
+            ReserveDrawTime(13, 1, 4, 5) == 13, "draw reservation ignored load or prevented catch-up");
         int paced = 0;
         for (int i = 0; i < 4; i++) paced = CrowdCadence(paced, 25, 6);
         Check(CrowdBudget(3, false, paced,25)==20 && CrowdBudget(4, false, paced,25)==19 &&
@@ -316,6 +352,18 @@ public sealed partial class Game
             CrowdCadence(paced, 16.7, 6) == 0 && CrowdCadence(paced, 25, 10) == 0 &&
             CrowdCadence(paced, 60, 6) == 0, "crowd pacing ignored the frame or presentation cost");
 
+        // A player can replace the HUD without unmounting the campaign.
+        // The spectator strip must release both the old Log and portraits.
+        ChooseUnits(portraits.Take(2));
+        Check(_dispatchButton != null && _tiles.Count == 1, "missing player strip");
+        _observeAfterVictory = true;
+        var playerHud = _hud!.Root;
+        MountSpectatorHud();
+        Check(!playerHud.IsInsideTree(), "player minimap survived the HUD change");
+        Check(_dispatchButton == null && _tiles.Count == 0 && _rosterKey == "", "spectator retained player controls");
+        _hud!.Refresh();
+        GD.Print("Verified spectator HUD replacement without stale player controls.");
+
         // Exercise the CPU pose and instance-buffer paths even on a dummy
         // display. This does not measure GPU time or presentation latency.
         Mount(Simulation.StagedEngagement(_rules, 2500), true);
@@ -324,6 +372,13 @@ public sealed partial class Game
         for (int i = 0; i < 3; i++)
         {
             if (i == 1) Camera.Focus(Sim.State.Nations[0].Capital + new Point(8, 17), true);
+            var projection = new StrategyCamera.MapProjection(Camera);
+            foreach (var soldier in Sim.State.Citizens.Values)
+            {
+                var pos = _view.PersonPoint(soldier);
+                Check(projection.Pixel(pos).DistanceTo(Camera.UnprojectPosition(pos)) < .01f,
+                    "batched unit projection drifted from the displayed camera");
+            }
             units.Render(.016f, 1, Camera, 3, true, false);
             Check(LargeFormationView && units.DrawnCount >= 2000 && units.SimplifiedCount > 0 && units.FullDetailCount > 0 &&
                 units.DrawnCount == units.FullDetailCount + units.SimplifiedCount + units.DistantCount &&

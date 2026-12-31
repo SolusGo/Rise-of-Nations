@@ -156,10 +156,20 @@ public sealed partial class Simulation
 
     private bool OnMap(Point p) => MathF.Abs(p.X) <= Terrain.Half && MathF.Abs(p.Y) <= Terrain.Half;
 
-    private Settlement? HousingTown(int nation, Point p) => State.Settlements.Values
-        .Where(town => town.Nation == nation && town.AbandonedDay is null &&
-            town.Center.DistanceTo(p) <= Rules.Settlements.CatchmentRadius)
-        .MinBy(town => town.Center.DistanceTo(p));
+    private Settlement? HousingTown(int nation, Point p)
+    {
+        Settlement? nearest = null;
+        float best = Rules.Settlements.CatchmentRadius;
+        foreach (var town in State.Settlements.Values)
+        {
+            if (town.Nation != nation || town.AbandonedDay is not null) continue;
+            float distance = town.Center.DistanceTo(p);
+            if (!(distance <= best) || nearest != null && distance == best) continue;
+            nearest = town;
+            best = distance;
+        }
+        return nearest;
+    }
 
     private void AddHousingDistrict(Nation nation, HousingZone bounds)
     {

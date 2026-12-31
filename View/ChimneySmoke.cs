@@ -26,7 +26,7 @@ internal sealed class ChimneySmoke(Node3D root)
     internal void Add(Vector3 position, int seed, bool workshop, bool filtered = false) =>
         _outlets.Add((position, seed, workshop, filtered));
 
-    internal void Render(StrategyCamera camera, Simulation sim, int speed, float dt, bool enabled)
+    internal void Render(StrategyCamera camera, Simulation sim, int speed, float dt, bool enabled, Vector3? prepare = null)
     {
         _puffs.Begin();
         if (enabled && _outlets.Count > 0 && camera.ViewSize < 98)
@@ -58,6 +58,7 @@ internal sealed class ChimneySmoke(Node3D root)
                 if (--remaining == 0) break;
             }
         }
+        if (prepare is Vector3 below) _puffs.PrepareMaterial(below);
         _puffs.End();
     }
 }

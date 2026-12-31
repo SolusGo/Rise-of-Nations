@@ -39,6 +39,8 @@ public sealed partial class Game
     private void DrawCommands(CommandCanvas d)
     {
         if (!_playing || Spectating || _view==null || _ink!=d) return;
+        var projection = new StrategyCamera.MapProjection(Camera);
+        Vector2 Project(Point p) => projection.Pixel(_view.Land.Ground(p,.18f));
         bool tactical=Tactical, inspect=HeldKey("Status"), range=HeldKey("Ranges");
         bool fullPaths=HeldKey("Paths") || _options.PathsSeparate || _options.Paths==RouteStyle.Detailed;
         bool paths=HeldKey("Paths") || tactical && _options.ShowPaths || _options.Paths==RouteStyle.Detailed;

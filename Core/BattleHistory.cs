@@ -273,10 +273,39 @@ public sealed partial class Simulation
         }
     }
 
-    private void ArchiveCitizen(Citizen deceased)
+    // All pending casualties already have nonpositive health. Removing one cannot
+    // change the surviving children of another. Only keep families with an
+    // estate, and never keep the index across a tick or a player command.
+    private Dictionary<(int Parent, int Nation), List<Citizen>?>? BatchHeirs(Citizen[] deaths)
     {
-        var heirs = deceased.Wealth > 0 ? State.Citizens.Values.Where(c => c.Parent == deceased.Id && c.Nation == deceased.Nation &&
-            c.Health > 0).OrderBy(c => c.Id).ToArray() : [];
+        if (deaths.Length < 2) return null;
+        Dictionary<(int, int), List<Citizen>?>? groups = null;
+        foreach (var person in deaths)
+            if (person.Wealth > 0) (groups ??= [])[(person.Id, person.Nation)] = null;
+        if (groups == null) return null;
+        foreach (var child in State.Citizens.Values)
+        {
+            var key = (child.Parent, child.Nation);
+            if (child.Health > 0 && groups.TryGetValue(key, out var children))
+            {
+                if (children == null) groups[key] = children = [];
+                children.Add(child);
+            }
+        }
+        return groups;
+    }
+
+    private void ArchiveCitizen(Citizen deceased, Dictionary<(int Parent, int Nation), List<Citizen>?>? families = null)
+    {
+        Citizen[] heirs = [];
+        if (deceased.Wealth > 0)
+        {
+            if (families == null)
+                heirs = State.Citizens.Values.Where(c => c.Parent == deceased.Id && c.Nation == deceased.Nation &&
+                    c.Health > 0).OrderBy(c => c.Id).ToArray();
+            else if (families[(deceased.Id, deceased.Nation)] is { } children)
+                heirs = children.OrderBy(c => c.Id).ToArray();
+        }
         if (deceased.Wealth > 0)
         {
             float estate = deceased.Wealth;

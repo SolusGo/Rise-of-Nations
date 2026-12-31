@@ -63,8 +63,8 @@ internal sealed class RoadNetwork
         float best = 1;
         // Each network is rebuilt on a paving revision. Link speeds are
         // bounded by the fastest node, so no later segment can improve it.
-        var nearby = _paving.At(point);
-        int count = nearby.Count;
+        var nearby = _paving.CellSpan(point);
+        int count = nearby.Length;
         for (int i = 0; i < count; i++)
         {
             var (a, line, lengthSquared, speed) = nearby[i];

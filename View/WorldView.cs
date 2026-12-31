@@ -102,12 +102,22 @@ internal sealed partial class WorldView
         root.AddChild(_markers);
         root.AddChild(_windows);
         Combat = new CombatView(root, sim, camera, Land, _units);
-        // Prepare the two ring meshes before a mass selection, without
-        // selecting a unit or submitting any instance to the renderer.
-        if (sim.FieldArmy.Wings.Count >= 8)
+        // The first visible MultiMesh compiles its own shader variant in
+        // the compatibility renderer. Prepare it on the opening map draw.
+        if (sim.FieldArmy.Wings.Count >= 8 || sim.State.Citizens.Count >= 512)
         {
             _rankRings = SelectionBatch(.46f, .054f, 12);
             _looseRings = SelectionBatch(.83f, .16f, 16);
+            _prepareMaterials = DisplayServer.GetName() != "headless";
+            // An automated house can reach the structure stage during a
+            // battle. Compile its architecture and retain just the mesh on
+            // load, before the first frame that has to show the new roof.
+            foreach (var nation in sim.State.Nations)
+            {
+                var model = Art.BuildingModel(BuildingKind.House, Nations.Color(nation.Id),
+                    Nations.Flag(nation.Id), 1, nation.Profile!.Architecture, _structureMeshes);
+                model.Free();
+            }
         }
         _sim.Strike += Combat.Start;
         _units.FormationSound += Combat.FormationSound;
@@ -167,7 +177,8 @@ internal sealed partial class WorldView
         if(_sim.HasAges){RenderFlights();RenderArmour();RenderSurface();}
         clock = Mark("Terrain", clock);
         RenderWindows();
-        _smoke.Render(_camera, _sim, speed, dt, !_wide && !reducedEffects && !ClothFlags.ReducedMotion);
+        var prepare = PrepareMaterials();
+        _smoke.Render(_camera, _sim, speed, dt, !_wide && !reducedEffects && !ClothFlags.ReducedMotion, prepare);
         clock = Mark("Lighting", clock);
         _units.Render(dt, speed, _camera, unitDetail, profile, reducedEffects, animationRange, dynamicLod, person, soldiers);
         clock = Mark("Citizens", clock);
@@ -181,8 +192,8 @@ internal sealed partial class WorldView
         _rail.Update();
         clock = Mark("Transport", clock);
         _ghost.Show(kind, preview, valid);
-        RenderMarkers(soldiers, workers, person, site, preview, kind, valid, hover, line, anchor, gap);
-        Combat.Render(speed > 0 ? dt : 0, reducedEffects || ClothFlags.ReducedMotion);
+        RenderMarkers(soldiers, workers, person, site, preview, kind, valid, hover, line, anchor, gap, prepare);
+        Combat.Render(speed > 0 ? dt : 0, reducedEffects || ClothFlags.ReducedMotion, prepare);
         Mark("MarkersAndEffects", clock);
     }
 
@@ -602,6 +613,27 @@ internal sealed partial class WorldView
     public int[] TracedCitizens { get; set; } = [];
     public SupplyRouteReport? TracedSupply { get; set; }
 
+    private bool _prepareMaterials;
+    private Node3D? _loadingStake;
+
+    private Vector3? PrepareMaterials()
+    {
+        if (_loadingStake != null)
+        {
+            _loadingStake.QueueFree();
+            _loadingStake = null;
+        }
+        if (!_prepareMaterials || !_camera.IsInsideTree()) return null;
+        _prepareMaterials = false;
+        var below = Land.Ground(_camera.FocusPoint) + Vector3.Down * 4;
+        // A plot uses a regular opaque mesh, separate from the instanced
+        // soldiers and finished buildings. Keep it buried for one draw.
+        _loadingStake = new Node3D { Position = below };
+        Art.Box(_loadingStake, new(.19f, .83f, .19f), Vector3.Zero, Art.Wood);
+        _root.AddChild(_loadingStake);
+        return below;
+    }
+
     private UnitView.Batch SelectionBatch(float radius, float width, int sides)
     {
         using var ring = new SurfaceTool();
@@ -613,12 +645,14 @@ internal sealed partial class WorldView
     }
 
     private void RenderMarkers(HashSet<int> selected, HashSet<int> workers, int person, int site, Point? preview,
-        BuildingKind? kind, bool valid, GatherSource? hover, IReadOnlyList<Point>? line, Point? anchor, Point? gap)
+        BuildingKind? kind, bool valid, GatherSource? hover, IReadOnlyList<Point>? line, Point? anchor, Point? gap,
+        Vector3? prepare)
     {
         bool batched = selected.Count >= 48;
         if (batched) _rankRings ??= SelectionBatch(.46f, .054f, 12);
         _rankRings?.Begin(batched ? selected.Count : 0);
         _looseRings?.Begin();
+        if (!batched && prepare is Vector3 below) _rankRings!.PrepareMaterial(below);
         bool needsSurface = (!batched && selected.Count > 0) || workers.Count > 0 || person != 0 ||
             site != 0 || preview != null || line is { Count: > 0 } || hover != null ||
             TracedCitizens.Length != 0 || TracedSupply != null;

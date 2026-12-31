@@ -47,6 +47,22 @@ public sealed partial class StrategyCamera : Camera3D
         UpdateTransform();
     }
 
+    // One camera and viewport snapshot for a single pick or overlay pass.
+    // This camera is orthographic. Its clip coordinates have w = 1.
+    internal readonly struct MapProjection(StrategyCamera camera)
+    {
+        private readonly Transform3D _inverse = camera.GetCameraTransform().AffineInverse();
+        private readonly Godot.Projection _projection = camera.GetCameraProjection();
+        private readonly Vector2 _size = camera.GetViewport().GetVisibleRect().Size;
+
+        internal Vector2 Pixel(Vector3 world)
+        {
+            var local = _inverse * world;
+            var clip = _projection * new Vector4(local.X, local.Y, local.Z, 1);
+            return new Vector2((clip.X + 1) * .5f * _size.X, (1 - clip.Y) * .5f * _size.Y);
+        }
+    }
+
     public void Focus(Point point, bool immediate = false)
     {
         Repositioned?.Invoke();

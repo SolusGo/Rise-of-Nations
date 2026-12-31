@@ -7,11 +7,17 @@ namespace Sovereign.Core;
 // once so newly added model properties participate without a second handwritten save schema.
 internal static class CampaignSnapshot
 {
-    private static readonly Lazy<Func<GameState, List<Action>?, GameState>> Copier = new(() =>
+    private sealed class CaptureWork
+    {
+        public readonly List<Action> Rebuild = [];
+        public Task? Nations;
+    }
+
+    private static readonly Lazy<Func<GameState, CaptureWork?, GameState>> Copier = new(() =>
     {
         var source = Expression.Parameter(typeof(GameState), "source");
-        var pending = Expression.Parameter(typeof(List<Action>), "pending");
-        return Expression.Lambda<Func<GameState, List<Action>?, GameState>>(
+        var pending = Expression.Parameter(typeof(CaptureWork), "pending");
+        return Expression.Lambda<Func<GameState, CaptureWork?, GameState>>(
             Copy(source, [], pending), source, pending).Compile();
     });
 
@@ -23,11 +29,19 @@ internal static class CampaignSnapshot
     // Publishing through Lazy also handles a retry after a failed write.
     internal static Lazy<GameState> CaptureForWrite(GameState source)
     {
-        var pending = new List<Action>();
-        var detached = Copier.Value(source, pending);
+        var pending = new CaptureWork();
+        GameState detached;
+        try { detached = Copier.Value(source, pending); }
+        finally
+        {
+            // No copy job may read the campaign once input or simulation
+            // resumes. This includes a failure elsewhere in the snapshot.
+            pending.Nations?.GetAwaiter().GetResult();
+        }
+        var rebuild = pending.Rebuild;
         return new Lazy<GameState>(() =>
         {
-            foreach (var assemble in pending) assemble();
+            foreach (var assemble in rebuild) assemble();
             return detached;
         });
     }
@@ -84,6 +98,7 @@ internal static class CampaignSnapshot
                 var item = Build(args[^1], parents);
                 string? detach = method switch
                 {
+                    nameof(CopyList) when args[0] == typeof(Nation) => nameof(DetachNations),
                     nameof(CopySorted) => nameof(DetachSorted),
                     nameof(CopyDense) => nameof(DetachDense),
                     _ => null
@@ -131,13 +146,28 @@ internal static class CampaignSnapshot
         return target;
     }
 
+    // On a large map the government and research records can take as
+    // long to detach as the citizens. They have a separate destination
+    // and no dependence on the dense indexes or the writer's rebuild list.
+    private static List<T> DetachNations<T>(List<T> source, Func<T, T> copy, CaptureWork? pending)
+    {
+        if (pending == null || source.Count < 8 || Environment.ProcessorCount < 6)
+            return CopyList(source, copy);
+        var target = new List<T>(source.Count);
+        pending.Nations = Task.Run(() =>
+        {
+            foreach (var nation in source) target.Add(copy(nation));
+        });
+        return target;
+    }
+
     private static SortedSet<T> CopySet<T>(SortedSet<T> source) => new(source, source.Comparer);
 
     private static SortedDictionary<K, V> CopyIndex<K, V>(SortedDictionary<K, V> source) where K : notnull =>
         new(source, source.Comparer);
 
     private static SortedDictionary<K, V> DetachSorted<K, V>(SortedDictionary<K, V> source, Func<V, V> copy,
-        List<Action>? pending) where K : notnull
+        CaptureWork? pending) where K : notnull
     {
         if (pending is null || source.Count < 512) return CopySorted(source, copy);
         var target = new SortedDictionary<K, V>(source.Comparer);
@@ -147,7 +177,7 @@ internal static class CampaignSnapshot
         var rows = pool.Rent(source.Count);
         int count = 0;
         foreach (var pair in source) rows[count++] = new(pair.Key, copy(pair.Value));
-        pending.Add(() =>
+        pending.Rebuild.Add(() =>
         {
             try
             {
@@ -166,7 +196,7 @@ internal static class CampaignSnapshot
     // the owner holds the committed tick. The writer can then build the
     // sorted indexes without retaining anything from the live collections.
     private static SortedList<K,V> DetachDense<K,V>(SortedList<K,V> source, Func<V,V> copy,
-        List<Action>? pending) where K : notnull
+        CaptureWork? pending) where K : notnull
     {
         int count = source.Count;
         if (pending == null || count < 512) return CopyDense(source, copy);
@@ -181,7 +211,7 @@ internal static class CampaignSnapshot
             System.Buffers.ArrayPool<KeyValuePair<K,V>>.Shared.Return(rows, clearArray: true);
             throw;
         }
-        pending.Add(() =>
+        pending.Rebuild.Add(() =>
         {
             try
             {

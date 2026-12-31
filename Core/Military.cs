@@ -733,13 +733,23 @@ public sealed partial class Simulation
 
     private void RemoveCasualties()
     {
+        foreach (var _ in CasualtySteps()) { }
+    }
+
+    private IEnumerable<byte> CasualtySteps()
+    {
         var deaths = State.Citizens.Values.Where(c => c.Health <= 0).ToArray();
-        foreach (var c in deaths)
+        var families = BatchHeirs(deaths);
+        for (int index = 0; index < deaths.Length; index++)
         {
+            // Finish each estate, history entry and notification before
+            // handing a long casualty list back to the frame loop.
+            if (index > 0 && index % 8 == 0 && SliceDue) yield return 0;
+            var c = deaths[index];
             if(HasAges)SettleShipmentLoss(c);
             LostFreightCart(c);
             LostRationCarrier(c);
-            ArchiveCitizen(c);
+            ArchiveCitizen(c, families);
             if (c.Embarked != 0 && State.Vessels.TryGetValue(c.Embarked, out var vessel))
             {
                 vessel.Passengers = vessel.Passengers.Where(id => id != c.Id).ToArray();
@@ -762,7 +772,7 @@ public sealed partial class Simulation
         if (ruins.Length == 0)
         {
             if (deaths.Length > 0) RefreshAssignments();
-            return;
+            yield break;
         }
         RemoveStructures(ruins, demolished: false);
     }
