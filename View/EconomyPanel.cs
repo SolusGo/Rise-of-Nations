@@ -170,9 +170,9 @@ public sealed partial class Game
         int limit=Sim.PayrollLimit(n);
         SeatLine(card,"Payday sales   ·   "+(limit==0?"Off":$"Up to {limit} gold per day"),Ui.Gold,17);
         if(n.Money.TradeTaxBase is float normal)
-            SeatLine(card,$"Temporary business wage tax {n.Tax:P1} · ordinary rate {normal:P1}. Reviewed at the next payroll.",Ui.Gold,14);
+            SeatLine(card,$"Temporary wage tax {n.Tax:P1} · ordinary rate {normal:P1}. Reviewed at the next payroll.",Ui.Gold,14);
         if(n.Money.LastPaySale is {} sale)
-            SeatLine(card,$"Last close   ·   {sale.Wood:0.##} wood and {sale.Stone:0.##} stone sold for {sale.Gold:0.##} gold, included in outside sales.",Ui.Green,14);
+            SeatLine(card,$"Last close   ·   {sale.Wood:0.##} wood, {sale.Stone:0.##} stone{(sale.Food>0?$", {sale.Food:0.##} food":"")} sold for {sale.Gold:0.##} gold, included in outside sales.",Ui.Green,14);
         if(Sim.CurrentAge(n.Id)>6)return;
         SeatLine(card,$"Ages 1–6   ·   The capital Town Hall can sell surplus before wages fall due. Keep at least {Simulation.PayrollStockFloor(n,Resource.Wood)} wood and {Simulation.PayrollStockFloor(n,Resource.Stone)} stone.",Ui.Paper,14);
         if(Spectating || n.Id!=0 || n.Computer)return;

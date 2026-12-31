@@ -387,7 +387,7 @@ public sealed partial class Navigation
         {
             var point = Point.Lerp(a, b, (float)i / steps);
             bool barred = (i == steps || ramparts) && blocked?.Blocks(point) == true;
-            if (!_terrain.Walkable(point) || barred && (!leaving || a.DistanceTo(point) > 6.2f || i == steps))
+            if (!(i < steps ? _terrain.PassageGround(point) : _terrain.Walkable(point)) || barred && (!leaving || a.DistanceTo(point) > 6.2f || i == steps))
                 return false;
             leaving &= barred;
         }

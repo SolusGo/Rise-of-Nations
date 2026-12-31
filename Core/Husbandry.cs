@@ -96,8 +96,8 @@ public sealed partial class Simulation
 
     private void RefreshHoldings()
     {
-        foreach (int key in Food.Fields.Keys.Where(id => !State.Buildings.ContainsKey(id)).ToArray()) Food.Fields.Remove(key);
-        foreach (int key in Food.Herds.Keys.Where(id => !State.Buildings.ContainsKey(id)).ToArray()) Food.Herds.Remove(key);
+        foreach (int key in Food.Fields.Keys.Where(id => ReviewWorkplace(id)==null).ToArray()) Food.Fields.Remove(key);
+        foreach (int key in Food.Herds.Keys.Where(id => ReviewWorkplace(id)==null).ToArray()) Food.Herds.Remove(key);
         Food.Reserves.RemoveAll(zone => zone.Site != 0 && (!State.Buildings.TryGetValue(zone.Site, out var site) ||
             site.Nation != zone.Nation || site.Health <= 0));
         foreach (var site in State.Buildings.Values)
@@ -138,27 +138,37 @@ public sealed partial class Simulation
         }
     }
 
-    private void TickHusbandry()
+    private IEnumerable<byte> TickHusbandry()
     {
-        if (Tick % Rules.TickRate != 0) return;
+        if (Tick % Rules.TickRate != 0) yield break;
         RefreshHoldings();
+        int processed = 0;
         foreach (var (id, plot) in Food.Fields)
         {
-            var site = State.Buildings[id];
+            if ((++processed & 15) == 0 && SliceDue) yield return 0;
+            var site = ReviewWorkplace(id) ?? State.Buildings[id];
             if (site.Health > 0 && site.Complete) WorkField(site, plot);
         }
     }
 
-    private void DayHusbandry()
+    private IEnumerable<byte> DayHusbandry()
     {
+        int processed = 0;
         foreach (var (id, herd) in Food.Herds)
-            if (State.Buildings.TryGetValue(id, out var site) && site.Health > 0 && site.Complete && site.Nation == herd.Nation)
+        {
+            if ((++processed & 15) == 0 && SliceDue) yield return 0;
+            if (ReviewWorkplace(id) is { Health: >0, Complete:true } site && site.Nation == herd.Nation)
                 TendHerd(site, herd);
+        }
         foreach (var (id, plot) in Food.Fields)
-            if (State.Buildings.TryGetValue(id, out var site) && site.Health > 0 && site.Complete && site.Nation == plot.Nation)
+        {
+            if ((++processed & 15) == 0 && SliceDue) yield return 0;
+            if (ReviewWorkplace(id) is { Health: >0, Complete:true } site && site.Nation == plot.Nation)
                 TendSoil(site, plot);
+        }
         foreach (var country in State.Nations)
         {
+            if (SliceDue) yield return 0;
             int n = country.Id;
             var plan = FoodPlan(n);
             if (!plan.Automation || country.Administration.Paused || !plan.Build || !plan.Herd ||

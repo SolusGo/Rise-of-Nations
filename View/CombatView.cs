@@ -48,6 +48,20 @@ internal sealed class CombatView(Node3D root, Simulation sim, StrategyCamera cam
     internal void FormationSound(BattleCue cue,Vector3 at,int owner)=>Sound?.Invoke(cue,at,owner);
     internal int Count => _active.Count;
 
+    // Compile the first volley and hit paths during loading. No staged
+    // strikes, audio, particles or changes to the active engagement.
+    internal void PrepareEffects()
+    {
+        static void Prepare(Delegate method) => System.Runtime.CompilerServices.RuntimeHelpers.PrepareDelegate(method);
+        Prepare((Action<CombatStrike>)Start);
+        Prepare((Action<Blow, float>)Ballistics);
+        Prepare((Action<Blow, float, bool>)Impact);
+        Prepare((Action<Vector3, Vector3, float, FieldWeapon, float?>)Arrow);
+        Prepare((Action<Vector3, Vector3, float, bool>)Sweep);
+        Prepare((Action<Vector3, float, float, Vector3, Color>)Cloud);
+        Prepare((Action<Vector3, Vector3, float, Color>)Stroke);
+    }
+
     public void Start(CombatStrike strike)
     {
         int viewer = sim.ObservationNation;

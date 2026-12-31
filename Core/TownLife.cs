@@ -24,9 +24,12 @@ public sealed partial class Simulation
     // assignment later that day cannot transfer a missed meal to another town.
     private readonly Dictionary<int, (int Meals, int Short, double Served)> _townMeals = [];
 
-    private void RecordTownMeal(Citizen person, float meal)
+    private void RecordTownMeal(Citizen person, float meal) =>
+        RecordTownMeal(person, State.Buildings.GetValueOrDefault(person.Home), meal);
+
+    private void RecordTownMeal(Citizen person, Building? site, float meal)
     {
-        if (!State.World.LivingPopulation || !State.Buildings.TryGetValue(person.Home, out var site) ||
+        if (!State.World.LivingPopulation || site == null ||
             site.Nation != person.Nation || site.Settlement == 0) return;
         var count = _townMeals.GetValueOrDefault(site.Settlement);
         _townMeals[site.Settlement] = (count.Meals + 1, count.Short + (meal < .99f ? 1 : 0),

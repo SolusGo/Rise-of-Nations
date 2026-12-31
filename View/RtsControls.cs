@@ -215,6 +215,10 @@ public sealed partial class Game
         return input.AltPressed ? KeyUse.Blocked : KeyUse.Command;
     }
 
+    private int NextPlayerSpeed(bool faster) => faster
+        ? Speed switch { 0 => 1, 1 => 2, _ => 4 }
+        : Speed switch { 4 => 2, 2 => 1, _ => 0 };
+
     private bool HandleRtsShortcut(InputEventKey input)
     {
         Key key = input.PhysicalKeycode;
@@ -240,9 +244,7 @@ public sealed partial class Game
         var action = BoundAction(key);
         if (action is WorldAction.Slower or WorldAction.Faster)
         {
-            int[] steps = [0, 1, 2, 4];
-            int current = Array.IndexOf(steps, Speed);
-            SetSpeed(steps[Math.Clamp(current + (action == WorldAction.Faster ? 1 : -1), 0, steps.Length - 1)]);
+            SetSpeed(NextPlayerSpeed(action == WorldAction.Faster));
             return true;
         }
         if (action == WorldAction.Idle)

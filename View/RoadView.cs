@@ -81,8 +81,7 @@ internal sealed class RoadView
     {
         var roads = _game.State.Buildings.Values.Where(site => site.Kind == BuildingKind.Road && site.Health > 0 &&
             _game.CanSeeBuilding(_game.ObservationNation, site)).ToArray();
-        var entrances = roads.Length == 0 ? [] : _game.EntranceLinks()
-            .Where(link => _game.CanSeeBuilding(_game.ObservationNation, link.Road) && _game.CanSeeBuilding(_game.ObservationNation, link.Building)).ToArray();
+        var entrances = roads.Length == 0 ? [] : _game.EntranceLinks(_game.ObservationNation).ToArray();
         if (_rendered.Count == roads.Length && roads.All(road => _rendered.TryGetValue(road.Id, out var stamp) && stamp == (road.Complete, road.Level)) &&
             _renderedEntrances.Count == entrances.Length && entrances.All(link =>
                 _renderedEntrances.TryGetValue((link.Building.Id, link.Road.Id), out bool complete) && complete == (link.Building.Complete && link.Road.Complete)))

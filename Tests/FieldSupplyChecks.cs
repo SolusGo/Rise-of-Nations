@@ -1467,6 +1467,19 @@ namespace Sovereign.Core
                 throw new InvalidOperationException("The household cannot walk straight through the hall.");
             foreach (var (a, b) in new[] { (door, store), (store, door) })
             {
+                game.ReuseRoutes = false;
+                bool open = game.CourtyardAccess(a, b, barrier);
+                game.ReuseRoutes = true;
+                if (!open || !game.CourtyardAccess(a, b, barrier) || !game.CourtyardAccess(a, b, barrier))
+                    throw new InvalidOperationException("Cached courtyard price changed the walk.");
+                // With identical endpoints a closed gate and an uncacheable
+                // flood must still run their own collision tests.
+                foreach (var pass in new ulong?[] { barrier.Passage ^ 1UL, null })
+                {
+                    var wall = barrier with { Passage = pass, CrossesBuilding = (_, _) => true };
+                    if (game.CourtyardAccess(a, b, wall) || !game.CourtyardAccess(a, b, barrier))
+                        throw new InvalidOperationException("Courtyard price escaped its gate or weather context.");
+                }
                 var route = game.TravelRoute(a, b, nation);
                 if (route.Count < 2 || route[^1] != b || game.TravelCost(a, route) > LocalReach)
                     throw new InvalidOperationException("Household and store need a walkable two-way route.");

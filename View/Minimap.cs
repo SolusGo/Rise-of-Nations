@@ -9,6 +9,9 @@ internal sealed partial class Minimap : Control
     private StrategyCamera _camera = null!;
     private static readonly Color Fog = new("#111f30");
     private static readonly Color Paper = new("#fff4ca");
+    // The image expects RGBA bytes. Pack once per colour, in native byte order.
+    private static uint Packed(Color colour, byte alpha = 255) =>
+        BitConverter.ToUInt32(stackalloc byte[] { (byte)colour.R8, (byte)colour.G8, (byte)colour.B8, alpha });
     private Vector2 _origin;
     private bool _dragging;
     public int Zoom { get; private set; } = 1;
@@ -107,6 +110,7 @@ internal sealed partial class Minimap : Control
                 _sites.RemoveRange(count, _sites.Count - count);
                 changed = true;
             }
+            uint outline = Packed(DotOutline);
             if (changed)
             {
                 Array.Clear(_buildingDots);
@@ -114,18 +118,27 @@ internal sealed partial class Minimap : Control
                 {
                     if (marker.Capital) continue;
                     float radius = Zoom == 1 ? 1.5f : 2;
-                    Dot(_buildingDots, marker.Position, radius + .6f, DotOutline);
-                    Dot(_buildingDots, marker.Position, radius, _nations.Color(marker.Nation));
+                    Dot(_buildingDots, (Unit(marker.Position) - _origin) * Zoom,
+                        radius + .6f, radius, outline, Packed(_nations.Color(marker.Nation)));
                 }
             }
             _buildingDots.CopyTo(_dots, 0);
             _formations.Clear();
+            // Size is a native property. Fetch it once for all formations.
+            Vector2 mapSize = Size;
+            int previousNation = -1;
+            uint uniform = 0;
             foreach (var c in _sim.State.Citizens.Values)
                 if (c.Unit is not null && _sim.CanSeeCitizen(_lastObserver, c))
                 {
-                    Dot(_dots, c.Position, 2.7f, DotOutline);
-                    Dot(_dots, c.Position, 1.9f, _nations.Color(c.Nation).Lightened(.3f));
-                    CountFormation(c);
+                    if (previousNation != c.Nation)
+                    {
+                        previousNation = c.Nation;
+                        uniform = Packed(_nations.Color(c.Nation).Lightened(.3f));
+                    }
+                    Vector2 relative = Unit(c.Position) - _origin;
+                    Dot(_dots, relative * Zoom, 2.7f, 1.9f, outline, uniform);
+                    CountFormation(c, relative * mapSize * Zoom);
                 }
             using var image = Image.CreateFromData(extent.X, extent.Y, false, Image.Format.Rgba8, _dots);
             if (resize || _markers is null) _markers = ImageTexture.CreateFromImage(image);
@@ -222,23 +235,25 @@ internal sealed partial class Minimap : Control
         DrawString(ThemeDB.FallbackFont, north + new Vector2(-4,4), "N", HorizontalAlignment.Left, -1, 11, Paper);
     }
 
-    private void Dot(byte[] pixels, Point position, float radius, Color color)
+    // The two opaque discs have the same centre. Visit their union once,
+    // retaining the original half-pixel test and contact drawing order.
+    private void Dot(byte[] pixels, Vector2 relative, float outer, float inner, uint outline, uint fill)
     {
-        Vector2 relative = (Unit(position) - _origin) * Zoom;
         if (relative.X < -.03f || relative.Y < -.03f || relative.X > 1.03f || relative.Y > 1.03f) return;
         float x = relative.X * _dotSize.X, y = relative.Y * _dotSize.Y;
-        float r = radius * 2;
-        byte red = (byte)color.R8, green = (byte)color.G8, blue = (byte)color.B8;
-        for (int j = Math.Max(0, (int)(y - r)); j <= Math.Min(_dotSize.Y - 1, (int)(y + r)); j++)
-        for (int i = Math.Max(0, (int)(x - r)); i <= Math.Min(_dotSize.X - 1, (int)(x + r)); i++)
+        float r = outer * 2, core = inner * 2;
+        int left = Math.Max(0, (int)(x - r)), right = Math.Min(_dotSize.X - 1, (int)(x + r));
+        int bottom = Math.Min(_dotSize.Y - 1, (int)(y + r));
+        var data = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(pixels);
+        for (int j = Math.Max(0, (int)(y - r)); j <= bottom; j++)
         {
-            float dx = i + .5f - x, dy = j + .5f - y;
-            if (dx * dx + dy * dy > r * r) continue;
-            int offset = 4 * (j * _dotSize.X + i);
-            pixels[offset] = red;
-            pixels[offset + 1] = green;
-            pixels[offset + 2] = blue;
-            pixels[offset + 3] = 255;
+            float dy = j + .5f - y;
+            int row = j * _dotSize.X;
+            for (int i = left; i <= right; i++)
+            {
+                float dx = i + .5f - x, d2 = dx * dx + dy * dy;
+                if (d2 <= r * r) data[row + i] = d2 <= core * core ? fill : outline;
+            }
         }
     }
 

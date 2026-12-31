@@ -170,7 +170,18 @@ public sealed partial class Wing
 public sealed partial class Simulation
 {
     public Battlefield FieldArmy => State.Battlefield;
-    public Wing? InWing(Citizen c) => c.Field is { Wing: >0 } f ? FieldArmy.Wings.GetValueOrDefault(f.Wing) : null;
+    // Keep the sorted ledger for initiative and saves. A wing may lose
+    // members during the tick, so index the live wing, never its members.
+    private readonly Dictionary<int,Wing> _tickWings=[];
+    public Wing? InWing(Citizen c)
+    {
+        if(c.Field is not { Wing:>0 } f)return null;
+        if(!_inTick)return FieldArmy.Wings.GetValueOrDefault(f.Wing);
+        if(_tickWings.TryGetValue(f.Wing,out var w))return w;
+        if(!FieldArmy.Wings.TryGetValue(f.Wing,out w))return null;
+        _tickWings.Add(f.Wing,w);
+        return w;
+    }
     public static bool FieldFit(Citizen c,int owner) => c.Nation==owner && c.Health>0 && c.Unit!=null &&
         !c.Reserved && c.Embarked==0 && c.Field is not {Captor:>=0};
     public static bool Shield(Citizen c) => Weapon(c) switch
@@ -192,25 +203,48 @@ public sealed partial class Simulation
         c.Unit==UnitKind.FlagBearer?9:c.Kit?.Equipped is "plated-armour" or "tempered-arms" or "motor-logistics"?6:1;
     public static readonly string[] Corps = ["Army","Infantry","Missiles","Horse","Horse archers","Spears","Heavy","Battery","Reserve","Support"];
 
+    // Sorted membership is authoritative. Reuse the same live people for
+    // muster, rank and officer queries while that membership is unchanged.
+    // Avoid an array indexed by save IDs, which can be very sparse.
+    private readonly Dictionary<int, Citizen> _fieldRoster = [];
+    private int _fieldRosterNext = -1;
+
+    private bool TryFighter(int id, out Citizen person)
+    {
+        if (!_inTick || State.Citizens.Count < 256)
+            return State.Citizens.TryGetValue(id, out person!);
+        if (_fieldRosterNext < 0 || _rosterNextId < 0 || _fieldRoster.Count != State.Citizens.Count)
+        {
+            _fieldRoster.Clear();
+            foreach (var c in MovementRoster()) _fieldRoster.Add(c.Id, c);
+            _fieldRosterNext = State.NextId;
+        }
+        return _fieldRoster.TryGetValue(id, out person!);
+    }
+
     public IEnumerable<Citizen> Ranks(Wing w)
     {
         foreach(int id in w.Members)
-            if(State.Citizens.TryGetValue(id,out var c) && FieldFit(c,w.Nation) && c.Field?.Wing==w.Id) yield return c;
+            if(TryFighter(id,out var c) && FieldFit(c,w.Nation) && c.Field?.Wing==w.Id) yield return c;
     }
 
     private readonly HashSet<int> _musterMembers = [];
 
-    internal void ReviewMuster()
+    internal void ReviewMuster() { foreach (var _ in MusterSteps()) { } }
+
+    private IEnumerable<byte> MusterSteps()
     {
         foreach(var w in FieldArmy.Wings.Values.ToArray())
         {
+            if (SliceDue) yield return 0;
             var seen = _musterMembers;
             seen.Clear();
-            int lost = w.Members.RemoveAll(id=>!seen.Add(id) || !State.Citizens.TryGetValue(id,out var c) ||
+            int lost = w.Members.RemoveAll(id=>!seen.Add(id) || !TryFighter(id,out var c) ||
                 !FieldFit(c,w.Nation) || c.Field?.Wing!=w.Id);
             if(w.Members.Count==0)
             {
                 FieldArmy.Wings.Remove(w.Id);
+                _tickWings.Remove(w.Id);
                 FieldArmy.Deployment.Remove(w.Id);
                 FieldArmy.Saved.Remove(w.Id);
                 foreach(var phase in FieldArmy.Phases)phase.Remove(w.Id);
@@ -227,9 +261,13 @@ public sealed partial class Simulation
             if(!w.Members.Contains(w.Officer)) Appoint(w);
             if(!FieldArmy.Wings.TryGetValue(w.Link,out var other)||other.Nation!=w.Nation||other==w) w.Link=0;
         }
+        int reviewed = 0;
         foreach(var c in State.Citizens.Values)
-            if(c.Field is {Wing:>0} f && (!FieldFit(c,c.Nation)||!FieldArmy.Wings.ContainsKey(f.Wing)))
+        {
+            if ((++reviewed & 255) == 0 && SliceDue) yield return 0;
+            if(c.Field is {Wing:>0} f && (!FieldFit(c,c.Nation)||InWing(c)==null))
             { f.Wing=0; f.Post=null; f.UnderOrders=false; f.ShieldUp=f.Braced=false; }
+        }
     }
 
     public void Appoint(Wing w,int id=0)

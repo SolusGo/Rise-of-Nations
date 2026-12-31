@@ -46,5 +46,6 @@ process {
         InFrameDawnKeys=if([version]$r.version -ge [version]'0.17.22'){$r.inFrameKeys}else{0}
         DawnKeys=$r.dawnKeyToReceipt.samples; DawnReceiptP95ms=$r.dawnKeyToReceipt.p95Ms
         DawnNextFrameP95ms=$r.dawnKeyToNextFrameAfterAction.p95Ms
+        HeldRankFrames=$r.sceneCpu.heldRankFrames
     }
 }

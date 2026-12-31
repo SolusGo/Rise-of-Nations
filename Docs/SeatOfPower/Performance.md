@@ -1,5 +1,212 @@
 # The Seat of Power • Windows verification
 
+## 0.18.1 Windows replays
+
+### Live Windows results
+
+**Preview J** completed both 4× campaigns and both 4× battles at 3.992–3.998× with no time discarded. Compared with G, both campaigns finished a typical day sooner. Both 4× battles had fewer long frames and shorter waits between pointer motion and a completed draw. The 1× battle still had a slow second frame and a higher input P95.
+
+A 4× campaign and two large battles ran in separate Windows processes on a Radeon RX 5700 XT. The campaigns used the same private checkpoint. All windows used 1440 × 900, High detail at full scale, a 60 FPS cap and dummy audio. The campaign ran for 60 seconds with 4,525 citizens at the checkpoint. Each battle began with 5,000 soldiers and a selection of 300. The 1× battle ran for 45 seconds and the 4× battle ran for 22 seconds. Each test had three seconds of warm-up. The campaign continued to advance during warm-up.
+
+A pointer motion goes into the game's own viewport every tenth frame. Input time includes the wait for the first updated scene to finish drawing. It excludes the physical device and display. When several events share a draw the timer starts with the first. Day time includes gaps between slices. All table timings are in milliseconds. P95 is the 95th percentile.
+
+The Windows release uses the same game assembly as J. The timings below were collected before packaging. G was the previous development launcher build. H and I were intermediate builds. J adds early filtering of hidden activity. The [measurement file](LiveWindows0181j.csv) contains every completed run and the assembly hash of each package. The first three sets ran in order G, H, I. The two 4× workloads then ran on I and G in reverse order. J ran the same three tests and repeated the 4× pair. These are short Windows runs on one computer. Load and startup effects can influence individual results.
+
+| Build | Test | Speed | Time lost (s) | Median day | FPS | Frame P95 | Worst frame | Frames >33 / total | Median input | Input P95 | Worst input |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| G | Campaign 4× | 3.9955× | 0.000 | 169.7 | 42.4 | 30.7 | 72.2 | 48 / 2,547 | 20.2 | 56.8 | 180.7 |
+| H | Campaign 4× | 3.9967× | 0.000 | 184.7 | 46.0 | 29.5 | 57.7 | 39 / 2,759 | 14.3 | 54.6 | 207.6 |
+| I | Campaign 4× | 4.0000× | 0.000 | 169.5 | 45.4 | 30.0 | 70.3 | 48 / 2,725 | 14.9 | 59.5 | 209.7 |
+| I repeat | Campaign 4× | 3.9971× | 0.000 | 195.6 | 42.8 | 30.7 | 107.1 | 52 / 2,567 | 17.7 | 56.2 | 173.6 |
+| G repeat | Campaign 4× | 3.9943× | 0.000 | 173.5 | 42.2 | 31.0 | 147.3 | 57 / 2,531 | 20.7 | 79.9 | 179.3 |
+| J | Campaign 4× | 3.9975× | 0.000 | 147.4 | 46.9 | 29.8 | 63.7 | 39 / 2,816 | 14.1 | 42.5 | 210.1 |
+| J repeat | Campaign 4× | 3.9967× | 0.000 | 155.3 | 43.4 | 30.5 | 60.8 | 51 / 2,603 | 15.3 | 44.1 | 208.3 |
+| G | Battle 1× | 0.9972× | 0.000 | 82.6 | 51.8 | 28.6 | 72.2 | 25 / 2,332 | 17.3 | 25.4 | 83.5 |
+| H | Battle 1× | 0.9971× | 0.000 | 57.7 | 49.7 | 29.0 | 150.1 | 23 / 2,237 | 17.6 | 27.3 | 147.2 |
+| I | Battle 1× | 0.9971× | 0.000 | 63.2 | 56.7 | 26.2 | 138.0 | 13 / 2,552 | 15.2 | 21.8 | 135.2 |
+| J | Battle 1× | 0.9969× | 0.000 | 34.2 | 55.0 | 27.1 | 136.6 | 19 / 2,478 | 14.7 | 28.4 | 133.9 |
+| G | Battle 4× | 3.9340× | 0.267 | 59.8 | 34.6 | 39.3 | 85.0 | 106 / 762 | 25.4 | 64.7 | 91.0 |
+| H | Battle 4× | 3.9840× | 0.000 | 55.0 | 35.9 | 38.7 | 85.3 | 121 / 790 | 25.7 | 56.8 | 75.9 |
+| I | Battle 4× | 3.9943× | 0.000 | 32.5 | 51.4 | 27.8 | 107.6 | 13 / 1,131 | 13.4 | 29.9 | 74.7 |
+| I repeat | Battle 4× | 3.9926× | 0.000 | 62.3 | 40.0 | 37.0 | 76.5 | 91 / 881 | 20.9 | 58.5 | 73.3 |
+| G repeat | Battle 4× | 3.9787× | 0.000 | 85.5 | 33.4 | 39.6 | 86.9 | 156 / 736 | 30.3 | 64.4 | 83.9 |
+| J | Battle 4× | 3.9940× | 0.000 | 34.3 | 52.5 | 27.0 | 49.7 | 6 / 1,155 | 12.5 | 18.8 | 47.8 |
+| J repeat | Battle 4× | 3.9922× | 0.000 | 59.1 | 39.9 | 36.4 | 78.0 | 98 / 878 | 20.2 | 48.3 | 69.3 |
+
+**Campaign results**
+
+Each J run crossed 17 day boundaries. Median time to finish a day fell from 169.7 and 173.5 ms on G to 147.4 and 155.3 ms on J. The corresponding median work times fell from 135.8 and 137.0 ms to 114.6 and 120.1 ms. Time recorded in civilian work includes waits for the main thread. It totalled 10.0 and 10.5 seconds on I and 7.2 and 7.7 seconds after the event filtering change on J. These totals measure elapsed time across jobs and cannot distinguish computing from waiting.
+
+The slowest frame in each J campaign included the autosave at tick 59,360. The captures took 37.9 and 34.5 ms, down from 45.1 and 41.3 ms. One input in each J run took over 200 ms. The slowest waits for a completed update were 193.4 and 189.3 ms before drawing. A command arriving during a long tick can still wait for the whole tick. These measurements do not identify the exact tick of each delayed input. The runs ended with three and one ticks pending, no unpresented input and no outstanding saves.
+
+**Large battles**
+
+At 4× both J runs completed 703 ticks with no ticks pending. The share of frames over 33 ms went from 13.9% and 21.2% on G to 0.5% and 11.2% on J. The slower J run still had 98 long frames and a 36.4 ms frame P95. The first 4× battle on I recorded 169 samples from 113 test motions and additional viewport events. Both G and J recorded one sample per injected motion in all five runs per build.
+
+At 1×, median input time fell from 17.3 to 14.7 ms but input P95 rose from 25.4 to 28.4 ms. The 136.6 ms frame was the second frame with the selection active and the simulation still at tick zero. Only one 1× run was recorded per build.
+
+**Limits**
+
+No J run maintained 60 FPS. The 20 ms frame P95 goal remains open in these stress tests. The benchmark measures time inside the engine, including the wait for a completed draw. Physical input latency and scanout need separate measurement.
+
+**Simulation and rendering changes**
+
+Long routes still check every barrier. On classic islands the navigation code can skip intermediate height and slope calculations when a bound on the terrain gradient proves that the entire two-metre square is open. Endpoints still use the original ground check. The simulation can resume visibility checks, formation reviews and civilian work while the previous scene draws. It returns control to the main thread before resolving strikes, running services or publishing the tick.
+
+If the only listener is the player's view, the simulation checks the viewing nation and visibility at the instant each sound or notice occurs. An event the view would ignore no longer waits for the draw to finish. All HUD and audio calls still run on the main thread. If another listener is present it receives all events in order.
+
+At 4×, a fresh battle tick leaves room for the measured cost of the next pose update. The clock can catch up during an unfinished frame. Packed soldier meshes share vertices across faces. The shader derives each visible face normal from the animated triangle. The game prepares the selection and roster code at load time. Periodic HUD updates can wait briefly when the player has just acted. Continuous pointer motion cannot defer those updates indefinitely.
+
+An accelerated campaign can prepare the save image in a quiet frame before dawn. If no such frame occurs, a large world can copy the committed state while the renderer reads the image. All copy work finishes before another command or tick. The writer constructs its sorted indexes from private rows. Because the capture steps can overlap, their individual times can sum to more than the total capture time.
+
+### Earlier Windows comparisons through G
+
+**Preview G** ran the 4× campaign at 4.001× and cut median time to finish a day by 37% relative to D. In the large battle, G ran at 3.933× and discarded 0.29 seconds of wall time, down from 3.21 seconds. Battle input and frame timing still varied. Each scenario ran once per build on this machine.
+
+The [Windows measurements](LiveWindows0181g.csv) compare preview D with preview G on a Radeon RX 5700 XT. Each window used 1440 × 900, full resolution, High detail, a 60 FPS cap, dummy audio and a private profile. The 60-second campaign starts from the same 4,525-person checkpoint. The 45-second 1× battle and the 22-second 4× battle start with 5,000 soldiers and select 300. Each run begins after a three-second warm-up. The campaign clock runs during warm-up. Both battles start at tick zero.
+
+The benchmark sends a pointer move into its own viewport every tenth frame. Input time runs from Godot receiving the first event until the updated world reaches its post-draw signal. The measurement includes any wait for a tick. It excludes the physical mouse and monitor. Real viewport events can add samples, and overlapping events can share a draw. P95 is the 95th percentile. Day time includes the gaps between simulation slices. Times are in milliseconds.
+
+| Preview | Scene | Speed reached | Median day elapsed | FPS | Frame P95 | Max frame | Frames >33 / total | Input P95 | Max input |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| D | Campaign 4× | 3.993× | 196.8 | 41.7 | 31.6 | 76.0 | 66 / 2,503 | 57.1 | 278.6 |
+| G | Campaign 4× | 4.001× | 124.5 | 50.6 | 27.6 | 96.5 | 24 / 3,039 | 48.3 | 282.7 |
+| D | Battle 1× | 0.997× | 59.2 | 52.6 | 29.0 | 83.0 | 18 / 2,367 | 26.0 | 80.1 |
+| G | Battle 1× | 0.997× | 56.2 | 51.4 | 28.5 | 148.4 | 21 / 2,316 | 28.7 | 145.9 |
+| D | Battle 4× | 3.283× | 83.7 | 33.7 | 41.2 | 106.7 | 142 / 741 | 66.7 | 81.2 |
+| G | Battle 4× | 3.933× | 66.9 | 33.8 | 41.2 | 77.7 | 138 / 744 | 67.1 | 93.4 |
+
+The two campaigns each completed 17 day changes without losing clock time. Median work per day fell from 122.4 to 99.3 ms. Total managed allocations fell from 2.55 to 1.35 GB. Of 304 pointer samples on G, one took more than 200 ms. The slowest frame was the autosave at tick 59,360. Capturing the thumbnail took 20.4 ms and copying the state took 46.2 ms. The report does not tie the slowest pointer sample to a specific frame.
+
+At 1× the slowest battle frame was the second frame, with the army selected and the clock still at tick zero. At 4× G advanced 693 ticks to D's 578. G finished one tick behind, compared with 22 on D. Median input time fell from 32.2 to 29.3 ms, but the slowest samples were worse. Neither battle sustained 60 FPS.
+
+**Changes to simulation and rendering**
+
+When a large world has an unfinished tick, the renderer can use its last completed scene while a worker resumes a suspended daily or movement job. Only one thread advances the world. It yields before combat and before publishing a tick. A sound, notice or strike pauses the job until the main thread delivers the callback at the same point in the simulation. Systems with fewer than four logical processors and headless replays use the sequential path. The worker can stop at the next job boundary, so an individual job can still overrun its budget.
+
+The road view skips hidden buildings and checks the actual winning road for visibility. The minimap draws each marker and outline in one pass. For armies with at least eight wings the renderer prepares both selection rings before they are needed. The game reserves time to draw fresh poses near 60 Hz. At 4× it can spend the rest of a short hold on catch-up when at least two more ticks are due and there is no waiting input.
+
+**What happened during testing**
+
+The file retains the earlier D and E measurements, a shorter diagnostic pair and the completed 4× battle on F. The short battle recorded additional viewport events, so its sample count exceeds the number of synthetic moves. F's separate 4× campaign became unresponsive before it could produce a timing report. Only that isolated benchmark was terminated. G removes F's extra startup draw and its request for a different garbage collection policy. These changes were removed together, so this test cannot identify which change, if either, caused the interruption.
+
+### Earlier Windows comparisons through D
+
+The [timing records](LiveWindows0181d.csv) cover the previous preview B, the new simulation in C and the final preview D. D retains C's simulation and adds a frame for accepted input during catch-up. A fresh pointer move before dawn can defer the update once. The next move cannot postpone the same tick again.
+
+These were serial Windows runs on a Radeon RX 5700 XT at 1440 × 900, High, full render scale, a 60 FPS cap and dummy audio. Each used a private profile. The campaign used the same saved game. The 5,000-soldier battle started with 300 selected. Each test sent a pointer movement to its own Godot viewport every tenth frame. Input timing includes the wait for a completed world and Godot's post-draw signal. It excludes physical device and monitor delay. Overlapping pointer movements can share one measurement.
+
+The test reports both time working on the day and elapsed time until the tick completes. The second includes the gaps between slices when the previous scene is still on screen. It first became available in C. The saved checkpoint is common to every campaign run. The three-second warm-up advances the simulation, so the first measured tick can differ. The CSV lists the starting tick and sample size of each run.
+
+In the two-minute 1× comparison each build advanced 960 ticks across the same nine day changes. **Median daily work fell 20.1%, from 104.7 to 83.7 ms.** The longest day took 101.1 ms of work and up to 187.0 ms elapsed in D. Frames over 33 ms fell from 201 of 6,968 to 96 of 7,066. Inputs over 33 ms fell from 22 of 697 to 8 of 707. One tick remained due in D and neither run discarded clock time.
+
+The table reports milliseconds except for counts and FPS. P95 is the 95th percentile. A dash means the earlier build did not measure elapsed time to commit. The two B rows at 4× are separate trials.
+
+| Preview | Scene | Days | Median day work | Max day elapsed | FPS | Frame P95 | Max frame | Frames >100 | Input P95 | Max input | Inputs >200 / samples |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| B | Campaign 1× | 9 | 104.7 | — | 58.1 | 31.1 | 154.2 | 1 | 28.7 | 219.5 | 1 / 697 |
+| D | Campaign 1× | 9 | 83.7 | 187.0 | 58.9 | 29.0 | 57.2 | 0 | 25.7 | 160.2 | 0 / 707 |
+| B | Campaign 4× | 6 | 98.7 | — | 47.9 | 30.0 | 45.1 | 0 | 68.7 | 189.0 | 0 / 106 |
+| B | Campaign 4× | 6 | 112.4 | — | 32.3 | 39.6 | 47.8 | 0 | 149.3 | 244.1 | 2 / 72 |
+| D | Campaign 4× | 6 | 140.3 | 269.6 | 36.2 | 34.8 | 46.9 | 0 | 116.7 | 261.8 | 1 / 80 |
+| B | Battle 1× | 2 | 34.4 | — | 46.7 | 31.8 | 157.8 | 1 | 31.6 | 155.0 | 0 / 145 |
+| D | Battle 1× | 2 | 31.6 | 60.5 | 44.2 | 33.3 | 155.1 | 1 | 34.6 | 152.2 | 0 / 138 |
+
+**Delays in D.** At 4× the campaign kept pace with the clock but D took longer for daily work than both B runs. One input waited 261.8 ms. In battle the slowest frame was 155.1 ms and 84 of 1,372 frames exceeded 33 ms, compared with 38 of 1,449 in B. Neither scene demonstrates stable 60 FPS.
+
+The short 48-second 1× runs varied. B and C captured four days each, with median work of 138.6 and 91.8 ms. D started one tick later, captured three days and recorded 149.1 ms. Its worst input took 201.0 ms. The intermediate C trial at 4× had one 349.9 ms input. The CSV retains all 12 runs, including these slower samples. The [test commands](Testing.md#0181-windows-release) reproduce the short and long workloads.
+
+### Daily simulation in preview C
+
+Daily food relief, depot resupply, national planning and the ten-day atlas update now yield at smaller job boundaries. Construction searches check research eligibility once per design. Housing and workplace reviews use ordered lists, then refresh membership between decisions. The route cache checks the direction, nation, map revision and gate access before reusing a courtyard crossing. Floods bypass it.
+
+The [paired simulation runs](DailyWork0181c.csv) replayed ticks 58,417–59,376 of the same 20-nation campaign, starting with 4,525 residents. The Windows export libraries ran in B, C, C, B order, in separate .NET 8 processes on the same two logical processors. Each process rehearsed the first dawn on a detached copy, advanced in 4 ms slices and timed nine day changes. Both builds ran alongside other verification work on separate processor pairs. Absolute times can vary with desktop load.
+
+| Day change | Previous preview B | Preview C |
+| --- | ---: | ---: |
+| Median across 18 samples | 126.19 ms | 103.25 ms |
+| Mean | 121.07 ms | 101.81 ms |
+| Slowest | 185.98 ms | 158.26 ms |
+| Mean daily economy | 42.16 ms | 37.10 ms |
+| Mean strategy | 15.96 ms | 10.06 ms |
+| Mean settlement links | 7.35 ms | 5.32 ms |
+| Mean services | 18.97 ms | 16.95 ms |
+
+The median fell 18.2%. Morning food work rose from 9.57 to 10.20 ms on average, while meal service and evening distribution fell. The CSV includes subtotals within the larger stages. Strategy ran on five of the nine days in each trial. The four final saves matched the earlier replay checksum. These measurements exclude time spent presenting frames and waiting between slices.
+
+### Timing update in preview B
+
+In the [updated Windows preview](../../Play%20SOVEREIGN%200.18.1%20Dev.cmd), pause and speed shortcuts can change the clock during a long simulation step. A group assignment or earlier world order keeps its place in the queue. Gameplay commands still wait for the current tick to finish. The input loop checks for buffered events after about 4 ms of work at safe job boundaries. A single job can take longer.
+
+The daily review uses ordered lists of people and sites. A new unrelated order ID no longer forces a census. Births, casualties, migration, transfers and changes to buildings invalidate the affected lists. Wildlife, herd, farm and muster work can yield between groups. The battlefield looks up live soldiers by ID and evaluates four terrain samples together on supported processors in the interior of a classic island. Unit placement, collision and sight rules are unchanged.
+
+The game can finish a rank's current step, hit reaction or attack from the last committed scene. It stops at the confirmed destination. These updates do not read partially changed units. At accelerated speeds the scheduler can show a completed tick before starting another when little time remains in the frame. It keeps the time owed.
+
+The [six new replays](PlayerSpeeds0181b.csv) used the same scenarios, clock rates and input cadence as the [first 0.18.1 recordings](PlayerSpeeds0181.csv). The 4,525-resident campaign ran for 960 ticks at a 60 Hz cap. The 5,000-soldier battle ran for 320 ticks at 40 Hz with 300 selected. Each ran separately on two logical processors with dummy audio. The simulation hashes matched at every speed and with the console running uninterrupted, on a budget and yielding at every checkpoint. The latter used 202,802 campaign slices and 95,268 battle slices.
+
+| Trial | Achieved | Median day (ms) | Full scene P95 / P99 (ms) | Full intervals over 33 ms, earlier → updated | Inputs over 33 ms | Worst input (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Campaign 1× | 1.00× | 76.21 | 16.93 / 33.34 | 208 → 138 | 9 / 726 | 85.78 |
+| Campaign 2× | 2.00× | 77.31 | 16.81 / 49.99 | 184 → 122 | 9 / 367 | 81.72 |
+| Campaign 4× | 3.98× | 74.38 | 33.31 / 50.01 | 131 → 84 | 10 / 185 | 82.70 |
+| Battle 1× | 1.00× | 19.19 | 25.27 / 49.80 | 99 → 17 | 0 / 145 | 17.90 |
+| Battle 2× | 1.99× | 18.24 | 25.28 / 50.01 | 71 → 24 | 0 / 72 | 32.57 |
+| Battle 4× | 3.95× | 16.83 | 50.00 / 50.02 | 86 → 26 | 0 / 37 | 18.61 |
+
+There were 17, 23 and 20 additional rank updates at 1×, 2× and 4×. Full-scene intervals exclude those partial uploads. The longest full-scene interval after startup was 116.66 ms in the campaign and 62.06 ms in battle. Initial scene preparation cost 300–438 ms and is reported separately. These headless measurements cover the Windows executable, actual Godot viewport input and CPU scene work. They exclude hardware input, GPU presentation and the monitor.
+
+A dawn key was acknowledged within 2.35 ms at the 95th percentile in every run. Acknowledgement and committed action are measured separately. Nine queued inputs per campaign still took over 33 ms to commit, with one more slow input at 4×. At that speed the earlier recording had nine slow inputs and a 73.16 ms median day. Campaign P99 still exceeds the 33 ms goal, and the 4× battle sometimes needs two 40 Hz frame periods to present a complete scene.
+
+### Same-session comparison at 1×
+
+Two [fresh runs of the original 0.18.1 build](PlayerBaseline0181b.csv) provide a closer comparison than the historical timings. The new and original packages ran serially on the same two logical processors. Desktop load can still vary. Each trial covers just nine campaign day changes or two battle day changes.
+
+| Measurement | Original | Updated |
+| --- | ---: | ---: |
+| Campaign median day | 76.74 ms | 76.21 ms |
+| Campaign 95th-percentile simulation slice | 8.55 ms | 5.07 ms |
+| Campaign full-scene intervals over 33 ms | 153 / 6,964 | 138 / 6,970 |
+| Campaign worst input to commit | 86.52 ms | 85.78 ms |
+| Campaign inputs over 33 ms | 9 / 725 | 9 / 726 |
+| Battle 95th-percentile tick | 22.99 ms | 16.92 ms |
+| Battle full-scene intervals over 33 ms | 30 / 1,550 | 17 / 1,572 |
+| Battle worst input to commit | 31.85 ms | 17.90 ms |
+
+Shorter simulation slices gave the game more opportunities to handle input. The full campaign day and its slowest queued command took about the same time in both runs. A separate profile of the exported simulation library measured an average of 74.08 ms across nine days. Daily economy work took 25.84 ms, services 12.29 ms and strategy 7.63 ms. The strategy pass coincided with five of those day changes. A trial that checked three nearby stores at each home ahead of dawn saved little at the expense of additional work. That experiment is excluded from the build.
+
+### Original 0.18.1 recording
+
+Daily accounts read the home once for the citizen's meal, wages, pollution and services. Stores, shops and settlements can inspect a cached trip without copying the path. Commuting checks reuse an answer only for matching door, workplace, nation, map revision and gate rights. Floods bypass that cache. Large formations use a tick-local index of wings and discard distant groups outside the attacker's reach. Hits, deaths and target tie order are still resolved live. The viewport checks elapsed time across consecutive slices when polling for input. State-changing commands still wait for the tick to finish.
+
+The [six Windows replays](PlayerSpeeds0181.csv) ran serially after the simulation checks, using the 0.18.1 ExportRelease executable and two logical processors. The 4,525-resident campaign covered 960 ticks at a 60 Hz cap. The battle covered 320 ticks at a 40 Hz cap with 5,000 soldiers and 300 selected. All final states matched the earlier simulation controls. All six reached the requested tick counts and none had a scene interval over 200 ms.
+
+| Trial | Speed achieved | Median day change (ms) | Scene intervals over 33 ms | Inputs over 33 ms | Worst input (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Campaign 1× | 1.00× | 108.29 | 208 | 11 | 128.24 |
+| Campaign 2× | 2.00× | 81.93 | 184 | 9 | 85.38 |
+| Campaign 4× | 3.98× | 73.16 | 131 | 9 | 85.81 |
+| Battle 1× | 1.00× | 27.28 | 99 | 0 | 27.51 |
+| Battle 2× | 1.98× | 28.77 | 71 | 1 | 51.38 |
+| Battle 4× | 3.94× | 26.11 | 86 | 2 | 42.67 |
+
+Compared with the [previous six replays](PlayerSpeeds01723.csv), the median campaign day took longer at 1× and less time at 2× and 4×. Battle scene intervals over 33 ms increased at all three speeds. Measurements vary with desktop load. The worst input time runs from arrival in the viewport to action commit. The 95th percentile time to acknowledge a dawn key was under 3 ms in every trial, but the next scene after the action could still take over 100 ms. These are headless measurements with dummy audio. They exclude the physical input device, graphics driver and display.
+
+### Comparison with the installed release
+
+After the six development runs, [0.18.0](PlayerControl0181.csv) replayed the 2× battle, 2× campaign and 1× battle. Two [repeat battles](BattleRepeat0181.csv) followed on 0.18.1. All five reached their expected tick counts and final states. The tests ran on the same two logical processors, with no other test job running against the simulation.
+
+| Test | 0.18.0 | 0.18.1 first run | 0.18.1 repeat |
+| --- | ---: | ---: | ---: |
+| Battle 1×, intervals over 33 ms | 35 | 99 | 56 |
+| Battle 1×, worst input (ms) | 32.03 | 27.51 | 19.35 |
+| Battle 2×, intervals over 33 ms | 42 | 71 | 41 |
+| Battle 2×, worst input (ms) | 52.10 | 51.38 | 21.16 |
+| Campaign 2×, intervals over 33 ms | 196 | 184 | — |
+| Campaign 2×, worst input (ms) | 92.62 | 85.38 | — |
+| Campaign 2×, median day change (ms) | 77.82 | 81.93 | — |
+
+The 2× campaign still delayed nine inputs over 33 ms in both versions. The 1× development battle had more late updates on both attempts. The 2× repeat was within one interval of the release. The input and frame results vary substantially between trials. Daily pauses and large-battle pacing remain open.
+
 ## 0.17.23 Windows replays
 
 A large town can now present the result of a day that spanned several frames before starting the next tick. This only applies at player speeds, with 512 or more residents and fewer than three ticks of debt. The game keeps all outstanding simulation time. At 2× and 4×, a held day with an input waiting uses the same 60 Hz timing allowance as 1×. At normal battle speed, two clean frames allow the estimate of a past expensive draw to decay faster. The budget still reserves room for the latest measured draw.

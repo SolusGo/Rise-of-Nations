@@ -369,7 +369,7 @@ public sealed partial class Simulation
 
     private void CheckWorkSites()
     {
-        if (_deliveryNextId != State.NextId || _workSites.Count != State.Buildings.Count ||
+        if ((_inTick ? _deliveryNextId < 0 : _deliveryNextId != State.NextId) || _workSites.Count != State.Buildings.Count ||
             _ownedSites.Count < State.Nations.Count) GroupOwnedSites();
     }
 
@@ -380,6 +380,11 @@ public sealed partial class Simulation
         CheckWorkSites();
         return _ownedSites[id];
     }
+
+    // Read only. Never regroup a list while accounts are using it.
+    private Building? ReviewWorkplace(int id) => id==0 ? null :
+        _inTick && _deliveryNextId>=0 && _workSites.Count==State.Buildings.Count
+            ? _workSites.GetValueOrDefault(id) : State.Buildings.GetValueOrDefault(id);
 
     private Building? WorkSite(int id)
     {
@@ -543,7 +548,8 @@ public sealed partial class Simulation
     }
 
     private bool ActiveFactoryWorker(Citizen person) =>
-        State.Buildings.TryGetValue(person.Workplace, out var worksite) && worksite.Nation == person.Nation &&
+        ReviewWorkplace(person.Workplace) is {} worksite &&
+        worksite.Nation == person.Nation &&
         worksite.Factory is { LastWorkedDay: > 0 } factory && factory.LastWorkedDay >= Day - 1;
 
     private float WageDue(Nation nation, Citizen person) =>
@@ -591,7 +597,7 @@ public sealed partial class Simulation
     {
         State.LastDay = Day;
         var commitments = WartimeCommitments();
-        GroupOwnedSites();
+        CheckWorkSites();
         _townMeals.Clear();
         foreach (var town in State.Settlements.Values) town.Accounts?.CloseDay();
         var nearbyIndustry = State.Buildings.Values.Where(b => b.Factory is { Pollution: > .01f }).ToArray();
@@ -679,7 +685,8 @@ public sealed partial class Simulation
             foreach (var pantry in pantries) Reconcile(pantry, true);
             pantries.Clear();
             var individual = IndividualMeals(nation.Id, population, availableFood, localMeals, groups);
-            CollectForPayday(nation,population,availableFood,wageTax);
+            CollectForPayday(nation,population,availableFood,wageTax,sites);
+            if(nation.Money.TradeTaxBase.HasValue)wageTax=EffectiveWageTax(nation.Id);
             if (ProfileTicks is not null) daily = ProfileTicks.Detail("Daily.Meals", daily);
             int fieldShort = 0, localShort = 0, served = 0;
             Point? firstShort = null;
@@ -732,7 +739,10 @@ public sealed partial class Simulation
                     if(c.Unit!=null) FoodPlan(c.Nation).Service+=meal*sizeOfMeal;
                     if(FoodRules.Hunger<=0) meal=1;
                 }
-                RecordTownMeal(c, meal);
+                // The home cannot change between dinner and payroll. Use
+                // the building index captured at the start of this close.
+                var dwelling = _workSites.GetValueOrDefault(c.Home);
+                RecordTownMeal(c, dwelling, meal);
                 if (meal < .99f)
                 {
                     c.LastBudget = c.LastBudget with { Nation = c.Nation, ShortMeal = true };
@@ -748,15 +758,15 @@ public sealed partial class Simulation
                 float exposure = 0;
                 if (nearbyIndustry.Length > 0 && !householdExposure.TryGetValue(c.Home, out exposure))
                 {
-                    if (State.Buildings.TryGetValue(c.Home, out var home))
-                        householdExposure[c.Home] = exposure = IndustrialExposure(nearbyIndustry, home.Position);
+                    if (dwelling != null)
+                        householdExposure[c.Home] = exposure = IndustrialExposure(nearbyIndustry, dwelling.Position);
                     else exposure = IndustrialExposure(nearbyIndustry, c.Position);
                 }
                 if (safeguards && ActiveFactoryWorker(c)) exposure *= .5f;
                 target -= Math.Min(20, exposure * 2.2f);
                 if (c.LastClothedDay > 0 && Day - c.LastClothedDay <= 4) target += 4;
                 if (HasLocalInventories && c.Home != 0 && c.Embarked == 0 &&
-                    State.Buildings.TryGetValue(c.Home, out var dwelling) && TapestryDays(dwelling) > 0) target += 2;
+                    dwelling != null && TapestryDays(dwelling) > 0) target += 2;
                 if (congestion > 0)
                     target -= Math.Min(56, 13 + congestion * 72);
                 if (c.Unit is UnitKind unit)
@@ -789,7 +799,7 @@ public sealed partial class Simulation
                         (nation.MissedPay ??= []).Add(new(c.Id, c.PersonalName, Occupation(c), wage - gross, false));
                     float tax = gross * wageTax;
                     c.LastBudget = c.LastBudget with { Nation = c.Nation, Gross = gross, Tax = tax, Unpaid = Math.Max(0, wage - gross) };
-                    RecordTownWages(c, wage, gross, tax);
+                    RecordTownWages(c, dwelling, wage, gross, tax);
                     nation.Money.LastPayroll += gross;
                     nation.Money.LastTax += tax;
                     nation.Spend(Resource.Gold, gross);
@@ -800,7 +810,7 @@ public sealed partial class Simulation
                 if(nation.Knowledge is {} study)
                 {
                     if(study.PressUntil>Day)target+=2;
-                    if(State.Buildings.GetValueOrDefault(c.Home)?.Design is {} homeService)
+                    if(dwelling?.Design is {} homeService)
                     {
                         if(homeService.NewsUntil>Day)target+=3;
                         if(homeService.WarmUntil>Day)target+=2;
@@ -810,7 +820,7 @@ public sealed partial class Simulation
                     if(study.RelayUntil>Day)target+=1;
                     if(study.MissionStages>=3)target+=3;
                     if(study.PublicBenefitUntil>Day)target+=2;
-                    if(c.Unit==null&&State.Buildings.GetValueOrDefault(c.Home)?.Design is {Pressure:>0} homeRisk)
+                    if(c.Unit==null&&dwelling?.Design is {Pressure:>0} homeRisk)
                     {
                         target-=homeRisk.Pressure;
                         if(homeRisk.Pressure>=3&&(Day+c.Id)%4==0)
@@ -825,7 +835,7 @@ public sealed partial class Simulation
                 }
                 else if (c.Age >= 76 && !EnduringOffice(nation,c))
                 {
-                    bool supported=HasAges&&State.Buildings.GetValueOrDefault(c.Home)?.Design is {CareDay:>0} care&&care.CareDay>=Day-1;
+                    bool supported=HasAges&&ReviewWorkplace(c.Home)?.Design is {CareDay:>0} care&&care.CareDay>=Day-1;
                     c.Health -= (c.Age - 75) * (supported?.42f:.7f);
                     if (c.Health <= 0) c.DeathCause ??= "Old age";
                 }

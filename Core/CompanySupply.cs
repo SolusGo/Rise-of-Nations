@@ -221,9 +221,16 @@ public sealed partial class Simulation
 
     private void ResupplyAtDepots()
     {
-        if (!HasLocalInventories) return;
-        foreach (var soldier in State.Citizens.Values)
+        foreach (var step in ReviewDepotSupply()) { }
+    }
+
+    private IEnumerable<byte> ReviewDepotSupply()
+    {
+        if (!HasLocalInventories) yield break;
+        int checkedSoldiers = 0;
+        foreach (var soldier in MovementRoster())
         {
+            if (++checkedSoldiers % 64 == 0 && SliceDue) yield return 0;
             if (soldier.Health > 0 && soldier.Resupply is { Automatic: true }) RecheckCarrier(soldier);
             if (soldier.Health <= 0 || !UsesFieldRations(soldier)) continue;
             RefitAtDepot(soldier);

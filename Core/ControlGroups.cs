@@ -189,7 +189,7 @@ public sealed partial class Simulation
             ClearGroup(company.Nation, slot);
     }
 
-    public IEnumerable<Citizen> IdleWorkers(int nation) => (_inTick ? (IEnumerable<Citizen>)ReviewRoster(nation) : State.Citizens.Values).Where(person =>
+    public IEnumerable<Citizen> IdleWorkers(int nation) => (_inTick ? (IEnumerable<Citizen>)ReviewRoster(nation, national:true) : State.Citizens.Values).Where(person =>
         CanOrder(person, nation) && !person.Moving && person.Cargo <= 0 && person.Workplace == 0 &&
         person.WorkOrder is WorkerOrder.Automatic or WorkerOrder.Hold && person.Activity == Activity.Idle);
 

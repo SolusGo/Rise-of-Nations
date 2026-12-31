@@ -92,20 +92,17 @@ internal sealed partial class Minimap
         {
             _coloured = Political;
             _revision = _sim.Borders.Revision;
-            Array.Clear(_tint);
-            Array.Fill(_owners, -1);
+            uint unknown = Packed(Fog), remembered = Packed(Fog, 133);
+            var tint = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(_tint);
+            if (Political) Array.Fill(_owners, -1);
             for (int y = 0; y < OverlaySize; y++)
             for (int x = 0; x < OverlaySize; x++)
             {
                 int i = y * OverlaySize + x;
                 var point = World(new Vector2(x + .5f, y + .5f) / OverlaySize);
                 Sight sight = masked ? _sim.VisibilityAt(_sim.ObservationNation, point) : Sight.Visible;
-                if (sight != Sight.Visible)
-                {
-                    Store(_tint, i * 4, Fog);
-                    _tint[i * 4 + 3] = sight == Sight.Unexplored ? (byte)255 : (byte)133;
-                }
-                else if (Political) _owners[i] = _sim.Borders.OwnerAt(point);
+                tint[i] = sight switch { Sight.Unexplored => unknown, Sight.Remembered => remembered, _ => 0u };
+                if (Political && sight == Sight.Visible) _owners[i] = _sim.Borders.OwnerAt(point);
             }
             if (Political)
             {

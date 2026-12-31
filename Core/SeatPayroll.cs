@@ -2,7 +2,11 @@ namespace Sovereign.Core;
 
 // A standing offer to outside buyers. It can cover a lean payday, but cannot
 // be used to accumulate money without workers or pay for an unlimited army.
-public sealed record PaySale(int Day,float Wood,float Stone,float Gold);
+public sealed record PaySale(int Day,float Wood,float Stone,float Gold)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public float Food {get;init;}
+}
 public sealed record PaydayCollection(int Day,int Donors,float Gold,double Total);
 public sealed partial class Simulation
 {
@@ -29,7 +33,7 @@ public sealed partial class Simulation
 
     // Run after shopping and commissions, before any wages. The last
     // worker's tax is returned only after the gross wage has been paid.
-    private void CollectForPayday(Nation n,Citizen[] people,float coverage,float tax)
+    private void CollectForPayday(Nation n,Citizen[] people,float coverage,float tax,List<Building>? sites=null)
     {
         var m=n.Money;
         if(!n.Computer && !m.AllowCollection || m.Collection?.Day==Day || n.Administration.Paused ||
@@ -54,7 +58,19 @@ public sealed partial class Simulation
             }
         }
         double gap=Math.Max(peak,spent)-n.Treasury;
-        if(gap<=.0001 || gap>civilian || gap>offers)return;
+        if(gap<=.0001 || gap>civilian)return;
+        if(gap>offers)
+        {
+            if(sites==null)return;
+            if(n.Computer && !HasLocalInventories && HasAges && CurrentAge(n.Id)>6)
+            {
+                CloseSharedPayday(n,people,tax);
+                return;
+            }
+            if(!SellPaydaySurplus(n,people,sites,gap,offers))return;
+            gap=Math.Max(peak,spent)-n.Treasury;
+            if(gap<=.0001)return;
+        }
         // The service check is strict. Keep one ten-thousandth of a
         // gold piece for the final float conversion when upkeep comes last.
         if(spent>peak)gap=Math.Min(Math.Min(offers,civilian),gap+.0001);
@@ -80,6 +96,73 @@ public sealed partial class Simulation
         m.Collection=new(Day,donors,(float)amount,(m.Collection?.Total??0)+amount);
     }
 
+
+    // After the early sales window a shared treasury can be less than a
+    // wage short. A one-day withholding increase must fund the entire bill
+    // without gifts. Only earlier workers' taxes can fund the next payment.
+    private void CloseSharedPayday(Nation n,Citizen[] people,float tax)
+    {
+        var charter=Policy(n.Id).Government;
+        if(n.Money.TradeTaxBase!=null || PolicyActive(n.Id,CivicPolicy.WageRelief) ||
+            tax!=Math.Min(charter.StartingTax??Rules.BaseTax,charter.MaxTax))return;
+        double available=n.Treasury,earned=0,extra=0;
+        foreach(var c in people)
+        {
+            float due;
+            if(c.Unit is UnitKind unit)due=Rules.Units[unit].Upkeep*Policy(n.Id).Factor(NationEffect.Upkeep);
+            else
+            {
+                if(c.Reserved || c.StrikeUntilDay>Day || c.Workplace==0 && c.WorkOrder!=WorkerOrder.Gather ||
+                    c.Age+1f/CampaignDate.DaysPerYear>=Rules.RetirementAge)continue;
+                due=WageDue(n,c);
+            }
+            available-=due;
+            if(available<0)
+            {
+                if(earned<=0)return;
+                extra=Math.Max(extra,(.0001-available)/earned);
+            }
+            if(c.Unit==null){available+=due*tax;earned+=due;}
+        }
+        float rate=tax+(float)extra;
+        if(rate<=tax || rate>Math.Min(.30f,charter.MaxTax))return;
+        n.Money.TradeTaxBase=tax;
+        n.Tax=rate;
+    }
+
+    // Shared granaries can sell a final lot to the capital's outside buyers.
+    // Price is one gold per meal unit. Only accept an order that closes the
+    // civilian shortfall today, after dinner, existing sales and pledges.
+    private bool SellPaydaySurplus(Nation n,Citizen[] people,List<Building> sites,double gap,double offers)
+    {
+        if(!n.Computer || HasLocalInventories || !HasFood || !HasAges || CurrentAge(n.Id)>6 ||
+            FoodPlan(n.Id) is not {Automation:true,PausedByPlayer:false} plan ||
+            plan.Trade is FoodTrade.ExportBan or FoodTrade.Import)return false;
+        var book=n.Money;
+        var sale=book.LastPaySale;
+        if(sale!=null && (sale.Day!=Day || sale.Food>0))return false;
+        float room=PayrollLimit(n)-(sale?.Gold??0);
+        float stock=n.Amount(Resource.Food);
+        // Dinner has already been charged. Protect a week at full rations,
+        // even on a rationing day. Production is still yesterday's figure.
+        float reserve=Math.Max(Math.Max(FoodFloor(n.Id),LockedReserve(n.Id)),people.Length*Rules.Meal*7);
+        foreach(var c in people)
+            if(c.Supply is {Material:Resource.Food,Collected:false} order)reserve+=order.Quantity;
+        // Round up to a tenth so the remaining pledge also covers rounding
+        // at the final wage or upkeep payment.
+        float quantity=(float)Math.Ceiling((gap-offers+.0001)*10)/10;
+        if(quantity>room || stock-quantity<reserve || PayrollHall(n,sites)==null ||
+            GetPantry(n.Id,0) is not {} pantry)return false;
+        Reconcile(pantry);
+        n.Spend(Resource.Food,quantity);
+        Reconcile(pantry);
+        plan.Exports+=quantity;
+        float gold=n.Store(Resource.Gold,quantity,float.PositiveInfinity);
+        // The ordinary market account has already closed for this day.
+        book.LastMarketIncome+=gold;
+        book.LastPaySale=new(Day,sale?.Wood??0,sale?.Stone??0,(sale?.Gold??0)+gold){Food=quantity};
+        return true;
+    }
 
     public int PayrollLimit(Nation n) => HasAges && CurrentAge(n.Id)<=6
         ? n.Computer ? PaySaleLimit : Math.Clamp(n.Money.PaySaleLimit,0,PaySaleLimit) : 0;
@@ -116,9 +199,9 @@ public sealed partial class Simulation
             throw new InvalidDataException("Invalid payday collection.");
         if(book.PaySaleLimit is <0 or >PaySaleLimit || book.TradeTaxBase is float rate && (!float.IsFinite(rate) || rate is <0 or >.30f) ||
             book.LastPaySale is {} sale && (sale.Day<1 || sale.Day>day || sale.Gold<=0 ||
-            sale.Gold>PaySaleLimit+.001f || sale.Wood<0 || sale.Stone<0 ||
-            !float.IsFinite(sale.Gold+sale.Wood+sale.Stone) ||
-            sale.Gold+.001f<sale.Wood*.4f+sale.Stone*.5f || sale.Gold>sale.Wood*.9f+sale.Stone*1.1f+.001f))
+            sale.Gold>PaySaleLimit+.001f || sale.Wood<0 || sale.Stone<0 || sale.Food<0 ||
+            !float.IsFinite(sale.Gold+sale.Wood+sale.Stone+sale.Food) ||
+            sale.Gold+.001f<sale.Wood*.4f+sale.Stone*.5f+sale.Food || sale.Gold>sale.Wood*.9f+sale.Stone*1.1f+sale.Food+.001f))
             throw new InvalidDataException("Invalid payroll sale or limit.");
     }
 
@@ -162,6 +245,17 @@ public sealed partial class Simulation
         return collected;
     }
 
+    private Building? PayrollHall(Nation n,List<Building> sites)
+    {
+        Building? hall=null;
+        foreach(var b in sites)
+            if(b.Nation==n.Id && b.Kind==BuildingKind.TownHall && b.Complete && b.Health>0 &&
+               b.Design?.Paused!=true && b.Position.DistanceTo(n.Capital)<10){hall=b;break;}
+        if(hall==null || SettlementOf(hall) is {} town && (town.Nation!=n.Id || town.AbandonedDay!=null ||
+            town.OccupyingNation!=null || UnderSiege(town)))return null;
+        return hall;
+    }
+
     private readonly record struct WageEstimate(double Gross,double Net,float Margin);
     private WageEstimate EstimateWages(Nation n,Citizen[] people)
     {
@@ -198,12 +292,8 @@ public sealed partial class Simulation
         if(limit==0 || n.Administration.Paused || n.AbsorbedBy!=null || n.SeatLostDay>0 || n.Exile!=null ||
             n.Treasury>=book.MarketReserve || (n.Amount(Resource.Wood)-PayrollStockFloor(n,Resource.Wood)<.01f &&
             n.Amount(Resource.Stone)-PayrollStockFloor(n,Resource.Stone)<.01f))return;
-        Building? hall=null;
-        foreach(var b in sites)
-            if(b.Nation==n.Id && b.Kind==BuildingKind.TownHall && b.Complete && b.Health>0 &&
-               b.Design?.Paused!=true && b.Position.DistanceTo(n.Capital)<10){hall=b;break;}
-        if(hall==null || SettlementOf(hall) is {} town && (town.Nation!=n.Id || town.AbandonedDay!=null ||
-            town.OccupyingNation!=null || UnderSiege(town)))return;
+        var hall=PayrollHall(n,sites);
+        if(hall==null)return;
 
         var bill=estimate??=EstimateWages(n,people);
         if(bill.Gross<=0)return;

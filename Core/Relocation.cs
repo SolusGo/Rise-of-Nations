@@ -272,6 +272,7 @@ public sealed partial class Simulation
         {
             RecordDeparture(person, home.Nation);
             person.Nation = home.Nation;
+            _reviewRosterCurrent = false;
             if(HasAges&&person.CareerStudy is {Work:>0} scientist)
                 ExchangeLead(home.Nation,origin,"Visiting scholar",.18f,scientist.Field);
         }

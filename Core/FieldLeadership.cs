@@ -27,7 +27,8 @@ public sealed partial class Simulation
         int processed = 0;
         foreach(var step in LandMissiles())yield return step;
         bool second=Tick%Rules.TickRate==0;
-        if(FieldArmy.Wings.Count!=0)ReviewMuster();
+        if(FieldArmy.Wings.Count!=0)
+            foreach(var step in MusterSteps())yield return step;
         foreach(var c in State.Citizens.Values)
         {
             if (++processed % 32 == 0 && SliceDue) yield return 0;

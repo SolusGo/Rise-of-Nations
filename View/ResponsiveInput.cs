@@ -20,6 +20,24 @@ public sealed partial class Game
         Prepare((Func<InputEvent, bool>)TryClockInput);
         Prepare((Func<InputEvent, bool>)TryCameraInput);
         Prepare((Action)DeliverHeldInput);
+        Prepare((Action)SyncSelection);
+        Prepare((Action<CommandCanvas>)DrawCommands);
+        Prepare((Action<InputEventMouseMotion>)MouseMotion);
+        Prepare((Action<InputEventMouseMotion>)MoveCommandMouse);
+        Prepare((Action)PruneMilitarySelection);
+        Prepare((Action)RememberSelection);
+        Prepare((Action<IEnumerable<int>, int>)_memory.Remember);
+        Prepare((Action)_memory.Prune);
+        Prepare((Func<int, bool>)_memory.Eligible);
+        Prepare((Action<Sovereign.Core.Citizen, Vector2, float, bool, bool, bool, int>)CountCompany);
+        Prepare((Action<CommandCanvas>)CompanyLabels);
+        Prepare((Func<PanelContainer, VBoxContainer, Label, bool, bool>)RosterCard);
+        Prepare((Func<Sovereign.Core.Citizen, bool, string>)StatusSymbol);
+        Prepare((Func<Vector2, Sovereign.Core.Point, bool, Request>)Resolve);
+        Prepare((Func<Request, string>)Hint);
+        Prepare((Action<Sovereign.Core.CombatStrike, float, bool, bool>)_view.Units.Strike);
+        Prepare((Func<BattleCue, Vector3, int, ulong, bool>)_audio!.PlayBattle);
+        _view.Combat.PrepareEffects();
         Prepare((Action<InputEventMouseButton>)MouseButtonInput);
         _preparedDispatch = true;
     }
@@ -32,7 +50,10 @@ public sealed partial class Game
     private bool FreePointer => !_dragSelection && _rightStart == null && _battleStart == null &&
         _waypointDrag == null && !DraggingCourse && _housingStart == null && _lastRoad == null;
 
-    // Pause is a clock operation. No world queries or HUD refresh until the
+    private bool _tickSpectating;
+
+    // Change the clock without querying a partially updated nation. Defer
+    // the HUD refresh and any command behind a world action until the
     // current job commits. Yield to the normal event path for GUI focus,
     // chorded shortcuts, field numbers (including 0) and earlier commands.
     private bool TryClockInput(InputEvent input)
@@ -43,15 +64,26 @@ public sealed partial class Game
             GetViewport().GuiGetFocusOwner() != null || !OnlyMotionPending) return false;
         var code = key.PhysicalKeycode;
         var action = BoundAction(code);
-        if (action is not (WorldAction.Pause or WorldAction.Stop)) return false;
         bool fieldKey = _battle && code is >= Key.Key0 and <= Key.Key9 or >= Key.F1 and <= Key.F11;
-        if (code == FieldPrefs.Toggle || fieldKey || _groupKeys.Contains(code) ||
-            _legacySpeedKeys && ClassicSpeed(code) != 0) return false;
-        ChangeClock(action == WorldAction.Pause && Speed == 0 ? _resumeSpeed : 0);
+        if (code == FieldPrefs.Toggle || fieldKey || code == Key.Escape) return false;
+        int preset = _legacySpeedKeys ? ClassicSpeed(code) : 0;
+        int group = Array.IndexOf(_groupKeys, code) + 1;
+        var use = ResolveKey(key, group, preset);
+        if (use == KeyUse.Speed || action is WorldAction.Slower or WorldAction.Faster)
+        {
+            if (!Sim.TickInProgress || _tickSpectating || _fieldWork != null ||
+                use is not (KeyUse.Speed or KeyUse.Command)) return false;
+            ChangeClock(use == KeyUse.Speed ? preset : NextPlayerSpeed(action == WorldAction.Faster));
+        }
+        else
+        {
+            if (use != KeyUse.Command || action is not (WorldAction.Pause or WorldAction.Stop)) return false;
+            ChangeClock(action == WorldAction.Pause && Speed == 0 ? _resumeSpeed : 0);
+        }
         _clockFeedback = true;
         if (_orderReceipt != null)
         {
-            _orderReceipt.Text = Speed == 0 ? "Paused · finishing current update" : "Resuming after current update";
+            _orderReceipt.Text = Speed == 0 ? "Paused · finishing current update" : $"Speed {Speed}× · finishing current update";
             _orderReceipt.Visible = true;
         }
         return true;
@@ -179,8 +211,16 @@ public sealed partial class Game
     {
         bool due = Speed < 0 || _accumulator >= Sim.Step;
         bool canPresent = !_gaveInputFrame || (_gaveMotionFrame && _discreteInput);
+        // A pointer event already applied to the current world should not
+        // wait behind a fresh daily close. At high speeds also protect it
+        // before the one-second service batch if the debt is still small.
+        // At 4x a single frame can add nearly a whole tick of debt. Leave
+        // the pointer one frame of room at two ticks, but never at three.
+        // The existing one-frame allowance prevents motion from starving ticks.
         bool defer = _inputFrame && canPresent && due && Speed != 0 &&
-            (_discreteInput || Speed > 0 && _accumulator < 1.5 * Sim.Step) && !Sim.TickInProgress && _fieldWork == null;
+            !Sim.TickInProgress && _fieldWork == null && (_discreteInput || Speed > 0 &&
+                (_accumulator < (Speed == 4 ? 2.5 : 1.5) * Sim.Step || NextTickDay != Sim.Day ||
+                    Speed > 1 && _accumulator < 3 * Sim.Step && (Sim.Tick + 1) % Sim.Rules.TickRate == 0));
         _gaveMotionFrame = defer && !_discreteInput;
         _gaveInputFrame = defer;
         _inputFrame = _discreteInput = false;

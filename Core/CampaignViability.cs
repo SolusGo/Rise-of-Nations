@@ -8,7 +8,7 @@ public sealed partial class Simulation
 {
     private void ReviewCampaignViability()
     {
-        var residents = State.Citizens.Values.Where(person => person.Health > 0).ToLookup(person => person.Nation);
+        var residents = MovementRoster().Where(person => person.Health > 0).ToLookup(person => person.Nation);
         foreach (var nation in State.Nations)
         {
             if (nation.AbsorbedBy.HasValue) continue;
@@ -27,7 +27,7 @@ public sealed partial class Simulation
                 population.Count(person => person.Age >= Rules.RetirementAge),
                 population.Count(person => person.Workplace != 0 || person.WorkOrder is WorkerOrder.Gather or WorkerOrder.Freight),
                 population.Count(person => person.GatherTarget?.Resource == Resource.Food ||
-                    State.Buildings.TryGetValue(person.Workplace, out var work) && work.Complete && FoodWork(work)),
+                    ReviewWorkplace(person.Workplace) is { Complete: true } work && FoodWork(work)),
                 nation.MealCoverage, delivered, food, nation.Amount(Resource.Gold), Beds(nation.Id), nation.LastBirthDay,
                 delivered > .001f ? Day - 1 : previous?.LastFoodDeliveryDay ?? 0, viable,
                 accessible?.Id ?? previous?.LastAccessibleTown, State.Wars.Values.Where(war => war.Ended is null &&

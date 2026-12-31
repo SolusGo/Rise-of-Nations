@@ -15,6 +15,7 @@ public sealed partial class Game
     // Stop admitting ticks there, but always finish and publish a partial one.
     private long _replayUntil = long.MaxValue;
     private Action? _replayDawnProbe;
+    private long _heldRankFrames;
 
     // A separate headless workload. Drive Godot's real queue and _Process
     // at the selected player speed without drawing frames or sending events to the desktop.
@@ -29,6 +30,9 @@ public sealed partial class Game
         var uploads = new SampleWindow();
         var intervals = new SampleWindow();
         var subsequent = new SampleWindow();
+        // Track actual partial rank uploads separately. Do not count
+        // those as a complete scene or shorten any event-to-commit time.
+        long firstRankFrame = _heldRankFrames;
         long lastScene = 0;
         double firstScene = 0;
         int peakVisible = 0, selected = 0;
@@ -146,7 +150,7 @@ public sealed partial class Game
         var result = new
         {
             version = RunningVersion, mode = scene ? "headless scene CPU, no display" : "headless, no rendering",
-            sceneCpu = scene ? new { selected, peakVisible, poses = poses.Summary(), uploads = uploads.Summary(),
+            sceneCpu = scene ? new { selected, peakVisible, heldRankFrames = _heldRankFrames - firstRankFrame, poses = poses.Summary(), uploads = uploads.Summary(),
                 presentation = _benchmarkPresentation!.Summary(), firstSceneMs = firstScene,
                 subsequent = subsequent.Summary(), sceneIntervals = intervals.Summary(), phases = _view.Phases } : null,
             simTicks = Sim.Tick - first, requestedSpeed = speed, finalState = state,

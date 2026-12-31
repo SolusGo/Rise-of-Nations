@@ -1,8 +1,8 @@
-# The Seat of Power · 0.18.0
+# The Seat of Power · 0.18.1
 
-[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#0180-windows-release)
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#0181-windows-release)
 
-0.18.0 is the official Windows release of the gameplay in 0.17.23. The [implementation directive](Directive.md) tracks individual acceptance criteria. The remaining economic, presentation and timing work is recorded here for follow-up patches. Earlier installations and preview campaigns stay separate.
+0.18.1 updates the 0.18.0 Windows release with economic fixes and performance improvements. The [implementation directive](Directive.md) tracks individual acceptance criteria. The remaining economic, presentation and timing work is recorded here for follow-up patches. Earlier installations and preview campaigns stay separate.
 
 ## G0 baseline
 
@@ -22,7 +22,7 @@ Build with Godot 4.4.1 .NET, .NET 8 and the existing Windows Desktop export pres
 
 Use the [company checks](CompanyChecks.md) for 191–192 and the [trade checks](TradeChecks.md) for 193–194. Test the crew and jury in [Architects' Guild](Architects.md), the market circuit in [Car Brand](CarBrand.md), a winter launch in [Clothing Store](ClothingStore.md) and two-house inland ventures in [Merchant Republic](MerchantRepublic.md). The [register index](OfficeIndex.md) covers 191–765. For earlier groups, see [the implementation map](Mechanics.md), [the control guide](Tasks.md) and [how to play](Playing.md). See the [Software Cooperative](SoftwareCooperative.md) for a tested route to the three-programme award.
 
-**Still open** — Check displayed frame pacing, physical input, scaled layouts, keyboard travel and ceremony audio on an available desktop. Review individual designs, [unresolved campaign scenarios](Acceptance.md), the [shuffled-world payroll cases](CampaignAudit.csv) and [food access on the second business map](BusinessRecovery01723.csv). All 40 personal victories have fresh campaign examples. The [remaining design reviews](Acceptance.md) include how often players can reach specialist decisions.
+**Still open** — Recheck accelerated day changes and battle frame spikes. Check physical input, scaled layouts, keyboard travel and ceremony audio. Review individual designs, [unresolved campaign scenarios](Acceptance.md), the [shuffled-world payroll cases](CampaignAudit.csv) and [food access on the second business map](BusinessRecovery01723.csv). All 40 personal victories have fresh campaign examples. The [remaining design reviews](Acceptance.md) include how often players can reach specialist decisions.
 
 ## Measured delivery
 
@@ -50,9 +50,17 @@ Use the [company checks](CompanyChecks.md) for 191–192 and the [trade checks](
 | Institutional achievements | 765 objectives | Persistent honours. Full normal-play unlock paths unverified |
 | Optional victories | 40 personal, 3 dynastic and 23 charter paths | [All 40 personal victories](Testing.md#personal-goals-and-long-campaigns) demonstrated in fresh campaigns. Other victory tracks and long-term balance need more coverage |
 | Simulation suite | 144 / 144 | [Release checks](Testing.md#01723-campaign-results) include 115 Seat commands, 29 wider checks and [4,590 starts](CampaignSurvey01723.csv). There are additional [character](FieldGoals01722.csv), [recovery](PayrollFollowUp01723.csv) and [decision](DecisionCoverage01723.csv) tests |
-| Runtime | [Windows 0.18.0](../../Play%20SOVEREIGN%200.18.0.cmd) uses the regular campaign profile and [shares saved nations](Testing.md#0174-shared-nation-library) | Export installed side by side. Headless smoke passed. Graphical inspection, audible output and physical input remain open |
+| Runtime | [Windows 0.18.1](../../Play%20SOVEREIGN%200.18.1.cmd) uses the regular campaign profile and [shares saved nations](Testing.md#0174-shared-nation-library) | Export installed side by side. Headless smoke passed. Graphical inspection, audible output and physical input remain open |
 | Performance | [Windows replays](Performance.md#01723-windows-replays) | All 1×, 2× and 4× states matched. [Population comparisons](Scale01723.csv) and [repeat battles](BattleRepeat01723.csv) show timing variability. Longer day changes, physical input and display remain open |
 | Compatibility | Schema 31 retained | [Upgrade checks](Testing.md#01723-campaign-results) covered 144 legacy governments, 584 traits, all 765 preview charters, 1,530 preview traits and four paid orders. Six earlier source versions also passed [active effect checks](Compatibility.md) on 0.17.15 |
+
+## 0.18.1 Windows release
+
+[Play 0.18.1](../../Play%20SOVEREIGN%200.18.1.cmd) or [open the separate Windows preview](../../Play%20SOVEREIGN%200.18.1%20Dev.cmd). The previous [0.18.0 launcher](../../Play%20SOVEREIGN%200.18.0.cmd) remains available.
+
+The [new annual audit](CampaignAudit0181.csv) recorded decisions by all 765 governments and zero missed paydays. The [four-year follow-up](PayrollFollowUp0181.csv) kept the original 160 governments, all of which met payroll on every day tested. The [20-year local-store trials](BusinessRecovery0181.csv) closed the two national food gaps at #199. [Household contributions and individual meal deficits](FiscalAI.md#matched-campaign-results) still warrant attention.
+
+The [live Windows comparison](Performance.md#live-windows-results) covered 18 runs. Preview J finished both 4× campaigns and both 5,000-soldier 4× battles at 3.992–3.998× without discarding clock time. Across the two campaigns, median day completion fell from 170–173 ms on G to 147–155 ms. At 4× the battles averaged 39.9–52.5 FPS and input P95 was 18.8–48.3 ms. Two campaign inputs still took over 200 ms. In the 1× battle the second frame took 136.6 ms and input P95 rose from 25.4 to 28.4 ms. All six packaged replays matched their reference states. All 765 transfers and annual audit records passed.
 
 ## 0.17.23 campaign evidence
 
@@ -221,7 +229,7 @@ The [16-year mixed campaigns](Testing.md#mixed-campaigns-in-0176) earned 23 of 2
 
 ## Weighted estimate
 
-**The working estimate is still 99%.** The [section 43 weights](Directive.md) measure implementation coverage. They give 0.6 points to the remaining performance work and 0.4 to other outstanding work. The 100-government decision test closes one verification gap. Formal acceptance still requires individual review, economic follow-up, on-screen navigation, ceremony audio and displayed input and frame timing. No government has final approval against all 30 requirements. This estimate cannot predict the time needed for those checks.
+**The working estimate is still 99%.** The [section 43 weights](Directive.md) measure implementation coverage. They give 0.6 points to the remaining performance work and 0.4 to other outstanding work. The 100-government decision test closes one verification gap. Formal acceptance still requires individual review, economic follow-up, on-screen navigation, ceremony audio, physical input and steadier live frame timing. No government has final approval against all 30 requirements. This estimate cannot predict the time needed for those checks.
 
 | Area | Earned / possible | Basis and remaining work |
 | --- | ---: | --- |
@@ -230,10 +238,10 @@ The [16-year mixed campaigns](Testing.md#mixed-campaigns-in-0176) earned 23 of 2
 | Politics and legislation | 9.95 / 10 | Constituency histories, live effect previews, sponsor and replacement checks. Long-term political balance remains open |
 | Leadership and ceremonies | 9.95 / 10 | 765 titles, 748 paired handovers, 710 transfers and personal outcomes. Inspect visible movement and sound |
 | UI and nation designer | 9.95 / 10 | Career previews and confirmation, market orders, legislative records and transitions. Verify high DPI, keyboard travel and visual accessibility |
-| AI | 7.95 / 8 | All offices acted in the shuffled audit. Fourteen ports and three first vessels on small connected coasts. Payroll and two national meal gaps remain under review |
+| AI | 7.95 / 8 | All offices acted in the shuffled audit. Fourteen ports and three first vessels on small connected coasts. The development build passed the matched payroll and national food checks. Individual meal deficits remain |
 | Evolution and diplomacy | 4.95 / 5 | Transfers, visits, alliances and five autonomous wars verified. Continue late-Age and sustained allied play |
 | Save compatibility | 3.0 / 3 | Representative fixtures satisfy scenario L. All original traits, all 765 preview charters, paid orders and active effects checked. Coverage excludes private historical archives |
-| Performance | 2.4 / 3 | Nine delayed inputs per campaign at each speed. Median 1× battle gaps over 33 ms fell by one. Displayed frames and physical input still need verification |
+| Performance | 2.4 / 3 | [Live Windows measurements](Performance.md#live-windows-results) cover High at 1440 × 900. The longer 1× run recorded 8 of 707 inputs over 33 ms. Accelerated day changes, battle frame spikes and physical device latency remain open |
 | Testing and polish | 3.95 / 4 | 144 Release checks, 4,129 opening offers, 100 targeted government reviews, matched campaigns, migrations and Windows smoke tests. Displayed and individual design checks remain |
 
 ## Phase handoff

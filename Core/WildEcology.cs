@@ -164,16 +164,19 @@ public sealed partial class Simulation
         return false;
     }
 
-    private void DayWild()
+    private IEnumerable<byte> DayWild()
     {
-        if (!HasFood) return;
+        if (!HasFood) yield break;
         foreach (var nation in State.Nations)
         {
+            if (SliceDue) yield return 0;
             foreach (var zone in FoodPlan(nation.Id).Grounds) zone.Today = 0;
             ConsiderGround(nation);
         }
+        int processed = 0;
         foreach (var group in Food.Wildlife)
         {
+            if ((++processed & 63) == 0 && SliceDue) yield return 0;
             if (group.Carrion > 0 && group.KillDay < Day)
                 // Scavengers eventually clear unattended sites even in worlds without food spoilage.
                 group.Carrion = Day - group.KillDay >= 12 || (Day - group.KillDay)*FoodRules.Spoilage >= 3 ? 0 :
@@ -242,9 +245,9 @@ public sealed partial class Simulation
         group.Pressure = Math.Min(5,group.Pressure + count * .68f / Math.Max(1, group.Capacity / 10));
     }
 
-    private void TickWild()
+    private IEnumerable<byte> TickWild()
     {
-        if (!HasFood || Tick % Rules.TickRate != 0) return;
+        if (!HasFood || Tick % Rules.TickRate != 0) yield break;
         if (!_rangeReady) IndexWild();
         long second = Tick / Rules.TickRate;
         if (Sound != null)
@@ -253,8 +256,10 @@ public sealed partial class Simulation
                 {
                     Sound.Invoke(Wildlife.Voice(herd.Species),pen.Position,-1);
                 }
+        int processed = 0;
         foreach (var g in Food.Wildlife)
         {
+            if ((++processed & 63) == 0 && SliceDue) yield return 0;
             if (g.Crew is { } party)
             {
                 for (int i = party.Count - 1; i >= 0; i--)
@@ -266,6 +271,7 @@ public sealed partial class Simulation
             if (g.Crew != null || (second + g.Id) % 6 == 0) MoveHerd(g, second);
         }
         IndexWild();
+        if (SliceDue) yield return 0;
         if (second == 1 || second % 4 == 0) RecruitWildWorkers();
     }
 

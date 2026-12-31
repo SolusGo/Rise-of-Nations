@@ -51,9 +51,14 @@ public sealed partial class Simulation
             foreach(var b in work){b.Design!.PoweredUntil=Day;b.Design.FedBy=station.Id;}
         }
     }
-    private bool InFoodGrid(Building b) => _sites.Around(b.Position,GridRadius).Any(s=>
-        s.Nation==b.Nation && s.Kind is BuildingKind.PowerStation or BuildingKind.Substation &&
-        s.Complete && s.Health>0 && s.Position.DistanceTo(b.Position)<=GridReach(s));
+    private bool InFoodGrid(Building b)
+    {
+        foreach (var cell in _sites.NearbyCells(b.Position, GridRadius))
+        foreach (var s in cell)
+            if (s.Nation == b.Nation && s.Kind is BuildingKind.PowerStation or BuildingKind.Substation &&
+                s.Complete && s.Health > 0 && s.Position.DistanceTo(b.Position) <= GridReach(s)) return true;
+        return false;
+    }
 
     private void RunLocalFoodIndustry(Nation n)
     {

@@ -4,8 +4,8 @@ public sealed partial class Simulation
 {
     internal void VerifyPolicyCensus()
     {
-        CountPolicyPopulation();
-        if (State.Nations.Any(n => Population(n.Id) != CountLiving(n.Id)) || Population(-1) != 0)
+        foreach (var step in CountPolicyPopulation()) { }
+        if (_policyPopulation == null || State.Nations.Any(n => Population(n.Id) != CountLiving(n.Id)) || Population(-1) != 0)
             throw new InvalidOperationException("Policy review used a stale resident count.");
     }
 

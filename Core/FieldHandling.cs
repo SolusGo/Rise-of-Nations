@@ -17,8 +17,8 @@ public sealed partial class Simulation
                 _fieldForests.Cover(grove.Position-size,grove.Position+size,grove);
             }
         }
-        var entries=_fieldForests.At(p);
-        for(int i=0;i<entries.Count;i++)
+        var entries=_fieldForests.CellSpan(p);
+        for(int i=0;i<entries.Length;i++)
             if((entries[i].Position-p).LengthSquared<entries[i].Radius*entries[i].Radius)return true;
         return false;
     }

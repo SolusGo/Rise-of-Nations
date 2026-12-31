@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.Intrinsics;
 
 namespace Sovereign.Core;
 
@@ -174,8 +175,80 @@ public sealed partial class Terrain
         return height;
     }
 
+    // One slope needs four exact heights. On the interior of a classic
+    // island their noise octaves usually share four lattice corners. Keep
+    // the scalar operation order, including Pow and the scenario override.
+    // Even the highest ridge is <63 m, below the coast cap here. Likewise
+    // a lake centre beyond 118 m cannot lower any of the four samples.
+    private Vector128<float> SlopeHeights(Point p)
+    {
+        var x = Vector128.Create(p.X + .8f, p.X - .8f, p.X, p.X);
+        var y = Vector128.Create(p.Y, p.Y, p.Y + .8f, p.Y - .8f);
+        var gentle = Vector128.Create(3.8f) + SlopeNoise(x, y, 40) * 4 + SlopeNoise(x, y, 12) * 1.8f;
+        var h = SlopeNoise(x, y, 30);
+        var height = gentle + Vector128.Create(MathF.Pow(h[0], 3), MathF.Pow(h[1], 3),
+            MathF.Pow(h[2], 3), MathF.Pow(h[3], 3)) * 16;
+        var dx = x + Vector128.Create(9f);
+        var dy = y - Vector128.Create(1f);
+        var ridge = Vector128.Max(Vector128<float>.Zero, Vector128.Create(1f) -
+            Vector128.Sqrt(dx * dx + dy * dy) / Vector128.Create(63f));
+        if (!Vector128.EqualsAll(ridge, Vector128<float>.Zero))
+            height += ridge * (Vector128.Create(12f) + SlopeNoise(x, y, 15) * 25);
+        foreach (var lake in _lakes)
+        {
+            if ((p - lake).LengthSquared > 118 * 118) continue;
+            dx = x - Vector128.Create(lake.X);
+            dy = y - Vector128.Create(lake.Y);
+            height = Vector128.Min(height, (Vector128.Sqrt(dx * dx + dy * dy) - Vector128.Create(13f)) * .61f);
+        }
+        // The index covers 58 m. Any town affecting a sample within .8 m
+        // (nonzero blend inside 56 m) is present at the centre, in order.
+        foreach (var town in _towns.CellSpan(p))
+        {
+            dx = x - Vector128.Create(town.X);
+            dy = y - Vector128.Create(town.Y);
+            var t = (Vector128.Create(56f) - Vector128.Sqrt(dx * dx + dy * dy)) / Vector128.Create(14f);
+            t = Vector128.Min(Vector128.Create(1f), Vector128.Max(Vector128<float>.Zero, t));
+            height += (gentle - height) * Smooth4(t);
+        }
+        return height;
+    }
+
+    private static Vector128<float> Smooth4(Vector128<float> t) => t * t * (Vector128.Create(3f) - t * 2);
+
+    private Vector128<float> SlopeNoise(Vector128<float> px, Vector128<float> py, float size)
+    {
+        var x = px / Vector128.Create(size);
+        var y = py / Vector128.Create(size);
+        var ix = Vector128.Floor(x);
+        var iy = Vector128.Floor(y);
+        if (ix[0] != ix[1] || iy[2] != iy[3])
+            return Vector128.Create(Noise(new(px[0], py[0]), size), Noise(new(px[1], py[1]), size),
+                Noise(new(px[2], py[2]), size), Noise(new(px[3], py[3]), size));
+        int i = ((int)iy[0] + _noiseOrigin) * _noiseWidth + (int)ix[0] + _noiseOrigin;
+        var sx = Smooth4(x - ix);
+        var sy = Smooth4(y - iy);
+        var left = Vector128.Create(1f) - sx;
+        var upper = _noiseGrid[i] * left + _noiseGrid[i + 1] * sx;
+        i += _noiseWidth;
+        var lower = _noiseGrid[i] * left + _noiseGrid[i + 1] * sx;
+        return upper * (Vector128.Create(1f) - sy) + lower * sy;
+    }
+
     public float Slope(Point p)
     {
+        if (Vector128.IsHardwareAccelerated && _geography == Geography.ClassicIsland &&
+            Half > 142 && p.LengthSquared < (Half - 142) * (Half - 142))
+        {
+            var h = SlopeHeights(p);
+            float east = h[0], west = h[1], north = h[2], south = h[3];
+            ShapeScenario(p + new Point(.8f, 0), ref east);
+            ShapeScenario(p - new Point(.8f, 0), ref west);
+            ShapeScenario(p + new Point(0, .8f), ref north);
+            ShapeScenario(p - new Point(0, .8f), ref south);
+            float horizontal = (east - west) / 1.6f, vertical = (north - south) / 1.6f;
+            return MathF.Sqrt(horizontal * horizontal + vertical * vertical);
+        }
         float dx = (Height(p + new Point(0.8f, 0)) - Height(p - new Point(0.8f, 0))) / 1.6f;
         float dy = (Height(p + new Point(0, 0.8f)) - Height(p - new Point(0, 0.8f))) / 1.6f;
         return MathF.Sqrt(dx * dx + dy * dy);
@@ -206,6 +279,75 @@ public sealed partial class Terrain
         hint.SlopeX=x;
         hint.SlopeY=y;
         hint.Slope=sample.Slope;
+    }
+
+    // A long detour can retest the same stretch of open ground from
+    // thousands of slightly different starting points. Cache a proof for
+    // each two-metre square, never a rounded point's walkability.
+    private byte[]? _openGround;
+    internal bool PassageGround(Point p)
+    {
+        if (_geography != Geography.ClassicIsland || !(Math.Abs(p.X) < Half - 1 && Math.Abs(p.Y) < Half - 1))
+            return Walkable(p);
+        int width = (int)Half;
+        int x = (int)((p.X + Half) * .5f), y = (int)((p.Y + Half) * .5f);
+        _openGround ??= new byte[width * width];
+        ref byte result = ref _openGround[y * width + x];
+        if (result == 0)
+            result = GentleSquare(new Point(x * 2 + 1 - Half, y * 2 + 1 - Half)) ? (byte)1 : (byte)2;
+        return result == 1 || Walkable(p);
+    }
+
+    private bool GentleSquare(Point centre)
+    {
+        // Include the four 0.8 m slope samples, interpolation and a
+        // rounding margin. Stay clear of the central ridge and map rim.
+        const float reach = 2.6f;
+        float radius = centre.Length;
+        if (radius < 77 || radius > Half - 50) return false;
+        var gentle = NoiseGradient(centre, 40) * 4 + NoiseGradient(centre, 12) * 1.8f;
+        var gradient = NoiseGradient(centre, 30);
+        float h = Math.Min(1.001f, Noise(centre, 30) + 1.82f * (gradient.X + gradient.Y) + .001f);
+        float hill = 16 * h * h * h;
+        // The height must stay above water. Skip cells where a lake
+        // or the coast could lower even one of the sample heights.
+        float top = 9.61f + hill;
+        if ((Half - 46 - radius - reach) * .67f <= top) return false;
+        foreach (var lake in _lakes)
+            if ((centre.DistanceTo(lake) - reach - 13) * .61f <= top) return false;
+
+        // Towns multiply only the 16 h^3 term by the remaining hill weight.
+        // Every town can reduce the weight and add at most 1.5/14 to
+        // either component of its derivative. Keep slack below 1.2.
+        var limit = gentle + gradient * (48 * h * h);
+        foreach (var town in Capitals)
+        {
+            float d = centre.DistanceTo(town);
+            if (d + reach < 42) return true;
+            if (d < 56 + reach) limit += new Point(.108f, .108f) * hill;
+        }
+        return limit.LengthSquared < 1.15f * 1.15f;
+    }
+
+    // Smoothstep's derivative is at most 1.5. Along each axis the
+    // opposite pair of corner differences bounds every interpolant.
+    private Point NoiseGradient(Point centre, float size)
+    {
+        int left = (int)MathF.Floor((centre.X - 1.82f) / size);
+        int bottom = (int)MathF.Floor((centre.Y - 1.82f) / size);
+        int right = (int)MathF.Floor((centre.X + 1.82f) / size);
+        int top = (int)MathF.Floor((centre.Y + 1.82f) / size);
+        float dx = 0, dy = 0;
+        for (int y = bottom; y <= top; y++)
+        for (int x = left; x <= right; x++)
+        {
+            int i = (y + _noiseOrigin) * _noiseWidth + x + _noiseOrigin;
+            float a = _noiseGrid[i], b = _noiseGrid[i + 1];
+            float c = _noiseGrid[i + _noiseWidth], d = _noiseGrid[i + _noiseWidth + 1];
+            dx = Math.Max(dx, Math.Max(Math.Abs(b - a), Math.Abs(d - c)));
+            dy = Math.Max(dy, Math.Max(Math.Abs(c - a), Math.Abs(d - b)));
+        }
+        return new Point(dx, dy) * (1.501f / size);
     }
 
     public bool Walkable(Point p)

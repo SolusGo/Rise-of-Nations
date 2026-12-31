@@ -79,7 +79,14 @@ public sealed partial class Simulation
 
     private void ArchiveAtlas()
     {
-        if (State.Atlas.LastOrDefault()?.Day == Day) return;
+        foreach (var step in ArchiveAtlasSteps()) { }
+    }
+
+    // The frame is private until the last viewer and nation are finished.
+    // A large map can now return to input between rows and map encodes.
+    private IEnumerable<byte> ArchiveAtlasSteps()
+    {
+        if (State.Atlas.LastOrDefault()?.Day == Day) yield break;
         int resolution = Math.Clamp((int)MathF.Round(Terrain.Half * 82 / 190), 62, 138);
         var frame = new AtlasFrame { Day = Day, Tick = Tick, Resolution = resolution, HalfExtent = Terrain.Half };
         float step = Terrain.Half * 2 / resolution;
@@ -90,6 +97,7 @@ public sealed partial class Simulation
         if (HasReconnaissance)
             foreach (var nation in State.Nations)
             {
+                if (SliceDue) yield return 0;
                 if (previous?.Resolution == resolution && previous.KnownBorders.ContainsKey(nation.Id))
                     observed[nation.Id] = previous.Decode(nation.Id);
                 else
@@ -101,6 +109,7 @@ public sealed partial class Simulation
         for (int y = 0; y < resolution; y++)
         for (int x = 0; x < resolution; x++)
         {
+            if (x == 0 && SliceDue) yield return 0;
             var position = new Point((x + .5f) * step - Terrain.Half, (y + .5f) * step - Terrain.Half);
             int owner = Borders.OwnerAt(position);
             int index = y * resolution + x;
@@ -116,7 +125,10 @@ public sealed partial class Simulation
         }
         frame.Borders = AtlasFrame.Encode(field);
         for (int viewer = 0; viewer < observed.Length; viewer++)
+        {
+            if (SliceDue) yield return 0;
             frame.KnownBorders[viewer] = AtlasFrame.Encode(observed[viewer]);
+        }
         frame.Nations = State.Nations.Select(n =>
         {
             var profile = n.Profile!;
@@ -139,15 +151,22 @@ public sealed partial class Simulation
             var entry = State.History[i];
             if (entry.Kind == HistoricalEventKind.Death) deaths[entry.Nation]++;
         }
-        var residents = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c => c.Nation);
-        frame.Statistics = State.Nations.Select(n => new NationStatistics(n.Id, residents[n.Id].Count(), landCounts[n.Id] * step * step,
-            residents[n.Id].Count(c => c.Workplace != 0 || c.WorkOrder is WorkerOrder.Gather or WorkerOrder.Freight),
-            n.Amount(Resource.Gold) + residents[n.Id].Sum(c => c.Wealth), n.MealCoverage, residents[n.Id].Count(c => c.Unit is not null),
-            deaths[n.Id], n.Production.Skip((int)Resource.Fuel).Sum(), n.Research.Completed.Count, n.Profile!.Government)
+        var residents = MovementRoster().Where(c => c.Health > 0).ToLookup(c => c.Nation);
+        frame.Statistics = new NationStatistics[State.Nations.Count];
+        int next = 0;
+        foreach (var n in State.Nations)
         {
-            Living = MeasureLivingStatistics(n, residents[n.Id].ToArray()),
-            IronUnitPrice = IronUnitPrice(n.Id), ExileHost = n.Exile?.Host
-        }).ToArray();
+            if (SliceDue) yield return 0;
+            var people = residents[n.Id].ToArray();
+            frame.Statistics[next++] = new NationStatistics(n.Id, people.Length, landCounts[n.Id] * step * step,
+                people.Count(c => c.Workplace != 0 || c.WorkOrder is WorkerOrder.Gather or WorkerOrder.Freight),
+                n.Amount(Resource.Gold) + people.Sum(c => c.Wealth), n.MealCoverage, people.Count(c => c.Unit is not null),
+                deaths[n.Id], n.Production.Skip((int)Resource.Fuel).Sum(), n.Research.Completed.Count, n.Profile!.Government)
+            {
+                Living = MeasureLivingStatistics(n, people),
+                IronUnitPrice = IronUnitPrice(n.Id), ExileHost = n.Exile?.Host
+            };
+        }
         State.Atlas.Add(frame);
     }
 

@@ -17,7 +17,9 @@ public sealed partial class Game
         _inputToDraw?.Add(Stopwatch.GetElapsedTime(_inputForDraw).TotalMilliseconds);
         _inputForDraw = 0;
     }
-    private SampleWindow? _benchmarkSlices, _inputDelay, _hudRefresh, _dayTicks;
+    private SampleWindow? _benchmarkSlices, _inputDelay, _hudRefresh, _dayTicks, _dayCommit;
+    private SampleWindow? _drawJoins, _drawSlices;
+    private long _benchmarkTickStart;
 
     private async void FrameBenchmark()
     {
@@ -147,8 +149,11 @@ public sealed partial class Game
             long uploadBytes = 0;
             long visible = 0, fullDetail = 0, simplified = 0, distant = 0;
             _benchmarkSlices = new SampleWindow();
+            _drawJoins = new SampleWindow();
+            _drawSlices = new SampleWindow();
             _benchmarkTicks = new SampleWindow();
             _dayTicks = new SampleWindow();
+            _dayCommit = new SampleWindow();
             _benchmarkPresentation = new SampleWindow();
             _inputDelay = new SampleWindow();
             _firstInput = _waitingForRender = _inputForDraw = 0;
@@ -172,6 +177,8 @@ public sealed partial class Game
             int frames = 0, peakReplans = 0, peakVisible = 0, phase = -1;
             long oldestReplanTicks = 0, peakDrawCalls = 0;
             double worstFrame = 0;
+            int worstFrameIndex = 0;
+            long worstFrameTick = 0;
             var boundaryFrames = new SampleWindow();
             var ordinaryFrames = new SampleWindow();
             var saveFrames = new SampleWindow();
@@ -184,6 +191,8 @@ public sealed partial class Game
             SampleMemory(0);
             double? housingOpenedAt = null;
             var initialPause = GC.GetTotalPauseDuration();
+            var previousPause = initialPause;
+            double worstFramePauseMs = 0;
             long allocations = GC.GetTotalAllocatedBytes();
             int[] collections = [GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2)];
             Point capital = Sim.State.Nations[0].Capital;
@@ -213,7 +222,15 @@ public sealed partial class Game
                 peakSaveBacklog = Math.Max(peakSaveBacklog, Backlog());
                 double time = Stopwatch.GetElapsedTime(start, now).TotalSeconds;
                 if (time - memory[^1].Seconds >= 1) SampleMemory(time);
-                worstFrame = Math.Max(worstFrame, frameTime);
+                var currentPause = GC.GetTotalPauseDuration();
+                if (frameTime > worstFrame)
+                {
+                    worstFrame = frameTime;
+                    worstFrameIndex = frames + 1;
+                    worstFrameTick = Sim.Tick;
+                    worstFramePauseMs = (currentPause - previousPause).TotalMilliseconds;
+                }
+                previousPause = currentPause;
                 frames++;
                 phases[Math.Max(0, phase)].Add(frameTime);
                 if (time >= seconds && cutoff == 0) cutoff = time;
@@ -293,7 +310,12 @@ public sealed partial class Game
             // expressed in scaled canvas coordinates rather than actual pixels.
             int viewportWidth, viewportHeight;
             using (var surface = GetViewport().GetTexture().GetImage())
+            {
                 (viewportWidth, viewportHeight) = (surface.GetWidth(), surface.GetHeight());
+                if (perSide > 0 && OS.GetCmdlineUserArgs().Contains("--benchmark-ranks") &&
+                    Setting("--output=") is { } rankReport && surface.SavePng(rankReport + ".ranks.png") != Godot.Error.Ok)
+                    throw new IOException("Could not save the battlefield frame.");
+            }
             var canvas = GetViewport().GetVisibleRect().Size;
             var stats = new
             {
@@ -316,13 +338,14 @@ public sealed partial class Game
                 memory = memory.Select(m => new { seconds = m.Seconds, processBytes = m.ProcessBytes,
                     managedBytes = m.ManagedBytes }).ToArray(),
                 peakSampledWorkingSetBytes = memory.Max(m => m.ProcessBytes),
-                p95FrameMs = samples.Percentile(.95), worstFrameMs = worstFrame, minPopulation = min, maxPopulation = max,
+                p95FrameMs = samples.Percentile(.95), worstFrameMs = worstFrame, worstFrameIndex, worstFrameTick, worstFramePauseMs, minPopulation = min, maxPopulation = max,
                 width = GetWindow().Size.X, height = GetWindow().Size.Y, elapsed,
                 requestedExclusive = exclusive, displayMode = GetWindow().Mode.ToString(),
                 viewportWidth, viewportHeight, renderScale = GetViewport().Scaling3DScale,
                 sceneNodes = GetTree().GetNodeCount(),
                 logicalWidth = canvas.X, logicalHeight = canvas.Y,
                 sliceTiming = _benchmarkSlices.Summary(), frameTiming = samples.Summary(), tickTiming = _benchmarkTicks.Summary(), presentationTiming = _benchmarkPresentation.Summary(),
+                drawWork = _drawSlices.Summary(), drawJoin = _drawJoins.Summary(),
                 selectionSize, inputToUpdate = _inputDelay.Summary(), hudRefresh = _hudRefresh.Summary(),
                 inputToCommittedDraw = _inputToDraw?.Summary(),
                 inputPendingAtEnd = InputPending(), inputDrainMs = (elapsed - cutoff) * 1000,
@@ -331,7 +354,7 @@ public sealed partial class Game
                 citizenFrames = new { visible, fullDetail, simplified, distant },
                 peakReplans, peakVisible, oldestReplanTicks, peakDrawCalls, lastAutosaveWriteMs = _lastSaveWriteMs,
                 autosaveCapture = _captures.Summary(), autosaveEncoding = _encodings.Summary(),
-                dayBoundaryTicks = _dayTicks.Summary(), autosaveThumbnail = _thumbnailTimes.Summary(),
+                dayBoundaryTicks = _dayTicks.Summary(), dayCommitTiming = _dayCommit.Summary(), autosaveThumbnail = _thumbnailTimes.Summary(),
                 autosaveSnapshot = _snapshotTimes.Summary(),
                 autosaveVerification = _verifications.Summary(), autosaveDisk = _diskWrites.Summary(),
                 allocations = allocationDelta, collections = collectionDelta,

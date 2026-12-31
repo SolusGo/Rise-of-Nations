@@ -153,11 +153,30 @@ public sealed partial class Simulation
 
     private IEnumerable<Building> StoresNear(int nation, Resource material, Point from, float range)
     {
-        var stores = ReviewSites(nation).Where(b => b.Nation == nation && LocalStock(b, material) > .001f &&
-                DepotCapacity(b, material) > 0)
-            .Select(b => (Store: b, Entry: BuildingEntrance(b))).Where(b => b.Entry.DistanceTo(from) <= range)
-            .OrderBy(b => b.Entry.DistanceTo(from)).ThenBy(b => b.Store.Id);
-        foreach (var candidate in stores)
+        // Take the same stock snapshot before yielding (the caller can
+        // spend it). The common case has only one usable store. Defer
+        // sorting the alternatives until the first one actually falls short.
+        (Building Store, Point Entry, float Distance)? first = null;
+        List<(Building Store, Point Entry, float Distance)>? others = null;
+        foreach (var site in ReviewSites(nation))
+        {
+            if (site.Nation != nation || LocalStock(site, material) <= .001f || DepotCapacity(site, material) <= 0) continue;
+            Point entry = BuildingEntrance(site);
+            float distance = entry.DistanceTo(from);
+            if (distance > range) continue;
+            var current = (site, entry, distance);
+            if (first is not { } previous) first = current;
+            else if (distance < previous.Distance || distance == previous.Distance && site.Id < previous.Store.Id)
+            {
+                (others ??= []).Add(previous);
+                first = current;
+            }
+            else (others ??= []).Add(current);
+        }
+        if (first is { } near && StoreReachable(nation, from, near.Entry, range)) yield return near.Store;
+        if (others == null) yield break;
+        others.Sort(static (a,b) => a.Distance != b.Distance ? a.Distance.CompareTo(b.Distance) : a.Store.Id.CompareTo(b.Store.Id));
+        foreach (var candidate in others)
             if (StoreReachable(nation, from, candidate.Entry, range)) yield return candidate.Store;
     }
 
@@ -200,7 +219,7 @@ public sealed partial class Simulation
 
     private bool MeasureStoreAccess(int nation, Point from, Point entry, float range)
     {
-        var path = TravelRoute(from, entry, nation, nameof(StoresNear));
+        var path = QueryTravelRoute(from, entry, nation, nameof(StoresNear));
         if (path.Count > 0 && TravelCost(from, path) <= range) return true;
         // Only a short, range-limited purchase needs a second opinion.
         // A longer grid route is still fine for workers crossing town.

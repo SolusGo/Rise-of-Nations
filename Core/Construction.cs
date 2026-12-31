@@ -9,10 +9,17 @@ public sealed partial class Simulation
     {
         if(!Rules.Buildings.ContainsKey(kind))return "Unavailable in this campaign";
         if(BuildLock(nation,kind) is {} block)return block;
+        return SiteProblem(nation, kind, p, checkFunds, overseas, planning);
+    }
+
+    // Plan checks the design once before searching the spiral. Each point
+    // still needs its own collision, terrain, access and territory checks.
+    private string? SiteProblem(int nation, BuildingKind kind, Point p, bool checkFunds, bool overseas, bool planning)
+    {
         var replacing = kind == BuildingKind.Gate ? WallAt(nation, p) : null;
         if (replacing is not null) p = replacing.Position;
         var rule = Rules.Buildings[kind];
-        if (HasFood && ReservedForOtherUse(nation, kind, p, rule.Radius))
+        if (HasFood && Food.Reserves.Count != 0 && ReservedForOtherUse(nation, kind, p, rule.Radius))
             return "Reserved land. Change the designation in Agriculture first.";
         // Most late-game search points are already occupied. The planner
         // needs a yes/no answer. Keep normal feedback order for player previews.
@@ -33,9 +40,7 @@ public sealed partial class Simulation
         int owner = Borders.OwnerAt(p);
         if (owner >= 0 && owner != nation)
             return "Claimed by a rival nation";
-        if (!overseas && !_sites.Around(p, 82).Any(b => b.Nation == nation && b.Complete &&
-            b.Health > 0 && b.Kind != BuildingKind.Road &&
-            b.Position.DistanceTo(p) < MathF.Max(26, Rules.Buildings[b.Kind].Influence + 15)))
+        if (!overseas && !NearSettlement(nation, p))
             return "Build closer to a completed settlement";
         if (kind is BuildingKind.Farm or BuildingKind.Pasture && Terrain.Fertility(p) < 0.31f)
             return "Farms require fertile ground";
@@ -45,9 +50,19 @@ public sealed partial class Simulation
         return AccessProblem(kind, p, nation);
     }
 
+    private bool NearSettlement(int nation, Point p)
+    {
+        foreach (var cell in _sites.NearbyCells(p, 82))
+        foreach (var site in cell)
+            if (site.Nation == nation && site.Complete && site.Health > 0 && site.Kind != BuildingKind.Road &&
+                site.Position.DistanceTo(p) < MathF.Max(26, Rules.Buildings[site.Kind].Influence + 15)) return true;
+        return false;
+    }
+
     private bool FootprintOccupied(BuildingKind kind, Point p, float radius, Building? replacing)
     {
-        foreach (var site in _sites.Around(p, 15))
+        foreach (var cell in _sites.NearbyCells(p, 15))
+        foreach (var site in cell)
         {
             if (site.Health <= 0 || site.Id == replacing?.Id)
                 continue;
@@ -267,6 +282,7 @@ public sealed partial class Simulation
             building.Health=MaxStructureHealth(building);
         }
         State.Buildings.Add(building.Id, building);
+        _deliveryNextId = -1;
         _sites.Add(p, building);
         if(building.Complete && (uint)nation<State.Nations.Count && State.Nations[nation].Seat.Number==191)NoteGuildWork(building);
         if (building.Complete && ChangesTravel(building)) State.RoadRevision++;

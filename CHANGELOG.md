@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.18.1 · The Seat of Power patch
+
+* Computer governments in Ages 1–6 can sell surplus food from shared stores to cover a civilian payroll gap. Later governments can temporarily adjust withholding within their tax limit. Player treasuries keep their existing settings.
+* When the usual deliveries leave a house short, available commuters can carry a parcel or hand it to a second walker. Both routes need to be open. The game charges the pantry once and reserves both carriers.
+* Daily reviews reuse citizen lists, building records and routes. The game checks for input between smaller batches of farms, herds and wildlife.
+* At dawn, food deliveries, military resupply, construction planning and the historical atlas can pause between jobs. The AI checks research eligibility once per building design. Reassigning a building refreshes its owner for daily accounts.
+* Large formations share terrain calculations and officer lookups. When a tick takes several frames, rank animations can continue up to the last confirmed position.
+* The speed keys now respond during a long update, just like pause. Formation shortcuts and queued orders keep their priority.
+* A fresh pointer movement can reach the screen before a new day starts. When the clock is catching up, an accepted input gets a frame after one tick while the game keeps track of the time still owed.
+* While a large town or army waits for a tick to finish, the game can continue daily and movement jobs as the previous frame draws. Orders and saves still use a complete tick.
+* The minimap draws each soldier and its outline together. The road view skips buildings hidden by fog. A large battle reserves more time for drawing fresh poses at 60 Hz.
+* At 4×, a pointer movement can reach the screen while two ticks are due. The next movement allows catch-up to continue. Large battles can use the rest of a short frame to catch up when no order or input is waiting.
+* At accelerated speeds the game can prepare a save thumbnail before dawn. A large campaign can copy its households and buildings while the renderer captures the image. The saved world still belongs to one completed tick.
+* Armies can reuse terrain checks across nearby route samples on open ground. The game still checks barriers and destinations. Formation reviews and civilian jobs can use the time while the last completed scene draws.
+* Sound and notice checks now use the current observer before asking the main thread to play audio or update the log. Hidden activity in other nations can continue without waiting for the frame to finish.
+* The renderer shares vertices on distant soldiers and leaves more time for drawing an army at 4×. A routine HUD refresh can briefly wait for a new order to reach the screen.
+* [Play 0.18.1](Play%20SOVEREIGN%200.18.1.cmd) with the regular campaign library and save format 31. The [development launcher](Play%20SOVEREIGN%200.18.1%20Dev.cmd) keeps its separate profile. See [Open a checkpoint](Docs/SeatOfPower/Playing.md#open-a-checkpoint) to bring a copy of a preview campaign into the release.
+
+**Known performance limits** · In the [Windows tests](Docs/SeatOfPower/Performance.md#live-windows-results), 4× campaigns and battles kept pace without discarding time. Two campaign inputs took just over 200 ms. In the 1× battle, the second frame took 137 ms and the 95th percentile for input rose from 25.4 to 28.4 ms compared with preview G.
+
 ## 0.18.0 · The Seat of Power
 
 * Choose from 765 governments in 35 categories, with eight signature traits per government, four trait slots, 300 synergies and 40 optional personal challenges.

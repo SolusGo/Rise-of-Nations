@@ -117,8 +117,80 @@ public sealed partial class Simulation
         Console.WriteLine("Payday collection · consent, savings, eligibility, household records, conservation and reload.");
     }
 
+    private static void CheckSurplusSale(Balance rules)
+    {
+        var sim=New(rules,42,world:new WorldSettings(Nations:1,Ages:new(),Food:new()));
+        var n=sim.State.Nations[0];
+        var people=sim.State.Citizens.Values.Where(p=>p.Nation==0).ToArray();
+        var sites=sim.State.Buildings.Values.Where(b=>b.Nation==0).ToList();
+        foreach(var p in people)
+        {
+            p.Wealth=15;
+            if(p.Adult && p.Unit==null)p.WorkOrder=WorkerOrder.Gather;
+        }
+        var plan=sim.FoodPlan(0);
+        n.SetTreasury(0);n.MealCoverage=1;n.Money.BudgetDay=sim.Day;
+        n.Money.AllowCollection=true;
+        n.Stock[(int)Resource.Food]=100;
+        var pantry=sim.GetPantry(0,0)!;
+        sim.Reconcile(pantry);
+        void Close()=>sim.CollectForPayday(n,people,1,.1f,sites);
+        void Block()
+        {
+            Close();
+            if(n.Treasury!=0 || n.Amount(Resource.Food)!=100 || n.Money.Collection!=null || plan.Exports!=0)
+                throw new InvalidOperationException("Unapproved sale of provisions.");
+        }
+        Block();
+        n.Computer=true;
+        plan.Trade=FoodTrade.ExportBan;Block();
+        plan.Trade=FoodTrade.Protect;plan.ReserveDays=100;Block();
+        plan.Trade=FoodTrade.Surplus;plan.PausedByPlayer=true;Block();
+        plan.PausedByPlayer=false;
+        n.Money.LastPaySale=new(sim.Day,120,0,PaySaleLimit);Block();
+        n.Money.LastPaySale=null;
+        Close();Close();
+        if(n.Money.LastPaySale is not {Food:>0} sale || sale.Gold!=sale.Food ||
+            n.Treasury!=sale.Gold || n.Money.LastMarketIncome!=sale.Gold ||
+            Math.Abs(n.Amount(Resource.Food)+sale.Food-100)>.001f || Math.Abs(pantry.Edible-n.Amount(Resource.Food))>.001f ||
+            plan.Exports!=sale.Food || Load(rules,sim.Save()).State.Nations[0].Money.LastPaySale!=sale)
+            throw new InvalidOperationException("Provisions or sale receipt did not balance.");
+        n.Money.LastPaySale=sale with {Food=sale.Gold+1};
+        try{Load(rules,sim.Save());throw new InvalidOperationException("Accepted an invalid food receipt.");}
+        catch(InvalidDataException){}
+    }
+
+    private static void CheckSharedWithholding(Balance rules)
+    {
+        var sim=New(rules,42,world:new WorldSettings(Nations:1,Ages:new AgesSettings(14),Food:new()));
+        var n=sim.State.Nations[0];
+        var workers=sim.State.Citizens.Values.Where(p=>p.Nation==0 && p.Adult && p.Unit==null && !p.Reserved &&
+            p.Age<rules.RetirementAge-1).Take(3).ToArray();
+        foreach(var p in workers){p.WorkOrder=WorkerOrder.Gather;p.Wealth=0;}
+        var sites=sim.State.Buildings.Values.Where(b=>b.Nation==0).ToList();
+        n.Computer=true;n.MealCoverage=1;
+        float tax=sim.EffectiveWageTax(0);
+        void Close()=>sim.CollectForPayday(n,workers,1,tax,sites);
+        n.SetTreasury(0);Close();
+        if(n.Tax!=tax || n.Money.TradeTaxBase!=null)
+            throw new InvalidOperationException("Unfunded first wage raised the tax.");
+        double earlier=workers.SkipLast(1).Sum(p=>(double)sim.WageDue(n,p));
+        n.SetTreasury(earlier*(1-tax)+sim.WageDue(n,workers[^1])-.025);
+        double cash=n.Treasury;
+        n.Administration.Paused=true;Close();n.Administration.Paused=false;
+        if(n.Tax!=tax)throw new InvalidOperationException("Paused withholding.");
+        Close();
+        if(n.Money.TradeTaxBase!=tax || n.Tax<=tax || n.Tax>.30f || cash!=n.Treasury ||
+           Math.Abs((n.Tax-tax)*earlier-.025)>.001 || n.Money.LastPaySale!=null || n.Money.Collection!=null)
+            throw new InvalidOperationException("Withholding exceeded the final wage gap or created cash.");
+        sim.ReviewPayrollRate(n);
+        if(n.Tax!=tax || n.Money.TradeTaxBase!=null)throw new InvalidOperationException("Temporary rate did not lapse.");
+    }
+
     internal static void CheckPayrollRules(Balance rules)
     {
+        CheckSurplusSale(rules);
+        CheckSharedWithholding(rules);
         CheckResidentNotes(rules);
         CheckPaydayCollection(rules);
         static void Need(bool ok,string message)

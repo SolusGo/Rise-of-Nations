@@ -1,8 +1,10 @@
-# 0.18.0 Windows compatibility
+# 0.18.1 Windows compatibility
 
-The [official launcher](../../Play%20SOVEREIGN.cmd) opens `.tools/seat-0180-final` with the standard Windows campaign library and save format 31. The previous releases and development profiles remain in their own installation folders. See [Open a checkpoint](Playing.md#open-a-checkpoint) for continuing a preview campaign and [Shared designs](../NationPresets.md#shared-designs-on-windows) for personal nations.
+The [official launcher](../../Play%20SOVEREIGN.cmd) opens `.tools/seat-0181-final` with the standard Windows campaign library and save format 31. The previous releases and development profiles remain in their own installation folders. See [Open a checkpoint](Playing.md#open-a-checkpoint) for continuing a preview campaign and [Shared designs](../NationPresets.md#shared-designs-on-windows) for personal nations.
 
-Back up older campaigns before continuing them in 0.18.0. Opening a copied checkpoint creates a separate paused campaign. Older executables can lose newer fields or reject an upgraded save.
+The [release tests](Testing.md#0181-windows-release) covered 39 worlds from 0.18.0 and 32 worlds from 0.15.6. All four paid orders tested from 0.18.0 survived the upgrade and another save.
+
+Back up older campaigns before continuing them in 0.18.1. Opening a copied checkpoint creates a separate paused campaign. Older executables can lose newer fields or reject an upgraded save.
 
 ## 0.17.23 development compatibility
 

@@ -69,6 +69,108 @@ $report | Set-Content -Encoding utf8 Docs/SeatOfPower/Coverage.csv
 
 Use the Windows Desktop preset in the existing Godot .NET 4.4.1 editor. In an isolated staging directory include the same Core, View, Data, Audio, scenes and resource imports as the original project. Keep development packages in new versioned locations. Keep the original export template directory available to the editor. Run the resulting console executable with a disposable profile for `--headless --audio-driver Dummy -- --smoke`. Check its log for both a success message and errors. A package must include the console and graphical executables, pack, Sovereign.dll, GodotSharp.dll, coreclr.dll and runtime settings. Match exported input hashes against working sources. The C# compiler can fail while the exporter still produces a pack and executable. Do not rely on export exit status alone.
 
+## 0.18.1 Windows release
+
+The Windows x64 package is `SOVEREIGN-0.18.1-Windows-x64.zip`. It installs in `.tools/seat-0181-final` and uses the standard Windows campaign library with save format 31. The development launcher retains its original profile. Git tracks source, assets, launchers, tests and reports. The ZIP is a local build artifact.
+
+The release was rebuilt with Godot 4.4.1 .NET and .NET 8. All 189 installed files matched the staged export after ZIP extraction. The game assembly matches preview J, which ran the [live Windows comparison](Performance.md#live-windows-results). The only resource difference was Godot's generated cache of C# identifiers. Resource paths, scene data and all other packed files matched.
+
+| File | SHA-256 |
+| --- | --- |
+| Windows x64 ZIP | `0FA45BDAE7AFFF59DAD3685E2C6344D49737B962D270411062E4DAA2927DFE62` |
+| Sovereign.dll | `DDF98E6273E3E17B51774059F765E442C51E62332A5F3C4F21872BB11EA7C912` |
+
+The 0.18.0 upgrade passed in 39 generated worlds with all 765 governments and 1,530 traits. All 26,775 named adjustments matched. Four paid orders at #191–194 survived the next dawn and a new save. The 0.15.6 upgrade passed in 32 worlds with 144 governments and 584 traits. The same four legacy trade adjustments differed as in the earlier compatibility checks. Shared nation tests covered flags, conflicts, edits, deletions and damaged files in an isolated profile.
+
+```powershell
+./Tests/Measure-SeatMigration.ps1 -From 0.18.0 -To 0.18.1
+./Tests/Measure-SeatMigration.ps1 -From 0.15.6 -To 0.18.1
+./Tests/Measure-SeatCarryover.ps1 -From 0.18.0 -To 0.18.1
+./Tests/Measure-NationLibrary.ps1 -Build 0.18.1
+```
+
+### Simulation checks
+
+Run the 0.18.1 checks against an isolated test profile. Leave player campaigns and the development profile untouched.
+
+```powershell
+dotnet $runner --pacing-checks
+dotnet $runner --seat-payroll-rules
+dotnet $runner --seat-recovery
+dotnet $runner --seat-audit
+dotnet $runner --food-districts
+dotnet $runner --battlefield
+./Tests/Measure-SeatRecovery.ps1 -Build 0.18.1
+./Tests/Measure-SeatEarlyTrade.ps1 -Build 0.18.1 -Accounts -Nutrition -TrackMemory -Strategy Delegate -Years 20 -Seed 17263,17232
+```
+
+The recovery cohort comes from the earlier [annual audit](CampaignAudit.csv). Keep the original selection even when no government misses pay in the new year-one audit. The runs reload every twelve days. Compare seed, position, day-24 treasury to the nearest cent, missed paydays and national meal coverage with the corresponding annual result. The separate Windows checks use the shipped executable with a disposable test profile, dummy audio and a headless display.
+
+### What passed in 0.18.1
+
+Both the .NET 8 Release simulation runner and the Godot 4.4.1 ExportRelease build compiled with zero warnings or errors. The Windows export matched 1,797 staging inputs and passed the headless smoke test. Coverage included command receipts, input during held frames, the government catalogue, formation rendering, route dispatch, demolition and saves. The [economic report](FiscalAI.md#matched-campaign-results) compares the original annual, four-year and twenty-year cohorts. The local-store runs used the first Release runner. The subsequent changes concerned shared-store pay only.
+
+Preview J passed the default gameplay suite and 28 focused checks. Those included 36 engagements, 765 transfers and every row of the [annual audit](CampaignAudit0181.csv). The 6,665 decisions included no missed paydays or national meal shortfalls in this audit. The checks used 941 simulation and test inputs verified against the workspace.
+
+All four simulation modes produced the same final state as G for both the 960-tick campaign and the 320-tick battle. All four battle runs had 2,157 strikes and 140 military deaths. The terrain checks covered 86,940 slope comparisons and 800,000 additional route samples around capitals and tile boundaries. The snapshot test copied 3,100 citizens and 700 buildings at two different ticks, changed and removed live records, then read both snapshots in reverse order. An earlier comparison of 90,000 minimap markers across five image sizes found identical pixels.
+
+A controlled draw test verifies that the simulation can reject private notices, distant deliveries hidden by fog and irrelevant combat cues before the main thread finishes its draw. It checks the order and thread of visible events, another subscriber that receives every event, switching the observed nation and spectator mode.
+
+The full smoke test on J verified 748 district registers and 765 government cards, command receipts, demolition and formation buffers. The four packed meshes had 452 vertices and 632 triangles with valid indices and joint attributes. The packaged campaign and battle runs at 1×, 2× and 4× all reached their [reference states](PlayerSpeeds0181b.csv). Of 1,358 input samples in these six headless runs, 265 arrived during an update. All 31 dawn keys received both an acknowledgement and an action frame. The slowest acknowledgement took 9.40 ms. This covers receipt of a key only. The [live window measurements](Performance.md#live-windows-results) time motion through the completed draw.
+
+The Windows checks default to `.tools/seat-0181-final`. Use a disposable JSON checkpoint on an idle desktop. The pacing check runs a 60-second campaign at 4×, a 45-second battle at 1× and a 22-second battle at 4×. Each battle starts with 5,000 soldiers and 300 selected. Each test uses High detail, a 60 FPS cap, 1440 × 900 and a private profile. The script checks for another game or editor before each launch. Use `-PreviewG` for the most recent baseline or `-PreviewD` for the earlier comparison.
+
+```powershell
+./Tests/Measure-Battlefield.ps1 -Build 0.18.1 -Pacing -PreviewD -Checkpoint $copy
+./Tests/Measure-Battlefield.ps1 -Build 0.18.1 -Pacing -PreviewG -Checkpoint $copy
+./Tests/Measure-Battlefield.ps1 -Build 0.18.1 -Pacing -Checkpoint $copy
+```
+
+The shorter three-window comparison remains available. The first command selects preview B. The second selects the current build. Each opens three windows in sequence with a private profile, checks for a running game before every launch and sends synthetic pointer events to its own viewport. Add `-LongCampaign` to either command to run only the two-minute 1× campaign comparison. Campaign checks run for 48 seconds at 1× and 22 seconds at 4×. The battle runs for 31 seconds at 1×.
+
+```powershell
+./Tests/Measure-Battlefield.ps1 -Build 0.18.1 -DayTiming -Previous0181 -Checkpoint $copy
+./Tests/Measure-Battlefield.ps1 -Build 0.18.1 -DayTiming -Checkpoint $copy
+```
+
+On a Windows renderer with at least four logical processors, `drawWork` samples jobs resumed while the renderer submits the held scene. `drawJoin` includes the time to regain ownership at the post-draw signal. These intervals overlap frame time. The headless scene replay uses the sequential fallback.
+
+In the current build, `dayBoundaryTicks` measures simulation work and `dayCommitTiming` includes time spent waiting between slices. Both end at the completed tick. `inputToCommittedDraw` ends at Godot's post-draw callback after that input is applied. Hardware input and monitor latency fall outside this test.
+
+The full smoke run on C passed all 748 district registers, 765 government cards, input and formation tests. D uses the same simulation code. It adds an input check before dawn and publishes an accepted action before starting another catch-up tick. The D export matched all 1,797 inputs and passed the viewport and formation tests again. To repeat just these tests, run the Windows console executable with `--headless --audio-driver Dummy -- --smoke --input-only` in a disposable profile.
+
+For the [three-speed headless replays](Performance.md#0181-windows-replays), add `-Original0181` to select the first preview in `.tools/seat-0181-dev`. The simulation runner accepts `slice` to yield at every available checkpoint, `budget` for timed slices and `draw` for a simulated rendering interval. The draw check compares road choices with the original sorted query for all observers and verifies the ownership of callbacks. Compare each final checksum with its scenario's uninterrupted replay. The `--pacing-checks` case also forces a nested notification, sound and hit at known points within a held job.
+
+```powershell
+dotnet $runner --pacing $copy 120 final
+dotnet $runner --pacing battle-2500 40 final
+foreach ($mode in 'budget','slice','draw') {
+    dotnet $runner --pacing $copy 120 $mode final
+    dotnet $runner --pacing battle-2500 40 $mode final
+}
+foreach ($speed in 1,2,4) {
+    ./Tests/Measure-SeatReplay.ps1 -Build 0.18.1 -Trial battle -Speed $speed -Spread
+    ./Tests/Measure-SeatReplay.ps1 -Build 0.18.1 -Trial campaign -Speed $speed -Checkpoint $copy
+}
+```
+
+The daily update passed 28 simulation checks, including 36 combat engagements, all 765 government transfers and the annual audit. All 765 rows matched the [earlier annual results](CampaignAudit0181.csv), with 6,665 decisions and zero days with payroll or national meal shortfalls. The campaign and battle matched the earlier checksums when run uninterrupted, on a time budget and yielding at every checkpoint. The forced runs used 217,431 and 95,274 slices respectively. The administration checks include 2,262 planning and preview comparisons, same-size ownership changes, courtyard access, consumption and reload. The treaty test compares the same serialized census with and without cached population counts. The 144-check suite below describes the previous release.
+
+```powershell
+$patchChecks = @(
+    'seat-payroll-rules', 'seat-fiscal-ai', 'seat-audit', 'seat-recovery', 'seat-payroll',
+    'food-districts', 'food-husbandry', 'food-field', 'seat-collections', 'battlefield',
+    'field-command', 'command-edges', 'tactical', 'freight-routes', 'company-routes',
+    'town-governments', 'field-balance', 'ages-integration', 'ages-ai', 'field-weapons',
+    'access-replay', 'pacing-checks', 'living-world', 'seat-transfer', 'demolition',
+    'workplaces', 'command-memory', 'administration'
+)
+foreach ($check in $patchChecks) {
+    dotnet $runner "--$check"
+    if ($LASTEXITCODE) { throw "Failed $check" }
+}
+```
+
 ## 0.18.0 Windows release
 
 The official release promotes the gameplay from 0.17.23 to 0.18.0. The [144-command results](#01723-campaign-results) and [timing comparisons](Performance.md#01723-windows-replays) are from that preview. The release changes the version and launcher, keeps schema 31 and adds the release path to the validation tools.

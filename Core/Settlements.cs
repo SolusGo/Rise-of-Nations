@@ -125,13 +125,17 @@ public sealed partial class Simulation
     private IEnumerable<byte> ReviewSettlements()
     {
         RehouseCommuters();
+        if (SliceDue) yield return 0;
         var homes = new Dictionary<int, int>();
-        foreach (var person in State.Citizens.Values)
-            if (person.Health > 0 && person.Home != 0)
-                homes[person.Home] = homes.GetValueOrDefault(person.Home) + 1;
-        var manual = State.Citizens.Values.Where(p => p.Health > 0 && p.WorkOrder == WorkerOrder.Gather &&
-                p.GatherTarget is not null && p.Activity is Activity.Gathering or Activity.Hauling)
-            .ToLookup(p => (p.Nation, p.GatherTarget!.Value.Position));
+        HashSet<(int Nation,Point Position)>? manual = null;
+        foreach (var person in MovementRoster())
+        {
+            if (person.Health <= 0) continue;
+            if (person.Home != 0) homes[person.Home] = homes.GetValueOrDefault(person.Home) + 1;
+            if (person.WorkOrder == WorkerOrder.Gather && person.GatherTarget is {} target &&
+                person.Activity is Activity.Gathering or Activity.Hauling)
+                (manual ??= []).Add((person.Nation, target.Position));
+        }
         var eligible = new HashSet<int>();
         foreach (var anchor in State.Buildings.Values)
         {
@@ -140,7 +144,7 @@ public sealed partial class Simulation
                     BuildingKind.Quarry or BuildingKind.IronMine or BuildingKind.Marketplace))
                 continue;
             if (Workers(anchor.Id) == 0 && (SourceForBuilding(anchor) is not GatherSource resource ||
-                !manual.Contains((anchor.Nation, resource.Position))))
+                manual?.Contains((anchor.Nation, resource.Position)) != true))
                 continue;
             if (State.Settlements.Values.Any(t => t.Nation == anchor.Nation &&
                 (t.AbandonedDay is null && t.Center.DistanceTo(anchor.Position) < Rules.Settlements.IndependenceDistance ||
@@ -180,6 +184,7 @@ public sealed partial class Simulation
         foreach(var step in SettlementLinkSteps(null))yield return step;
         if (SliceDue) yield return 0;
         UpdateSettlementTotals(advance: true);
+        if (SliceDue) yield return 0;
         ReviewDistricts();
         if (SliceDue) yield return 0;
         ReviewLocalGovernments();
@@ -203,8 +208,29 @@ public sealed partial class Simulation
 
     private const float LongCommute = 29;
 
-    private bool CanCommute(int nation, Point work, Building home) =>
-        Navigation.Route(work, BuildingEntrance(home), TravelBarrier(nation)).Count > 0;
+    // A bare walking route has different semantics from the paved route
+    // used by freight. Cache only its existence for identical endpoints,
+    // geometry and passage rights. Floods require a fresh search.
+    private int _commuteRevision=-1;
+    private readonly Dictionary<(int Nation,Point From,Point To,ulong Passage),bool> _commutes=[];
+    private bool CanCommute(int nation, Point work, Building home)
+    {
+        Point door=BuildingEntrance(home);
+        var barrier=TravelBarrier(nation);
+        if(!ReuseRoutes || barrier.Passage is not ulong pass)
+            return Navigation.Route(work,door,barrier).Count>0;
+        if(_commuteRevision!=State.RoadRevision)
+        {
+            _commutes.Clear();
+            _commuteRevision=State.RoadRevision;
+        }
+        var key=(nation,work,door,pass);
+        if(_commutes.TryGetValue(key,out bool possible))return possible;
+        possible=Navigation.ProveFreightConnection(work,door,barrier) ||
+            Navigation.Route(work,door,barrier).Count>0;
+        if(_commutes.Count<RouteCapacity)_commutes.Add(key,possible);
+        return possible;
+    }
 
     private void ChangeResidence(Citizen person, Building closer)
     {
@@ -226,15 +252,15 @@ public sealed partial class Simulation
             if (Open(site)) (vacancies[site.Nation] ??= []).Add(site);
 
         var candidates = new List<(float Distance, Building Site)>();
-        foreach (var person in State.Citizens.Values)
+        foreach (var person in MovementRoster())
         {
             if (person.Unit is not null || person.Reserved || person.Health <= 0 || person.SeekingHomeSince > 0 ||
                 vacancies[person.Nation] is not { Count: > 0 } available ||
-                !State.Buildings.TryGetValue(person.Home, out var home))
+                ReviewWorkplace(person.Home) is not { } home)
                 continue;
 
             Point work;
-            if (State.Buildings.TryGetValue(person.Workplace, out var job) && job.Complete)
+            if (ReviewWorkplace(person.Workplace) is { Complete: true } job)
                 work = BuildingEntrance(job);
             else if (person.WorkOrder == WorkerOrder.Gather && person.GatherTarget is not null)
                 work = person.WorkPoint;
@@ -285,7 +311,7 @@ public sealed partial class Simulation
 
         float Measure()
         {
-            var route = TravelRoute(from, to, nation, nameof(RefreshSettlementLinks));
+            var route = QueryTravelRoute(from, to, nation, nameof(RefreshSettlementLinks));
             return route.Count == 0 ? float.PositiveInfinity : TravelCost(from, route);
         }
     }
@@ -421,12 +447,27 @@ public sealed partial class Simulation
         foreach(var list in byNation)list?.Clear();
     }
 
+    // Refresh membership at the start of each review. Rehousing, transfers
+    // and changes to districts can all happen between reviews on one dawn.
+    // Use the tick's ordered roster and resolve each home only once.
+    private ILookup<int, Citizen> TownResidents(bool adultsOnly = false)
+    {
+        return ResidentsAtHome().ToLookup(static item => item.Town, static item => item.Person);
+
+        IEnumerable<(int Town, Citizen Person)> ResidentsAtHome()
+        {
+            foreach (var person in MovementRoster())
+                if (person.Health > 0 && (!adultsOnly || person.Adult) && ReviewWorkplace(person.Home) is { } home)
+                    yield return (home.Settlement, person);
+        }
+    }
+
     private void UpdateSettlementTotals(bool advance)
     {
         var totals = new Dictionary<int, (int People, int Jobs, double Happiness)>();
-        foreach (var person in State.Citizens.Values)
+        foreach (var person in MovementRoster())
         {
-            if (person.Health <= 0 || person.Home == 0 || !State.Buildings.TryGetValue(person.Home, out var home)) continue;
+            if (person.Health <= 0 || person.Home == 0 || ReviewWorkplace(person.Home) is not { } home) continue;
             var total = totals.GetValueOrDefault(home.Settlement);
             total.People++;
             if (person.Workplace != 0 || person.WorkOrder == WorkerOrder.Gather) total.Jobs++;

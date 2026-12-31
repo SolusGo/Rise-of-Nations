@@ -27,14 +27,17 @@ public sealed partial class Simulation
     public long OldestReplanTicks { get; private set; }
     public long FailedRoutes { get; private set; }
 
-    // Births and arrivals advance the shared ID counter. Departures and
-    // deaths reduce the count. Keep references in the original sorted order
-    // between those changes, including a birth and death on the same day.
+    // Within a tick the ID counter also advances for unrelated projects.
+    // Invalidate on actual membership changes, even a death and birth with
+    // the same net count. Check the full counter again between updates.
     private readonly List<Citizen> _movementRoster = [];
     private int _rosterNextId = -1;
     private List<Citizen> MovementRoster()
     {
-        if (_rosterNextId == State.NextId && _movementRoster.Count == State.Citizens.Count) return _movementRoster;
+        if ((_inTick ? _rosterNextId >= 0 : _rosterNextId == State.NextId) &&
+            _movementRoster.Count == State.Citizens.Count) return _movementRoster;
+        _reviewRosterCurrent = false;
+        _fieldRosterNext = -1;
         _movementRoster.Clear();
         foreach (var citizen in State.Citizens.Values) _movementRoster.Add(citizen);
         _rosterNextId = State.NextId;

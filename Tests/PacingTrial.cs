@@ -4,6 +4,95 @@ namespace Sovereign.Core;
 
 internal static class PacingTrial
 {
+    internal static void CheckPacing(Balance balance)
+    {
+        var random = new Random(240181);
+        int samples = 0;
+        foreach (var map in new[] { new WorldSettings(MapSize.Huge, 20), new WorldSettings(MapSize.Large, 2),
+            WorldSettings.Standard, new WorldSettings(MapSize.Large, 4, Geography: Geography.Continent) })
+        {
+            var terrain = new Terrain(2412, map);
+            void Check(Point p)
+            {
+                float dx = (terrain.Height(p + new Point(.8f, 0)) - terrain.Height(p - new Point(.8f, 0))) / 1.6f;
+                float dy = (terrain.Height(p + new Point(0, .8f)) - terrain.Height(p - new Point(0, .8f))) / 1.6f;
+                float expected = MathF.Sqrt(dx * dx + dy * dy);
+                float actual = terrain.Slope(p);
+                if (terrain.PassageGround(p) != terrain.Walkable(p))
+                    throw new InvalidOperationException($"Terrain clearance changed at {p}.");
+                if (BitConverter.SingleToInt32Bits(actual) != BitConverter.SingleToInt32Bits(expected))
+                    throw new InvalidOperationException($"Slope changed at {p} from {expected:R} to {actual:R}");
+                samples++;
+            }
+            for (int i = 0; i < 20000; i++)
+            {
+                var p = new Point(random.NextSingle() * 2 - 1, random.NextSingle() * 2 - 1);
+                Check(p * terrain.Half);
+                if (i < 1000) Check(terrain.Capitals[i % map.Nations] + p * 57);
+            }
+            foreach (int width in new[] { 12, 15, 30, 40, 44 })
+                for (int i = -10; i <= 10; i++)
+                    foreach (float d in new[] { -.801f, -.8f, -.799f, 0, .799f, .8f, .801f })
+                        Check(new(i * width + d, -i * width - d));
+        }
+        int ground = 0;
+        foreach (int seed in new[] { 42, 2412, 38106, 90017, 180513, 786278, 124872, Terrain.CrossingSeed })
+        {
+            var map = new WorldSettings(MapSize.Large, 2);
+            var terrain = new Terrain(seed, map);
+            for (int i = 0; i < 50000; i++)
+            {
+                var p = i % 2 == 0
+                    ? terrain.Capitals[i % 4 / 2] + Point.Polar(random.NextSingle() * MathF.Tau, 39 + random.NextSingle() * 50)
+                    : new Point(random.Next(-285, 286), random.Next(-285, 286));
+                foreach (var v in new[] { p, new Point(MathF.BitDecrement(p.X), MathF.BitIncrement(p.Y)) })
+                {
+                    if (terrain.PassageGround(v) != terrain.Walkable(v))
+                        throw new InvalidOperationException($"Ground mismatch for {seed} at {v}.");
+                    ground++;
+                }
+            }
+        }
+        Console.WriteLine($"Matched {ground} route samples at tile boundaries and around capitals.");
+        Simulation.CheckPacingRosters(balance);
+        Simulation.CheckDrawHandoff(balance);
+        Simulation.CheckObserverHandoff(balance);
+        CheckDeferredSnapshot();
+        Console.WriteLine($"Matched {samples} scalar terrain slopes and verified live census invalidation");
+    }
+
+    private static void CheckDeferredSnapshot()
+    {
+        // Exercise the parallel copy and the writer's lazy index construction.
+        // Change nested values, remove keys and publish two ticks out of order.
+        var state = new GameState { Tick = 104 };
+        for (int i = 1; i <= 3100; i++)
+        {
+            int id = i * 3;
+            state.Citizens.Add(id, new Citizen { Id = id, Path = [new Point(i, -i)], Field = new() { Wing = i } });
+            if (i <= 700) state.Buildings.Add(id, new Building { Id = id, Health = i });
+        }
+        var control = CampaignSnapshot.Capture(state);
+        var first = CampaignSnapshot.CaptureForWrite(state);
+        state.Tick++;
+        state.Citizens[3].Path.Clear();
+        state.Citizens[9300].Field!.Wing = 0;
+        state.Citizens.Remove(6);
+        state.Buildings[2100].Health = 0;
+        var second = CampaignSnapshot.CaptureForWrite(state);
+        state.Citizens.Clear();
+        state.Buildings.Clear();
+        var after = Task.Run(() => second.Value).GetAwaiter().GetResult();
+        var before = Task.Run(() => first.Value).GetAwaiter().GetResult();
+        if (after.Tick != 105 || after.Citizens.Count != 3099 || after.Citizens.ContainsKey(6) ||
+            after.Citizens[3].Path.Count != 0 || after.Citizens[9300].Field!.Wing != 0 ||
+            after.Buildings[2100].Health != 0 || !ReferenceEquals(first.Value, before) ||
+            !JsonSerializer.SerializeToUtf8Bytes(control, Balance.Json).AsSpan()
+                .SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(before, Balance.Json)))
+            throw new InvalidOperationException("Delayed save changed after publication.");
+        Console.WriteLine("Verified two isolated snapshots with 3,100 citizens and 700 buildings.");
+    }
+
     internal static void Run(Balance balance,string[] args)
     {
         string path=Path.GetFullPath(args[1]);
@@ -41,6 +130,20 @@ internal static class PacingTrial
         long oldest=0;
         int queue=0;
         bool paced=args.Contains("paced"), sliced=args.Contains("slice"), budget=args.Contains("budget");
+        bool draw=args.Contains("draw");
+        int overlaps=0, owner=Environment.CurrentManagedThreadId;
+        if(draw)
+        {
+            sim.CheckEntranceSelection();
+            void AssertOwner()
+            {
+                if(Environment.CurrentManagedThreadId!=owner)
+                    throw new InvalidOperationException("A simulation event left the presentation thread.");
+            }
+            sim.Notified+=_=>AssertOwner();
+            sim.Strike+=_=>AssertOwner();
+            sim.Sound+=(_,_,_)=>AssertOwner();
+        }
         var days=new List<double>();
         var slices=new List<double>();
         for(int i=0;i<times.Length;i++)
@@ -49,13 +152,21 @@ internal static class PacingTrial
             long routes=prof.RouteRequests;
             var begin=Stopwatch.GetTimestamp();
             prof.BeginFrame();
-            if(sliced || budget)
+            if(sliced || budget || draw)
             {
                 bool done;
                 do
                 {
                     long since=Stopwatch.GetTimestamp();
-                    done=sim.AdvanceSlice(sliced ? 0 : sim.Day!=day ? 15 : battle ? 8 : 6);
+                    done=sim.AdvanceSlice(sliced ? 0 : draw ? .65 : sim.Day!=day ? 15 : battle ? 8 : 6);
+                    long tick=sim.Tick;
+                    if(draw && !done && sim.BeginDrawSlice(2) is { } work)
+                    {
+                        if((i&3)!=0)Thread.Sleep(1);
+                        if(work.Finish()>0)overlaps++;
+                        if(!sim.TickInProgress || sim.Tick!=tick)
+                            throw new InvalidOperationException("A draw crossed the publication boundary.");
+                    }
                     slices.Add(Stopwatch.GetElapsedTime(since).TotalMilliseconds);
                 }while(!done);
             }
@@ -69,6 +180,9 @@ internal static class PacingTrial
             // excluded from every tick and slice duration.
             if(paced)Thread.Sleep(Math.Max(1,(int)((battle?2000:1000)*sim.Step-times[i])));
         }
+        if(draw)sim.CheckEntranceSelection();
+        if(draw && overlaps==0)throw new InvalidOperationException("The draw test did not resume any held jobs.");
+        if(draw)Console.WriteLine($"Resumed {overlaps} jobs during draws with main-thread callbacks.");
         long bytes=GC.GetAllocatedBytesForCurrentThread()-startBytes;
         static void Summarize(string label,List<double> values)
         {
@@ -95,5 +209,200 @@ internal static class PacingTrial
                 throw new InvalidOperationException("Expected active combat");
         }
         if(args.Contains("final"))Console.WriteLine(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(state,Balance.Json))));
+    }
+}
+
+public sealed partial class Simulation
+{
+    // Compare with the original ordered query, including when an observer
+    // sees a building but cannot see the road that won the tie.
+    internal void CheckEntranceSelection()
+    {
+        IEnumerable<EntranceLink> Reference()
+        {
+            foreach (var building in State.Buildings.Values)
+            {
+                if (building.Kind == BuildingKind.Road || building.Health <= 0)
+                    continue;
+                Point door = BuildingEntrance(building);
+                Point apron = RoadApron(building);
+                var road = _sites.Around(apron, EntranceApproach).Where(site =>
+                        site.Kind == BuildingKind.Road && site.Nation == building.Nation && site.Health > 0 &&
+                        site.Position.Y >= apron.Y - 0.35f && MathF.Abs(site.Position.X - apron.X) <= 1.95f &&
+                        site.Position.DistanceTo(apron) <= 1.85f && Navigation.Clear(door, site.Position))
+                    .OrderByDescending(site => site.Complete).ThenBy(site => site.Position.DistanceTo(apron)).ThenBy(site => site.Id)
+                    .FirstOrDefault();
+                if (road is not null)
+                    yield return new EntranceLink(building, road, door);
+            }
+        }
+        var expected = Reference().ToArray();
+        if (!expected.SequenceEqual(EntranceLinks()))
+            throw new InvalidOperationException("A paved approach changed.");
+        foreach (var n in State.Nations)
+            if (!expected.Where(link => CanSeeBuilding(n.Id, link.Building) && CanSeeBuilding(n.Id, link.Road))
+                .SequenceEqual(EntranceLinks(n.Id)))
+                throw new InvalidOperationException($"A hidden connection changed for {n.Id}.");
+    }
+
+    internal static void CheckDrawHandoff(Balance balance)
+    {
+        var sim = StagedEngagement(balance, 10);
+        if (sim.BeginDrawSlice(1) != null) throw new InvalidOperationException("A draw started a fresh tick.");
+        int owner = Environment.CurrentManagedThreadId;
+        using var started = new ManualResetEventSlim();
+        var events = new List<string>();
+        int phase = 0;
+        void OnOwner(string name)
+        {
+            if (Environment.CurrentManagedThreadId != owner)
+                throw new InvalidOperationException("Worker touched a presentation subscriber.");
+            events.Add($"{name}{phase}");
+        }
+        sim.Notified += n => { OnOwner(n.Text); sim.Sound?.Invoke(GameCue.Hammer, default, 0); };
+        sim.Sound += (cue, _, _) => OnOwner(cue.ToString());
+        sim.Strike += _ => OnOwner("hit");
+        IEnumerable<byte> Jobs()
+        {
+            phase = 1;
+            started.Set();
+            sim.Tell(0, "notice");
+            phase = 2;
+            sim.Sound?.Invoke(GameCue.Food, default, 0);
+            phase = 3;
+            sim.Strike?.Invoke(default);
+            yield return 0;
+            phase = 4;
+        }
+        // A controlled iterator forces all three event paths even when the
+        // combat replay happens not to generate a cue during a short draw.
+        sim._continuation = Jobs().GetEnumerator();
+        sim._canOverlapDraw = true;
+        var work = sim.BeginDrawSlice(10000) ?? throw new InvalidOperationException("Missing handoff.");
+        bool running = started.Wait(TimeSpan.FromSeconds(10));
+        work.Finish();
+        sim._canOverlapDraw = false;
+        if (!running || !sim.TickInProgress || phase != 3 || sim.BeginDrawSlice(1) != null)
+            throw new InvalidOperationException("Draw advanced past a safe checkpoint.");
+        sim.Advance();
+        sim.Tell(0, "after");
+        if (sim.TickInProgress || !events.SequenceEqual(new[] { "notice1", "Hammer1", "Food2", "hit3", "after4", "Hammer4" }))
+            throw new InvalidOperationException("Event order, state or subscriptions changed during a draw.");
+    }
+
+    internal static void CheckObserverHandoff(Balance balance)
+    {
+        var sim = New(balance, 42, world: new WorldSettings(MapSize.Large, 2, Reconnaissance: true));
+        sim.SetObservationNation(0);
+        var home = sim.State.Nations[0].Capital;
+        var away = sim.State.Nations[1].Capital;
+        if (sim.VisibilityAt(0, home) != Sight.Visible || sim.VisibilityAt(0, away) == Sight.Visible)
+            throw new InvalidOperationException("Expected one visible and one hidden capital.");
+        int owner = Environment.CurrentManagedThreadId;
+        var shown = new List<string>();
+        var all = new List<string>();
+        void RecordOnOwner(List<string> target, string name)
+        {
+            if (Environment.CurrentManagedThreadId != owner)
+                throw new InvalidOperationException("A viewer callback ran on the draw worker.");
+            target.Add(name);
+        }
+        sim.ObserveEvents(n => RecordOnOwner(shown, n.Text), (cue, _, _) => RecordOnOwner(shown, cue.ToString()));
+        using var ready = new ManualResetEventSlim();
+        IEnumerable<byte> Jobs(bool extraListener)
+        {
+            if (extraListener) ready.Set();
+            sim.Tell(1, "private");
+            sim.Sound?.Invoke(GameCue.Delivery, away, 1);
+            sim.Sound?.Invoke(GameCue.NewAge, home, 1);
+            sim.Sound?.Invoke(GameCue.Infantry, home, 0);
+            // A lone viewer must discard all four without waiting for Finish.
+            ready.Set();
+            sim.Tell(0, "public");
+            sim.Sound?.Invoke(GameCue.Construction, home, 1);
+            sim.Sound?.Invoke(GameCue.NewAge, away, 0);
+            yield return 0;
+        }
+        foreach (bool extra in new[] { false, true })
+        {
+            if (extra)
+            {
+                sim.Notified += n => RecordOnOwner(all, n.Text);
+                sim.Sound += (cue, _, _) => RecordOnOwner(all, cue.ToString());
+            }
+            ready.Reset();
+            sim._continuation = Jobs(extra).GetEnumerator();
+            sim._canOverlapDraw = true;
+            var work = sim.BeginDrawSlice(10000) ?? throw new InvalidOperationException("No draw worker.");
+            bool filtered = ready.Wait(TimeSpan.FromSeconds(5));
+            work.Finish();
+            sim._canOverlapDraw = false;
+            sim.Advance();
+            if (!filtered || !shown.SequenceEqual(new[] { "public", "Construction", "NewAge" }))
+                throw new InvalidOperationException("Observer filtering or event order changed.");
+            shown.Clear();
+        }
+        if (!all.SequenceEqual(new[] { "private", "Delivery", "NewAge", "Infantry", "public", "Construction", "NewAge" }))
+            throw new InvalidOperationException("A second listener lost world events.");
+        sim.SetObservationNation(1);
+        sim.Tell(0, "old");
+        sim.Tell(1, "new");
+        sim.SetObservationNation(-1);
+        sim.Sound?.Invoke(GameCue.Delivery, away, 0);
+        if (!shown.SequenceEqual(new[] { "new", "Delivery" }))
+            throw new InvalidOperationException("The observer did not follow the current nation.");
+    }
+
+    internal static void CheckPacingRosters(Balance balance)
+    {
+        var sim = StagedEngagement(balance, 250);
+        void Compare()
+        {
+            foreach (bool adultsOnly in new[] { true, false })
+            {
+                var residents = sim.TownResidents(adultsOnly);
+                foreach (var town in sim.State.Settlements.Values)
+                    if (!residents[town.Id].SequenceEqual(sim.State.Citizens.Values.Where(p =>
+                        p.Health > 0 && (!adultsOnly || p.Adult) &&
+                        sim.State.Buildings.GetValueOrDefault(p.Home)?.Settlement == town.Id)))
+                        throw new InvalidOperationException("Stale town membership");
+            }
+            foreach (var nation in sim.State.Nations)
+            {
+                var people = sim.State.Citizens.Values.Where(p => p.Nation == nation.Id).ToArray();
+                if (!sim.ReviewRoster(nation.Id).SequenceEqual(people) ||
+                    sim.Population(nation.Id) != people.Count(p => p.Health > 0) ||
+                    !sim.NationalSites(nation.Id).SequenceEqual(sim.State.Buildings.Values.Where(b => b.Nation == nation.Id)))
+                    throw new InvalidOperationException("Stale daily census");
+                foreach (var person in people)
+                    if (!sim.TryFighter(person.Id, out var indexed) || person != indexed)
+                        throw new InvalidOperationException("Stale muster");
+            }
+        }
+        // A spiral of hypothetical sites shares an ID. A real, later
+        // building can also occupy the same cache slot.
+        foreach (var b in sim.State.Buildings.Values)
+        {
+            foreach (int id in new[] { b.Id, b.Id + 4096, b.Id })
+            foreach (var kind in new[] { BuildingKind.House, BuildingKind.Barracks })
+            foreach (var at in new[] { b.Position, b.Position + new Point(1, 2) })
+            {
+                var trial = new Building { Id = id, Nation = b.Nation, Kind = kind, Position = at };
+                if (sim.BuildingEntrance(trial) != sim.ResolveDoor(trial) ||
+                    sim.BuildingEntrance(trial) != sim.ResolveDoor(trial))
+                    throw new InvalidOperationException("Reused a different building's entrance");
+            }
+        }
+        sim._inTick = sim._inStudyReview = true;
+        Compare();
+        sim.State.NextId++;
+        Compare();
+        var lost = sim.State.Citizens.Values.First(c => c.Unit != null);
+        lost.Health = 0;
+        Compare();
+        sim.RemoveCasualties();
+        sim.AddCitizen(0, sim.State.Nations[0].Capital, 0);
+        Compare();
+        if (sim.TryFighter(lost.Id, out _)) throw new InvalidOperationException("Casualty still indexed");
     }
 }

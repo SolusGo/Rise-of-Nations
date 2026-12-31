@@ -1,5 +1,45 @@
 # AI budgets and early trade
 
+## 0.18.1 payroll and food delivery
+
+Computer governments with shared stores and the food system enabled can make one last sale from the capital in Ages 1–6. The treasury calculates the actual cash needed in pay order after meals, outside sales and voluntary pledges. When pledges alone fall short, a buyer offers one gold per unit of food. The order rounds up to a tenth of a unit and counts toward the existing 48-gold daily limit. Proceeds and the quantity sold appear on the treasury receipt. The game deducts the food from the national store and its food lots. It books the sale as an export, separate from meals and household donations.
+
+The sale needs a functioning capital, active automation, adequate meal coverage and enough surplus to finish that payroll. After dinner, the town keeps at least seven days of food at the normal rate, any higher protected amount and enough for outstanding supply orders. A ban on exports, import mode or a paused administration blocks the sale. This leaves player controls, household savings limits and building materials unchanged.
+
+In Ages 7 and later, the food sale closes. An AI treasury with shared stores may temporarily increase its normal wage tax if the full bill cannot be met through pledges. It calculates tax in payment order, so the first wage must be payable from cash on hand. The rate cannot exceed the government's limit or 30%. The change lapses on the next review. Wage relief, a custom tax rate, a paused administration and an unaffordable bill all block the adjustment.
+
+With local stores, normal meals, swaps, couriers and returning residents still get first use of the available stock. If a house remains short, an available commuter or worker can collect up to five units. A second person can finish the trip when necessary. Every leg needs a route within local reach. Carriers with cargo, explicit orders, paused work or other deliveries are unavailable. The delivery keeps the resident's original movement order and reserves each carrier for one parcel.
+
+### Matched campaign results
+
+The [one-year audit](CampaignAudit0181.csv) covered 39 worlds. All 765 governments acted, making 6,665 decisions. Compared with the [release audit](CampaignAudit.csv), missed paydays fell from 43 in 21 countries to zero. Neither run recorded a national meal day below 98%. The total year-end population stayed at 14,348.
+
+The longer test follows the same 160 governments on the eight original maps, including their neighbours. Every year-one result matched the new audit on placement, closing gold to the nearest cent, short paydays and meal gaps. The test reloads after every twelve days.
+
+| Four years, same 160 starts | [Release baseline](PayrollFollowUp01723.csv) | [Development build](PayrollFollowUp0181.csv) |
+| --- | ---: | ---: |
+| Governments missing pay | 36 | 0 |
+| Short paydays | 156 | 0 |
+| Unpaid gold | 1,982.18 | 0 |
+| National meal days below 98% | 0 | 0 |
+| Gold contributed by households | 5,711.94 | 7,071.28 |
+| Final population | 8,783 | 8,770 |
+
+Households paid an additional 1,359.34 gold over four years. The final population was 13 smaller. These results apply to the sampled campaigns. National meal coverage can hide individual missed meals.
+
+### Local food access
+
+The [20-year business test](BusinessRecovery0181.csv) covers 40 governments in two different worlds with local stores and delegated management. Both versions paid all wages. [Previously](BusinessRecovery01723.csv) the Supermarket Chain on map 17263 reported national meal coverage below 98% on days 371 and 372. Neither map recorded a [national shortfall](MealShortfalls0181.csv) with the new delivery rules.
+
+| Person-days with over 1% of a meal missing | Release baseline | Development build |
+| --- | ---: | ---: |
+| Civilians, all 40 governments | 34 | 1 |
+| Military, all 40 governments | 45 | 41 |
+| Civilians, #199 on map 17263 | 24 | 0 |
+| Military, #199 on map 17263 | 9 | 12 |
+
+One short civilian meal remained in #192. The national measure can stay high while soldiers in the field lack rations. The final populations totalled 9,752 and 9,751 respectively. The [annual samples](AnnualMemory0181.csv) record population and managed memory use throughout both runs.
+
 ## Voluntary payroll collections in 0.17.22
 
 A government can now collect a shortfall after the ordinary sources of income and any resident loans. Computer administrations use this option. A player must opt in at **Treasury → Next payday**. The choice applies to subsequent daily reviews and is saved with the country. It has no upfront fee.

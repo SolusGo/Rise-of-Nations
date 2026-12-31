@@ -40,10 +40,9 @@ public sealed partial class Simulation
             Credit((destination.Accounts ??= new()).Incoming ??= new());
     }
 
-    private void RecordTownWages(Citizen person, float due, float paid, float tax)
+    private void RecordTownWages(Citizen person, Building? home, float due, float paid, float tax)
     {
-        if (!State.Buildings.TryGetValue(person.Home, out var home) ||
-            !State.Settlements.TryGetValue(home.Settlement, out var town) ||
+        if (home == null || !State.Settlements.TryGetValue(home.Settlement, out var town) ||
             town.Nation != person.Nation || town.AbandonedDay is not null) return;
         var ledger = town.Accounts ??= new();
         ledger.WagesDue += due;

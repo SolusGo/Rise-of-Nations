@@ -93,7 +93,7 @@ public sealed partial class Game
     private bool ThumbnailDue()
     {
         if (!_autosaves.Enabled || _readyThumbnail != null || Sim.TickInProgress || _fieldWork != null ||
-            Speed != 1 || _inputFrame || _overlay != null || !FreePointer || _dragCamera ||
+            Speed is not (1 or 2 or 4) || _inputFrame || _overlay != null || !FreePointer || _dragCamera ||
             _accumulator >= Sim.Step * .8 || _refresh >= .16f) return false;
         int next = NextTickDay;
         return next != Sim.Day && CampaignSaves.RotationIndex(next, _autosaves.Days, _autosaves.Slots) >= 0;
@@ -126,13 +126,47 @@ public sealed partial class Game
         try
         {
             long start = System.Diagnostics.Stopwatch.GetTimestamp();
-            var thumbnail = prepared ?? SaveThumbnail();
-            long copied = _thumbnailTimes is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
-            var capture = _campaignSaves.Capture(Sim, _campaignId, CampaignName, SaveSlotKind.Automatic, index, thumbnail);
-            long end = System.Diagnostics.Stopwatch.GetTimestamp();
-            _lastSaveCaptureMs = System.Diagnostics.Stopwatch.GetElapsedTime(start, end).TotalMilliseconds;
-            if (prepared == null) _thumbnailTimes?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(start, copied).TotalMilliseconds);
-            _snapshotTimes?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(copied, end).TotalMilliseconds);
+            CampaignSaves.CapturedSave capture;
+            if (prepared == null && Sim.State.Citizens.Count >= 1024 &&
+                System.Environment.ProcessorCount >= 4 && DisplayServer.GetName() != "headless")
+            {
+                // At higher speeds there may be no quiet frame before dawn.
+                // Copy the committed world while Godot reads back its image.
+                // Only the owner touches the viewport. Even on a failed image
+                // read, join the copy before another input or tick can run.
+                var saves = _campaignSaves;
+                var world = Sim;
+                var campaign = _campaignId;
+                var name = CampaignName;
+                var copy = Task.Run(() =>
+                {
+                    var begin = System.Diagnostics.Stopwatch.GetTimestamp();
+                    var data = saves.Capture(world, campaign, name, SaveSlotKind.Automatic, index, null);
+                    return (data, ms: System.Diagnostics.Stopwatch.GetElapsedTime(begin).TotalMilliseconds);
+                });
+                byte[]? thumbnail;
+                try
+                {
+                    thumbnail = SaveThumbnail();
+                    _thumbnailTimes?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+                }
+                finally
+                {
+                    var result = copy.GetAwaiter().GetResult();
+                    capture = result.data;
+                    _snapshotTimes?.Add(result.ms);
+                }
+                capture = capture with { Slot = capture.Slot with { Thumbnail = thumbnail } };
+            }
+            else
+            {
+                var thumbnail = prepared ?? SaveThumbnail();
+                long copied = System.Diagnostics.Stopwatch.GetTimestamp();
+                capture = _campaignSaves.Capture(Sim, _campaignId, CampaignName, SaveSlotKind.Automatic, index, thumbnail);
+                if (prepared == null) _thumbnailTimes?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(start, copied).TotalMilliseconds);
+                _snapshotTimes?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(copied).TotalMilliseconds);
+            }
+            _lastSaveCaptureMs = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             _captures?.Add(_lastSaveCaptureMs);
             QueueAutosave(capture);
             PumpAutosaves();

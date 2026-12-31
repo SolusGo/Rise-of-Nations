@@ -167,8 +167,7 @@ public sealed partial class Simulation
     {
         if (!State.World.LivingPopulation) return;
         var hosts = State.Buildings.Values.Where(CommunityService).ToLookup(site => (site.Nation, site.Settlement));
-        var communities = State.Citizens.Values.Where(person => person.Health > 0 && person.Home != 0 &&
-                State.Buildings.ContainsKey(person.Home)).ToLookup(person => State.Buildings[person.Home].Settlement);
+        var communities = TownResidents();
         foreach (var town in State.Settlements.Values.Where(town => town.AbandonedDay is null))
         {
             var residents = communities[town.Id].Where(person => person.Nation == town.Nation &&

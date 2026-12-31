@@ -304,7 +304,7 @@ public sealed partial class Simulation
     private void ResolveMissile(Missile m)
     {
         if(StructureScreens(m.Nation,m.From,m.To) || CrossesBuilding(m.From,m.To))return;
-        State.Citizens.TryGetValue(m.Shooter,out var shooter);
+        TryFighter(m.Shooter,out var shooter);
         if(shooter?.Unit==null || shooter.Nation!=m.Nation)shooter=null;
         if(!m.Battery)
         {
@@ -312,7 +312,7 @@ public sealed partial class Simulation
             if(m.FriendlyFire && FriendlyObstacle(m.Shooter,m.Nation,m.From,m.To,m.Arc,m.Mounted,true) is {} ally &&
                 (block==null || Dot(ally.Position-block.Position,m.To-m.From)<0))block=ally;
             if(block!=null)Impact(block,true);
-            else if(State.Citizens.TryGetValue(m.Victim,out var target))Impact(target,false);
+            else if(TryFighter(m.Victim,out var target))Impact(target,false);
         }
         else
         {

@@ -32,6 +32,38 @@ public sealed partial class Game : Node
     private int _startingDay;
     private bool _concluded;
     private double _tickCpu;
+    private int _renderOwner;
+    private bool _drawReady;
+    private Simulation.DrawSlice? _drawWork;
+
+    // A held frame has already submitted the last committed scene. Give
+    // its render interval to one suspended job, only on the main-thread
+    // renderer. No new tick, presentation, or input dispatch in this window.
+    private void BeginDrawWork()
+    {
+        if (!_drawReady || System.Environment.CurrentManagedThreadId != _renderOwner || _drawWork != null) return;
+        _drawReady = false;
+        if (_world == null || _overlay != null || !_playing || !Sim.TickInProgress) return;
+        // The render thread signals Stop as soon as its draw finishes.
+        // A crowded field has a longer draw and can fit a larger slice.
+        double room = LargeFormationView && Speed == 4 ? 14 :
+            Sim.Day != _startingDay || Speed == 4 ? 12 : LargeFormationView ? 9 : 6;
+        _drawWork = Sim.BeginDrawSlice(room);
+    }
+
+    private void FinishDrawWork()
+    {
+        if (_drawWork is not { } work) return;
+        _drawWork = null;
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
+        double cpu = work.Finish();
+        _drawJoins?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+        if (cpu <= 0) return;
+        _tickCpu += cpu;
+        _simMs += cpu;
+        _benchmarkSlices?.Add(cpu);
+        _drawSlices?.Add(cpu);
+    }
     // Recent cost of a completed crowd draw. Expensive frames reserve
     // time immediately. Release that reservation gradually as work falls.
     private double _crowdSceneMs = 8;
@@ -41,7 +73,7 @@ public sealed partial class Game : Node
     // A heavy tick, a held pose or a single hitch is no evidence of spare time.
     private double _townSceneMs = 8;
     private int _pacedCrowdFrames;
-    private bool _ranSlice;
+    private bool _ranSlice, _publishInputAtCommit;
     private static int CrowdCadence(int recent, double intervalMs, double drawMs) =>
         intervalMs is >= 22 and <= 35 && drawMs is > 0 and <= 8 ? Math.Min(4, recent + 1) : 0;
 
@@ -72,6 +104,24 @@ public sealed partial class Game : Node
         return Math.Max(budget, Math.Min(12, intervalMs - drawMs - 2));
     }
 
+    // At 60 Hz a fresh battle tick still has to pay for poses, the scene
+    // and the driver. Leave some room for all three. A held tick can use
+    // the draw interval for movement, then resume on its normal budget.
+    private static double FreshBattleBudget(double budget, double sceneMs, double intervalMs) =>
+        intervalMs is >= 14 and <= 19 && sceneMs > 0
+            ? Math.Min(budget, Math.Clamp(11.5 - sceneMs, 6, 8.5)) : budget;
+
+    // A fresh tick in an accelerated battle has to share the frame
+    // with a full pose upload. Leave that room while the clock is close.
+    // A held frame has already paid for poses and can finish more work.
+    private static double FastBattleBudget(double sceneMs, double owedTicks, bool held)
+    {
+        if (owedTicks >= 4) return 18;
+        if (held) return 15;
+        double scene = Math.Clamp(sceneMs, 4, 9);
+        return Math.Clamp((owedTicks >= 2 ? 20 : 16) - scene, 8, 15);
+    }
+
     private static double CrowdBudget(double sceneMs, bool longTick, int pacedFrames = 0, double intervalMs = 0)
     {
         // At 40 Hz a new tick can arrive after only two spare frames.
@@ -97,16 +147,23 @@ public sealed partial class Game : Node
         return Math.Min(16,Math.Max(draw,previous+(draw-previous)*weight));
     }
 
+    // Don't bury a completed scene behind the first millisecond of a
+    // second expensive tick. Use the last whole tick as a bounded estimate
+    // and keep the debt on the clock. Catch-up takes priority at three owed.
+    private static bool PublishBeforeNext(double left, double lastTick, double owed, double step) =>
+        owed < 3 * step && left < Math.Clamp(lastTick, 2, 8);
+
     // Show a completed, multi-frame dawn before starting another tick.
     // Catch-up still runs normally when at least three ticks are outstanding.
     private static bool ShowDawn(int speed, int residents, float held, double owed, double step) =>
         speed is 1 or 2 or 4 && residents>=512 && held>0 && owed<3*step;
 
     // At accelerated player speeds a long tick may leave several more
-    // due. Publish its result before admitting another partially completed
-    // tick. The accumulator keeps the debt and ordinary fast ticks can batch.
-    private static bool PublishBattleTick(int speed, bool massed, float heldSeconds) =>
-        speed is 2 or 4 && massed && heldSeconds > 0;
+    // due. At 4x allow a second tick in the budget of a short hold if
+    // two more are due. Input, victory and pause always publish first.
+    private static bool PublishBattleTick(int speed, bool massed, float heldSeconds, double owedTicks = 0) =>
+        speed is 2 or 4 && massed && heldSeconds > 0 &&
+        (speed != 4 || owedTicks < 2 || heldSeconds >= .040f);
 
     // A battle already spanning multiple frames can spend the remaining
     // room in a 20 ms frame on the held tick. Stop at the first commit.
@@ -132,8 +189,14 @@ public sealed partial class Game : Node
     // Give the OS event queue a chance to acknowledge clicks inside a
     // long frame. Each continuation uses only the time still available
     // in the original batch. Gameplay commands wait for a complete world.
-    private static double InputWindow(double remaining,bool interactive)=>
-        interactive && remaining>=10 ? 7 : remaining;
+    private static double InputWindow(double remaining,bool interactive,double sincePoll=0)
+    {
+        if(!interactive)return remaining;
+        // Consecutive short ticks share a polling interval. Leave at least
+        // one millisecond for the following slice if we split this one.
+        double window=Math.Max(1,4-sincePoll);
+        return remaining>=window+2 ? window : remaining;
+    }
 
     private readonly List<InputEvent> _heldInput = new();
     private bool _replayingInput, _collectingAtCommit;
@@ -209,6 +272,12 @@ public sealed partial class Game : Node
 
     public override void _Ready()
     {
+        if (System.Environment.ProcessorCount >= 4 && DisplayServer.GetName() != "headless")
+        {
+            _renderOwner = System.Environment.CurrentManagedThreadId;
+            RenderingServer.FramePreDraw += BeginDrawWork;
+            RenderingServer.FramePostDraw += FinishDrawWork;
+        }
         _keyboard = KeyboardLabels.Read();
         _rules = Balance.Read(Godot.FileAccess.GetFileAsString("res://Data/balance.json"),
             Godot.FileAccess.GetFileAsString("res://Data/nations.json"));
@@ -251,6 +320,8 @@ public sealed partial class Game : Node
 
     private void UnmountWorld()
     {
+        FinishDrawWork();
+        _drawReady = false;
         PumpAutosaves(drain: true);
         UnmountCommands();
         _audio?.SetMuted(true);
@@ -314,6 +385,7 @@ public sealed partial class Game : Node
         _pacedCrowdFrames = 0;
         _townSceneMs = 8;
         _priorSpeed = _peakDueTicks = 0;
+        _publishInputAtCommit = false;
         _throttledSeconds = 0;
         ResetInfrastructure();
         _housingStart = null;
@@ -345,15 +417,6 @@ public sealed partial class Game : Node
             _view.Units.Impact += (cue, point, nation, iron) => audio.Play(cue, point, nation, iron);
             audio.Follow(Camera);
             audio.SetMuted(_soundMuted);
-            Sim.Sound += (cue, point, nation) =>
-            {
-                if (cue is GameCue.Archer or GameCue.Infantry) return;
-                if(cue is GameCue.NewAge or GameCue.Discovery&&nation!=Sim.ObservationNation)return;
-                // Detailed workers already make a sound when the tool lands.
-                if (cue is GameCue.Wood or GameCue.Stone or GameCue.Food or GameCue.Hammer &&
-                    _view.Units.HasToolContact(point)) return;
-                if (nation == Sim.ObservationNation || Sim.VisibilityAt(Sim.ObservationNation, point) == Sight.Visible) audio.Play(cue, point, nation);
-            };
             MountCommands();
             PrepareDispatch();
             _hud = new Hud(_canvas, this, _view.Nations);
@@ -364,15 +427,25 @@ public sealed partial class Game : Node
             _orderReceipt.Position=new Vector2(GetViewport().GetVisibleRect().Size.X*.5f-160,Spectating?118:162);
             _orderReceipt.AddThemeColorOverride("font_outline_color",new Color("151818"));
             _orderReceipt.AddThemeConstantOverride("outline_size",5);
-            Sim.Notified += notice =>
+            Sim.ObserveEvents(notice => _hud?.Log(notice.Text), (cue, point, nation) =>
             {
-                if (notice.Nation == Sim.ObservationNation) _hud?.Log(notice.Text);
-            };
+                // Detailed workers already make a sound when the tool lands.
+                if (cue is GameCue.Wood or GameCue.Stone or GameCue.Food or GameCue.Hammer &&
+                    _view.Units.HasToolContact(point)) return;
+                audio.Play(cue, point, nation);
+            });
         }
     }
 
     public override void _ExitTree()
     {
+        if (_renderOwner != 0)
+        {
+            RenderingServer.FramePreDraw -= BeginDrawWork;
+            RenderingServer.FramePostDraw -= FinishDrawWork;
+            _renderOwner = 0;
+        }
+        FinishDrawWork();
         PumpAutosaves(drain: true);
         _testSaves?.Dispose();
         _audio?.Stop();
@@ -395,6 +468,8 @@ public sealed partial class Game : Node
 
     public override void _Process(double delta)
     {
+        FinishDrawWork();
+        _drawReady = false;
         if (_world is null)
             return;
         // If a multi-frame order finishes here, let its result reach the
@@ -432,6 +507,9 @@ public sealed partial class Game : Node
         // towards elapsed time and the measured simulation rate.
         if (active && !_benchmarkSimulationOnly && _accumulator < Sim.Step && !_inputFrame && !_clockFeedback && _heldInput.Count == 0) PrepareThumbnail();
         bool showCommand = _discreteInput || processingOrder || _clockFeedback;
+        // PresentInputFirst consumes the frame flags. Remember feedback
+        // that was already applied, even if catch-up must advance one tick.
+        _publishInputAtCommit |= _inputFrame && Speed > 0;
         bool committedTick = false;
         if (!PresentInputFirst() && !processingOrder && _fieldWork==null && (Sim.TickInProgress || active && Speed != 0 && _pendingMarch==null))
         {
@@ -460,14 +538,22 @@ public sealed partial class Game : Node
                 budget = Sim.State.Citizens.Count >= 512
                     ? (Sim.TickInProgress ? 7 : 5)
                     : (Sim.TickInProgress ? 4.5 : 3.5);
-            if (Speed == 1 && Sim.State.Citizens.Count >= 512 &&
-                Sim.State.ActiveBattles.Count == 0 && Sim.FieldArmy.Wings.Count < 8)
+            bool town = Speed is 1 or 2 or 4 && Sim.State.Citizens.Count >= 512 &&
+                Sim.State.ActiveBattles.Count == 0 && Sim.FieldArmy.Wings.Count < 8;
+            if (town)
             {
                 bool waiting = _heldInput.Count != 0 || _clockFeedback;
-                budget = TownBudget(budget, elapsed * 1000, Sim.TickInProgress, waiting);
+                if (Speed == 1 || waiting)
+                    budget = TownBudget(budget, elapsed * 1000, Sim.TickInProgress, waiting);
                 if (!waiting && !dawn && budget < 12)
                     budget = TownSceneBudget(budget, elapsed * 1000, _townSceneMs);
             }
+            // A large dawn has already suspended at a safe checkpoint.
+            // At 4x a frame spans most of a simulation tick. Use a little
+            // more of a timely held frame for daily work, continuing to
+            // poll for player input between the same four-ms slices.
+            if (town && dawn && Speed == 4 && _renderOwner != 0 && elapsed <= .028)
+                budget = Math.Max(budget, 18);
             // Spend spare CPU time on a crowded battle so a 9-11 ms tick
             // need not hold the previous poses for another full screen refresh.
             // Leave dawn, input, and emergency catch-up allowances intact.
@@ -480,25 +566,36 @@ public sealed partial class Game : Node
             // of the frame when the simulation owes at least one extra tick.
             if(Sim.FieldArmy.Wings.Count>=8 && _accumulator>=2*Sim.Step && Sim.State.ActiveBattles.Count>0)
                 budget=Math.Max(budget,_accumulator>=5*Sim.Step?18:14);
+            // Formation orders can be expensive before either side lands
+            // its first strike. Account for that work even before the game
+            // has a formal battle record. Keep the original tick capacity.
+            if (Speed == 4 && LargeFormationView)
+            {
+                if (_renderOwner != 0 && !dawn && _heldInput.Count == 0 && !_clockFeedback &&
+                    !_publishInputAtCommit && _orderReceipt?.Visible != true)
+                    budget = FastBattleBudget(_crowdSceneMs, _accumulator / Sim.Step, Sim.TickInProgress);
+                else if (_accumulator >= 2 * Sim.Step)
+                    budget = Math.Max(budget, _accumulator >= 4 * Sim.Step ? 18 : 15);
+            }
+            if (crowd && _renderOwner != 0 && !Sim.TickInProgress && _accumulator < 1.5 * Sim.Step &&
+                !_clockFeedback && _heldInput.Count == 0 && NextTickDay == Sim.Day)
+                budget = FreshBattleBudget(budget, _crowdSceneMs, elapsed * 1000);
             bool finishingBattle=crowd && !_clockFeedback && !dawn && Sim.TickInProgress && _renderWindow>=.025f;
             if(finishingBattle)budget=ResumeBattleBudget(budget,_crowdSceneMs,_renderWindow);
             if(active && Speed is 1 or 2 or 4)
             {
-                bool townDay=Sim.State.Citizens.Count>=512 && Sim.FieldArmy.Wings.Count<8 &&
-                    Sim.State.ActiveBattles.Count==0 && (dawn || !Sim.TickInProgress && NextTickDay!=Sim.Day);
-                // A 20 ms queued-input allowance at 60 Hz can miss a refresh
-                // on every held frame. Apply the same limit at higher speeds.
-                if(townDay && Speed is 2 or 4 && Sim.TickInProgress && (_heldInput.Count!=0 || _clockFeedback))
-                    budget=TownBudget(budget,elapsed*1000,true,true);
+                bool townDay=town && (dawn || !Sim.TickInProgress && NextTickDay!=Sim.Day);
                 bool battleResume=Sim.TickInProgress && LargeFormationView && _renderWindow>=.023f &&
                     !_clockFeedback && !dawn && _pacedCrowdFrames>=2;
                 budget=ContinuationBudget(budget,elapsed*1000,townDay,battleResume,_crowdSceneMs);
             }
             int ticks = 0;
+            long lastPoll=batchStart;
             while (ticks < TickCapacity && (Sim.TickInProgress || Sim.Tick < _replayUntil && Speed != 0 && (unlimited || _accumulator >= Sim.Step)))
             {
                 double left = budget - System.Diagnostics.Stopwatch.GetElapsedTime(batchStart).TotalMilliseconds;
-                if (ticks > 0 && left < 1) break;
+                if (ticks > 0 && (left < 1 || Speed is 2 or 4 && (town || LargeFormationView) &&
+                    PublishBeforeNext(left,_lastTickMilliseconds,_accumulator,Sim.Step))) break;
                 // Publish this tick if only a sliver of the frame is left
                 // before a new day. Don't pay for it with a held scene.
                 if(ticks>0 && !Sim.TickInProgress && !unlimited && left<7 &&
@@ -506,20 +603,27 @@ public sealed partial class Game : Node
                 if (!Sim.TickInProgress)
                 {
                     _startingDay = Sim.Day;
+                    _tickSpectating = Spectating;
                     _concluded = Sim.State.VictoryOutcome is not null;
                     _tickCpu = 0;
                 }
                 int day = _startingDay;
                 bool concluded = _concluded;
                 long tickStart = System.Diagnostics.Stopwatch.GetTimestamp();
+                if (_dayCommit != null && !Sim.TickInProgress) _benchmarkTickStart = tickStart;
                 _ranSlice = true;
                 // If no day in a short replay has yielded a frame, inject
                 // its test key at a job boundary inside the final dawn.
                 bool probe=_replayDawnProbe!=null && !Sim.TickInProgress && NextTickDay!=Sim.Day &&
                     Sim.Tick+1+(long)Sim.Rules.TickRate*Sim.Rules.SecondsPerDay>_replayUntil;
-                double window=probe?0:InputWindow(left,active && !_benchmarkSimulationOnly && !unlimited);
+                double window=probe?0:InputWindow(left,active && !_benchmarkSimulationOnly && !unlimited,
+                    System.Diagnostics.Stopwatch.GetElapsedTime(lastPoll,tickStart).TotalMilliseconds);
                 bool complete = Sim.AdvanceSlice(window);
-                double cpu = System.Diagnostics.Stopwatch.GetElapsedTime(tickStart).TotalMilliseconds;
+                long sliceEnd=System.Diagnostics.Stopwatch.GetTimestamp();
+                double cpu = System.Diagnostics.Stopwatch.GetElapsedTime(tickStart,sliceEnd).TotalMilliseconds;
+                bool poll=active && !_benchmarkSimulationOnly &&
+                    System.Diagnostics.Stopwatch.GetElapsedTime(lastPoll,sliceEnd).TotalMilliseconds>=4;
+                if(poll)lastPoll=sliceEnd;
                 _tickCpu += cpu;
                 _simMs += cpu;
                 _benchmarkSlices?.Add(cpu);
@@ -529,7 +633,7 @@ public sealed partial class Game : Node
                     // this slice. HoldInput still queues gameplay commands
                     // until AdvanceSlice publishes a complete world.
                     if(probe && Sim.Day!=day)_replayDawnProbe?.Invoke();
-                    if(active && cpu>=6 && !_benchmarkSimulationOnly)Input.FlushBufferedEvents();
+                    if(poll)Input.FlushBufferedEvents();
                     if(window<left && budget-System.Diagnostics.Stopwatch.GetElapsedTime(batchStart).TotalMilliseconds>1)
                         continue;
                     break;
@@ -537,7 +641,7 @@ public sealed partial class Game : Node
                 // Catch events that arrived during a long *completed* slice
                 // before the scene upload or another catch-up tick. Keep the
                 // same FIFO as a suspended tick until the clock is settled.
-                if(active && cpu>=6 && !_benchmarkSimulationOnly)
+                if(poll)
                 {
                     _collectingAtCommit=true;
                     try { Input.FlushBufferedEvents(); }
@@ -547,7 +651,13 @@ public sealed partial class Game : Node
                 _lastTickMilliseconds = _tickCpu;
                 _peakTick = Math.Max(_peakTick, _tickCpu);
                 _benchmarkTicks?.Add(_tickCpu);
-                if (Sim.Day != day) _dayTicks?.Add(_tickCpu);
+                if (Sim.Day != day)
+                {
+                    _dayTicks?.Add(_tickCpu);
+                    // Include time between slices as well as actual simulation
+                    // work. An order held at dawn waits for the entire tick.
+                    _dayCommit?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(_benchmarkTickStart).TotalMilliseconds);
+                }
                 ticks++;
                 if (Sim.Day != day) Autosave();
                 if (_accumulator >= Sim.Step) _accumulator -= Sim.Step;
@@ -564,11 +674,11 @@ public sealed partial class Game : Node
                     ShowCampaignResult();
                     break;
                 }
-                if (ObserveEvent() || _heldInput.Count > 0 || _clockFeedback) break;
+                if (ObserveEvent() || _heldInput.Count > 0 || _clockFeedback || _publishInputAtCommit) break;
                 // After a held frame let the completed battle reach the
                 // screen before admitting another tick, unless far behind.
                 if(Sim.Day!=day && ShowDawn(Speed,Sim.State.Citizens.Count,_renderWindow,_accumulator,Sim.Step))break;
-                if (finishingBattle || PublishBattleTick(Speed, LargeFormationView, _renderWindow) ||
+                if (finishingBattle || PublishBattleTick(Speed, LargeFormationView, _renderWindow, _accumulator / Sim.Step) ||
                     crowd && (_renderWindow > 0 || _pacedCrowdFrames>=2) && _accumulator < 3 * Sim.Step) break;
             }
             _rateTicks += ticks;
@@ -581,16 +691,23 @@ public sealed partial class Game : Node
             _rateWindow = 0;
             _rateTicks = 0;
         }
-        // Keep the last committed scene visible while the camera moves.
+        // On a hold only the camera and existing rank animations advance.
         // Commands, HUD queries, saves and selection see complete ticks.
-        // Account for time spent showing the previous committed poses.
+        // Rebuild full poses from the previous commit and total time once.
         // Cap catch-up like a slow frame so a long pause cannot teleport a rank.
         if (Sim.TickInProgress || _fieldWork!=null)
         {
             if (active && Speed > 0 && !_benchmarkSimulationOnly)
+            {
                 _renderWindow = Math.Min(.12f, _renderWindow + dt);
+                if (_view.Units.PresentHeldRanks(_renderWindow) > 0) _heldRankFrames++;
+                _drawReady = _renderOwner != 0 && Sim.TickInProgress && _fieldWork == null &&
+                    Sim.State.Citizens.Count >= 512 && (Sim.Day != _startingDay || Speed >= 4 || LargeFormationView);
+            }
             return;
         }
+        bool feedbackFrame = _publishInputAtCommit || _heldInput.Count != 0 || _clockFeedback || showCommand;
+        _publishInputAtCommit = false;
         // Replay once the tick commits, before a second costly tick can
         // intervene. In particular, pause, selection and save see this state.
         var committed=Sim;
@@ -598,6 +715,7 @@ public sealed partial class Game : Node
         if (_fieldWork!=null || _world==null || Sim!=committed)return;
         // Replayed commands get their presentation below, in this frame.
         showCommand |= _discreteInput;
+        feedbackFrame |= _inputFrame || _discreteInput;
         _inputFrame = _discreteInput = false;
         active=_playing && _overlay is null;
         if (_firstInput != 0)
@@ -666,7 +784,7 @@ public sealed partial class Game : Node
         }
         else HousingDraft = null;
         PlacementPoint = preview;
-        bool measureTown = active && Speed == 1 && Sim.State.Citizens.Count >= 512 &&
+        bool measureTown = active && Speed is 1 or 2 or 4 && Sim.State.Citizens.Count >= 512 &&
             Sim.State.ActiveBattles.Count == 0 && Sim.FieldArmy.Wings.Count < 8;
         long presentationStart = frameStart == 0 && !LargeFormationView && !measureTown
             ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
@@ -703,7 +821,10 @@ public sealed partial class Game : Node
         // Prefer the frame after a world commit for a periodic refresh.
         // Force it when ticks are finishing every frame. Direct feedback
         // and input-triggered refreshes bypass this timer.
-        if (_refresh >= .19f && (!committedTick || _refresh >= .26f))
+        // Leave periodic HUD queries off the first feedback frame when
+        // possible. Continuous pointer motion can defer them only to .30 s.
+        if (_refresh >= .19f && (!committedTick || _refresh >= .26f) &&
+            (!feedbackFrame || _refresh >= .30f))
         {
             _refresh = 0;
             CheckKeyboardLayout();
@@ -733,6 +854,7 @@ public sealed partial class Game : Node
 
     public override void _Input(InputEvent input)
     {
+        FinishDrawWork();
         if (_inputDelay is not null && _firstInput == 0)
         {
             _firstInput = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -793,6 +915,7 @@ public sealed partial class Game : Node
         if (what == NotificationApplicationFocusIn) _keyboardDirty = true;
         if (what == NotificationApplicationFocusOut)
         {
+            FinishDrawWork();
             _heldInput.Clear();
             _pendingBoxStart = null;
             _discreteInput = _inputFrame = _gaveMotionFrame = _gaveInputFrame = _holdAim = _dragCamera = false;
@@ -1735,6 +1858,13 @@ public sealed partial class Game : Node
         string campaignPath = ProjectSettings.GlobalizePath($"user://campaign-smoke-{Guid.NewGuid():N}.json");
         try
         {
+            if (OS.GetCmdlineUserArgs().Contains("--input-only"))
+            {
+                VerifyResponsiveInput();
+                await DrainTestAudio();
+                GetTree().Quit();
+                return;
+            }
             if (_music is not { Playing: true, Muted: false })
                 throw new InvalidOperationException("The soundtrack did not start at the title screen.");
             if (DisplayServer.GetName() != "headless")

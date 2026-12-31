@@ -191,6 +191,20 @@ public sealed partial class Simulation
             Math.Abs(ledger-owners.Amount(Resource.Food)-3*rules.Meal)<.001f,
             "Neighbour handoff failed to reserve both carriers or debit one meal per person.");
 
+        // Only the two commuters can make this trip. Neither is an idle
+        // neighbour or a clerk. A paused order must keep its worker.
+        first.Activity=Activity.GoingHome;
+        last.Activity=Activity.GoingToWork;
+        last.PausedWorkQueue=true;
+        Check(relay.ServeLocalMeals(owners,delivery,rules.Meal)[far.Id]<.001f,"Used a paused commuter.");
+        last.PausedWorkQueue=false;
+        ledger=owners.Amount(Resource.Food);
+        served=relay.ServeLocalMeals(owners,delivery,rules.Meal,null,null,out dispatched);
+        Check(served[far.Id]>.999f && dispatched?.SetEquals([first.Id,last.Id])==true &&
+            Math.Abs(ledger-owners.Amount(Resource.Food)-3*rules.Meal)<.001f &&
+            first.Activity==Activity.GoingHome && last.Activity==Activity.GoingToWork,
+            "Commuter handoff interrupted a walk or double-counted a meal.");
+
         var meals=game.ServeLocalMeals(nation,[home,edge],rules.Meal);
         Check(meals.Values.All(f=>f>.999f) && Math.Abs(before-nation.Amount(Resource.Food)-rules.Meal*2)<.001f,
             "The household with two depots exhausted the outlying household's only meal.");

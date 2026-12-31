@@ -35,7 +35,7 @@ public sealed partial class Simulation
     private void RefreshWorkshops()
     {
         foreach (int id in Food.Workshops.Keys.ToArray())
-            if (!State.Buildings.TryGetValue(id, out var live) || !KitchenSite(live)) Food.Workshops.Remove(id);
+            if (ReviewWorkplace(id) is not { } live || !KitchenSite(live)) Food.Workshops.Remove(id);
         foreach (var b in State.Buildings.Values)
             if (KitchenSite(b) && !Food.Workshops.ContainsKey(b.Id)) Food.Workshops.Add(b.Id, new());
     }
@@ -186,7 +186,7 @@ public sealed partial class Simulation
         foreach (var (id, w) in Food.Workshops)
         {
             if (++processed % 16 == 0 && SliceDue) yield return 0;
-            if (!State.Buildings.TryGetValue(id, out var b) || !KitchenSite(b)) continue;
+            if (ReviewWorkplace(id) is not { } b || !KitchenSite(b)) continue;
             var policy = FoodPlan(b.Nation);
             if (w.Installed.Contains(F.ColdStore) || w.Installed.Contains(F.Freezer))
             {

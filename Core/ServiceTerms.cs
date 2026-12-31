@@ -30,7 +30,7 @@ public sealed partial class Simulation
 
     private void ReviewServiceTerms()
     {
-        var due = State.Citizens.Values.Where(c => c.Unit != null && c.Health > 0 &&
+        var due = MovementRoster().Where(c => c.Unit != null && c.Health > 0 &&
             c.ServiceUntil > 0 && c.ServiceUntil <= Day).ToArray();
         foreach (var group in due.GroupBy(c => c.Nation))
         {

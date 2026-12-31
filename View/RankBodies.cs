@@ -67,23 +67,69 @@ internal sealed partial class UnitView
             new Vector3(sy * cx, -sx, cy * cx) * scale);
     }
 
+    // Slots and motion are owned by the last complete draw. Neither a
+    // Citizen nor a Wing can be read from the partially updated world.
+    private readonly record struct PresentedRank(Motion Pose, Rig Model, int Slot, float Stature, Color Tint);
+    private readonly List<PresentedRank> _presentedRanks = [];
+    private float _rankElapsed, _rankRate;
+
     private void DrawRanker(Citizen person,Motion m,Rig rig,float stature)
     {
-        var (sinStride, cosStride) = m.Pace==0 ? (0f,1f) : MathF.SinCos(m.Stride);
+        Color tint = RankTint(person.Nation,person.Id);
+        _presentedRanks.Add(new(m,rig,_rankBodies[(int)rig].Count,stature,tint));
+        WriteRank(m,rig,stature,tint,m.Position,m.Stride,m.StrikeAge,m.HitAge);
+    }
+
+    private void WriteRank(Motion m, Rig rig, float stature, Color tint, Point at,
+        float stride, float strikeAge, float hitAge, int slot = -1)
+    {
+        var (sinStride, cosStride) = m.Pace==0 ? (0f,1f) : MathF.SinCos(stride);
         float swing=sinStride*m.Pace;
         float step=cosStride*m.Pace;
-        float hit=m.HitAge is >=0 and <.32f?MathF.Sin(m.HitAge/.32f*Mathf.Pi):0;
-        float strike=m.StrikeAge<.65f?Attack(m.StrikeAge,rig==Rig.Rider):0;
+        float hit=hitAge is >=0 and <.32f?MathF.Sin(hitAge/.32f*Mathf.Pi):0;
+        float strike=strikeAge<.65f?Attack(strikeAge,rig==Rig.Rider):0;
         float lower=.12f*m.Stumble+.12f*m.Panic+.13f*m.Brace;
         float bob=.035f*(2*swing*swing-m.Pace)-lower-.06f*hit;
         float lean=.14f*m.Pace+.23f*m.Charge+.19f*strike+.21f*m.Panic-.24f*hit-.17f*m.Reverse;
         float turn=m.Heading+(rig==Rig.Sword?-.39f*strike:0);
-        var transform=new Transform3D(RankBasis(lean,m.Yaw(turn),-.12f*m.Bank,stature),m.Ground(_land,.045f+bob));
+        var transform=new Transform3D(RankBasis(lean,m.Yaw(turn),-.12f*m.Bank,stature),new Vector3(at.X,m.SampleTerrain(_land,at,false)+(.045f+bob),at.Y));
         float ready=rig==Rig.Spear?Math.Max(m.Brace,m.Ready):m.Ready;
-        float effort=rig==Rig.Bow?ready*(1-Mathf.SmoothStep(.08f,.27f,m.StrikeAge)*
-            (1-Mathf.SmoothStep(.35f,.76f,m.StrikeAge))):strike;
-        _rankBodies[(int)rig].Put(transform,RankTint(person.Nation,person.Id),
-            new(.5f+.5f*step,ready,effort,m.Shield),linear:true);
+        float effort=rig==Rig.Bow?ready*(1-Mathf.SmoothStep(.08f,.27f,strikeAge)*
+            (1-Mathf.SmoothStep(.35f,.76f,strikeAge))):strike;
+        _rankBodies[(int)rig].Put(transform,tint,new(.5f+.5f*step,ready,effort,m.Shield),linear:true,slot:slot);
+    }
+
+    // Project the existing step and combat animations at the total elapsed
+    // hold time. Never advance simulation time or integrate this twice on
+    // resume. Stop exactly at the last published destination.
+    internal int PresentHeldRanks(float elapsed)
+    {
+        if (_rankRate <= 0 || elapsed <= _rankElapsed || _presentedRanks.Count == 0) return 0;
+        int changed = 0, dirty = 0;
+        foreach (var r in _presentedRanks)
+        {
+            var m = r.Pose;
+            bool moving = m.Blend + _rankElapsed * _rankRate < 1 && m.Position != m.Next;
+            bool hit = m.HitAge + elapsed >= 0 && m.HitAge + _rankElapsed < .32f;
+            if (!moving && !hit && m.StrikeAge + _rankElapsed >= (r.Model == Rig.Bow ? .76f : .65f)) continue;
+            float fraction = Math.Min(1, m.Blend + elapsed * _rankRate);
+            Point at = fraction == 1 ? m.Next : Point.Lerp(m.Last, m.Next, fraction);
+            float stride = m.Stride;
+            if (at != m.Position)
+            {
+                bool scout = r.Model == Rig.Rider;
+                float step = Math.Min((at - m.Position).Length / (r.Stature * StrideLength(m,scout)),
+                    elapsed * (scout ? 3.4f : 2.96f));
+                stride = WrapTurn(stride + step * Mathf.Tau * (m.Reverse > .5f ? -1 : 1) + Mathf.Tau);
+            }
+            WriteRank(m,r.Model,r.Stature,r.Tint,at,stride,m.StrikeAge+elapsed,m.HitAge+elapsed,r.Slot);
+            dirty |= 1 << (int)r.Model;
+            changed++;
+        }
+        _rankElapsed = elapsed;
+        for (int i=0; i<_rankBodies.Length; i++)
+            if ((dirty & (1 << i)) != 0) _rankBodies[i].UploadRanks();
+        return changed;
     }
 }
 
@@ -91,9 +137,12 @@ internal static partial class UnitModels
 {
     // UV.x identifies the joint. UV.y and UV2 hold linear material colours,
     // or a negative marker for cloth tinted by the citizen's national colour.
+    // The packed rig consists of outward-wound solids. Its leg and weapon
+    // transforms preserve winding. Cull the interior side of each triangle
+    // in the main view and shadow passes, including densely packed wings.
     public static ShaderMaterial RankMaterial()=>new(){ Shader=new Shader {Code="""
         shader_type spatial;
-        render_mode cull_disabled, diffuse_lambert, specular_disabled;
+        render_mode cull_back, diffuse_lambert, specular_disabled;
         void vertex() {
             float step_length = INSTANCE_CUSTOM.x * 2.0 - 1.0;
             float aim = INSTANCE_CUSTOM.y;
@@ -124,6 +173,13 @@ internal static partial class UnitModels
             if (UV.y>=0.0) COLOR.rgb=vec3(UV2,UV.y);
         }
         void fragment() {
+            // Derive the actual face after the stride and weapon animation.
+            // One joint vertex can now serve all faces meeting at a corner.
+            vec3 n = cross(dFdx(VERTEX), dFdy(VERTEX));
+            float len2 = dot(n, n);
+            if (len2 > 1e-18) {
+                NORMAL = n * ((dot(n, VIEW) < 0.0 ? -1.0 : 1.0) * inversesqrt(len2));
+            }
             ALBEDO=COLOR.rgb;
             ROUGHNESS=1.0;
         }
@@ -194,5 +250,5 @@ internal static partial class UnitModels
                 Bar(mesh,new(.33f,1+seat,.29f),new(.4f,1.61f+seat,.57f),.094f,white);
                 break;
         }
-    });
+    }, shareNormals: true);
 }

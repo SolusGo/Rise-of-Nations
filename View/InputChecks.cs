@@ -28,6 +28,7 @@ public sealed partial class Game
         void Suspend()
         {
             _startingDay = Sim.Day;
+            _tickSpectating = Spectating;
             _tickCpu = 0;
             _accumulator = 3 * Sim.Step;
             Check(!Sim.AdvanceSlice(0) && Sim.TickInProgress, "expected a suspended tick");
@@ -38,6 +39,17 @@ public sealed partial class Game
             Check(!Sim.TickInProgress && _heldInput.Count == 0 && !_holdAim &&
                 _orderReceipt?.Visible == false, "input did not drain at commit");
         }
+
+        // Start one tick before dawn with substantial 4x debt. Give the
+        // accepted hover a frame, then make progress even with more motion.
+        SetSpeed(4);
+        _accumulator = 5 * Sim.Step;
+        Motion(Vector2.One);
+        Check(PresentInputFirst() && _gaveMotionFrame, "catch-up buried a hover behind dawn");
+        Motion(Vector2.One);
+        Check(!PresentInputFirst(), "motion deferred the same dawn twice");
+        _accumulator = 0;
+        SetSpeed(1);
 
         // Collect a burst on a completed tick. Only the final pointer
         // position should survive, and must precede the discrete key.
@@ -59,6 +71,15 @@ public sealed partial class Game
         _autosaves = new(true, 1, 2);
         _refresh = 0;
         Check(ThumbnailDue(), "last quiet tick missed the autosave window");
+        foreach (var rate in new[] { 2, 4 })
+        {
+            SetSpeed(rate);
+            Check(ThumbnailDue(), "accelerated quiet tick missed the autosave window");
+            _accumulator = Sim.Step;
+            Check(!ThumbnailDue(), "thumbnail delayed an overdue update");
+            _accumulator = 0;
+        }
+        SetSpeed(1);
         _inputFrame = true;
         Check(!ThumbnailDue(), "thumbnail competed with an input frame");
         _inputFrame = false;
@@ -94,6 +115,24 @@ public sealed partial class Game
         Motion(new Vector2(18, 3));
         Click(MouseButton.Middle, false, centre);
         Check(!_dragCamera && _heldInput.Count == 0 && Camera.FocusTarget != focus, "middle drag waited for dawn");
+        PressKey(_fasterKey);
+        Check(Speed == 2 && Sim.TickInProgress && _clockFeedback && _heldInput.Count == 0 &&
+            _orderReceipt?.Visible == true, "speed-up waited for dawn");
+        PressKey(_slowerKey);
+        Check(Speed == 1 && _heldInput.Count == 0, "slow-down waited for dawn");
+        bool legacy = _legacySpeedKeys, field = _battle;
+        _legacySpeedKeys = true;
+        _battle = true;
+        Check(!TryClockInput(new InputEventKey { PhysicalKeycode=Key.Key3, Pressed=true }),
+            "speed preset took a formation number");
+        _battle = false;
+        Check(!TryClockInput(new InputEventKey { PhysicalKeycode=Key.Key3, Pressed=true, CtrlPressed=true }),
+            "speed preset took a group assignment");
+        PressKey(Key.Key3);
+        Check(Speed == 4 && _heldInput.Count == 0, "classic speed key queued");
+        PressKey(Key.Key1);
+        _legacySpeedKeys = legacy;
+        _battle = field;
         PressKey(_commands[WorldAction.Pause]);
         Check(Speed == 0 && _clockFeedback && Sim.TickInProgress && _orderReceipt?.Visible == true &&
             _inputDelay.Count == 0, "pause feedback or premature completed-update timing");
@@ -169,6 +208,29 @@ public sealed partial class Game
         _Process(.016);
         Check(Sim.Tick > before && !Political, "repeated keys starved a due tick");
         Finish();
+        // If input arrives during a catch-up burst, a single completed
+        // tick must be published before the next one can hold the view.
+        SetSpeed(4);
+        _priorSpeed = 0;
+        _accumulator = 2.1 * Sim.Step;
+        before = Sim.Tick;
+        Motion(Vector2.One);
+        _Process(.016);
+        Check(Sim.Tick == before && _gaveMotionFrame, "moderate 4x debt hid a fresh hover");
+        Motion(Vector2.One);
+        _Process(.016);
+        Finish();
+        Check(Sim.Tick > before, "continuous 4x motion blocked catch-up");
+        _priorSpeed = 0;
+        _accumulator = 5 * Sim.Step;
+        before = Sim.Tick;
+        Motion(Vector2.One);
+        _Process(.016);
+        Finish();
+        Check(Sim.Tick == before + 1 && _accumulator >= 3 * Sim.Step,
+            "an accepted pointer waited behind several catch-up ticks or lost clock debt");
+        SetSpeed(1);
+
         // Model a long formation order taking a final slice while a tick
         // is due. The result must have a committed frame of its own.
         _priorSpeed = 0;
@@ -207,18 +269,31 @@ public sealed partial class Game
             TownSceneBudget(11,16,6) == 11 && TownSceneBudget(7,16,8) == 7 &&
             TownSceneBudget(7,16,0) == 7 && TownSceneBudget(7,33,2) == 7 &&
             TownSceneBudget(7,8,2) == 7, "town budget borrowed from a busy or unmeasured scene");
+        Check(FastBattleBudget(6, 1, false) == 10 && FastBattleBudget(9, 1.5, false) == 8 &&
+            FastBattleBudget(6, 2, false) == 14 && FastBattleBudget(9, 1.5, true) == 15 &&
+            FastBattleBudget(6, 4, false) == 18 && FastBattleBudget(6, 4, true) == 18,
+            "accelerated formation did not leave drawing time or recover the clock");
+        Check(FreshBattleBudget(11, 5, 16.7) == 6.5 && FreshBattleBudget(8, 9, 16.7) == 6 &&
+            FreshBattleBudget(11, 2, 16) == 8.5 && FreshBattleBudget(11, 5, 25) == 11 &&
+            FreshBattleBudget(11, 0, 16.7) == 11, "fresh battle ignored measured refresh or pose cost");
         Check(CrowdBudget(5, false) == 11 && CrowdBudget(5, true) == 12 &&
             CrowdBudget(0, false) == 12 && CrowdBudget(19, true) == 8, "crowd frame budget outside bounds");
 
+        Check(PublishBeforeNext(4,6,.125,.125) && !PublishBeforeNext(9,45,.125,.125) &&
+            !PublishBeforeNext(1.5,6,.375,.125) && !PublishBeforeNext(5,3,.25,.125),
+            "started a stranded partial tick or blocked catch-up");
         Check(PublishBattleTick(4, true, .05f) && PublishBattleTick(2, true, .016f) &&
             !PublishBattleTick(4, true, 0) && !PublishBattleTick(2, false, .05f) &&
-            !PublishBattleTick(1, true, .05f) && !PublishBattleTick(-1, true, .05f),
+            !PublishBattleTick(1, true, .05f) && !PublishBattleTick(-1, true, .05f) &&
+            !PublishBattleTick(4, true, .017f, 2) && PublishBattleTick(4, true, .017f, 1.99) &&
+            PublishBattleTick(4, true, .040f, 5) && PublishBattleTick(2, true, .017f, 3),
             "accelerated battle failed to publish a held tick or prevented ordinary batching");
         Check(ResumeBattleBudget(9,6,.03f)==14 && ResumeBattleBudget(11,8,.03f)==12 &&
             ResumeBattleBudget(10,6,.016f)==10 && ResumeBattleBudget(10,10,.05f)==10 &&
             ResumeBattleBudget(16,6,.04f)==16 && ResumeBattleBudget(11,5,.03f)==14 &&
             ResumeBattleBudget(20,4,.03f)==20,"held battle overran its scene or cut a queued input budget");
-        Check(InputWindow(20,true)==7 && InputWindow(8,true)==8 && InputWindow(20,false)==20 &&
+        Check(InputWindow(20,true)==4 && InputWindow(5,true)==5 && InputWindow(20,false)==20 &&
+            InputWindow(14,true,3)==1 && InputWindow(6,true,2.5)==1.5 && InputWindow(14,false,4)==14 &&
             ContinuationBudget(12,16.75,true,false,3)==15.5 && ContinuationBudget(12,33,true,false,3)==12 &&
             ContinuationBudget(14,25,false,true,5)==18 && ContinuationBudget(14,25,false,true,12)==14 &&
             ContinuationBudget(14,16.7,false,true,5)==14 && ContinuationBudget(20,25,false,true,6)==20,
@@ -254,6 +329,7 @@ public sealed partial class Game
                 units.DrawnCount == units.FullDetailCount + units.SimplifiedCount + units.DistantCount &&
                 units.UploadedBytes > 0, "incomplete formation pose buffers");
             units.CheckCrowdPass();
+            units.CheckHeldRank();
         }
         GD.Print($"Formation buffers passed · {units.DrawnCount} visible, {units.SimplifiedCount} simplified, {units.FullDetailCount} full detail.");
         SetSpeed(0);
@@ -273,6 +349,43 @@ public sealed partial class Game
 
 internal sealed partial class UnitView
 {
+    internal void CheckHeldRank()
+    {
+        int vertices = 0, triangles = 0;
+        for (int i = 0; i < (int)Rig.Articulated; i++)
+        {
+            using var model = UnitModels.Ranker((Rig)i);
+            using var data = model.SurfaceGetArrays(0);
+            int vertexCount = data[(int)Mesh.ArrayType.Vertex].AsVector3Array().Length;
+            int[] indices = data[(int)Mesh.ArrayType.Index].AsInt32Array();
+            if (vertexCount < 8 || indices.Length % 3 != 0 || indices.Length == 0 ||
+                indices.Any(v => (uint)v >= (uint)vertexCount) ||
+                data[(int)Mesh.ArrayType.TexUV].AsVector2Array().Length != vertexCount ||
+                data[(int)Mesh.ArrayType.TexUV2].AsVector2Array().Length != vertexCount)
+                throw new InvalidOperationException("Invalid animated rank vertices, joints or indices.");
+            vertices += vertexCount;
+            triangles += indices.Length / 3;
+        }
+        GD.Print($"Verified four rank meshes with {vertices} vertices and {triangles} triangles.");
+        var rank = _presentedRanks[^1];
+        var batch = _rankBodies[(int)rank.Model];
+        var m = rank.Pose;
+        int count = batch.Count;
+        var prior = (m.Last, m.Next, m.Blend);
+        Point from = m.Position;
+        Point end = from + new Point(.5f,-.25f);
+        (m.Last,m.Next,m.Blend) = (from,end,0f);
+        if (PresentHeldRanks(.5f / _rankRate) < 1 ||
+            batch.RankPosition(rank.Slot) != Point.Lerp(from,end,.5f) ||
+            PresentHeldRanks(.5f / _rankRate) != 0 ||
+            PresentHeldRanks(2 / _rankRate) < 1 || batch.RankPosition(rank.Slot) != end ||
+            m.Position != from || m.Blend != 0 || batch.Count != count)
+            throw new InvalidOperationException("Suspended rank exceeded or changed its published motion");
+        (m.Last,m.Next,m.Blend) = prior;
+        WriteRank(m,rank.Model,rank.Stature,rank.Tint,from,m.Stride,m.StrikeAge,m.HitAge,rank.Slot);
+        batch.UploadRanks();
+    }
+
     internal void CheckCrowdPass()
     {
         var motion = new Motion(default, 0f);

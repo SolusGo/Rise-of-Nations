@@ -1,4 +1,4 @@
-# Playing The Seat of Power · 0.18.0
+# Playing The Seat of Power · 0.18.1
 
 Use [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) in the installed checkout. If you have the Windows archive, extract the entire folder before starting **SOVEREIGN.exe**.
 
@@ -6,7 +6,7 @@ Use [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) in the installed checkout. If y
 
 The official build uses the regular Windows campaign library under `%APPDATA%\Godot\app_userdata\SOVEREIGN\campaigns`. Keep copies of older saves before writing in format 31. Earlier builds may be unable to read an upgraded campaign.
 
-To continue a preview world, use **Open checkpoint** in the campaign library. Choose a copy of the saved JSON or compressed JSON file. For 0.17.23, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-01723\Godot\app_userdata\SOVEREIGN\campaigns`. The checkpoint opens paused as a separate campaign. [Personal nation designs](../NationPresets.md) already use the shared library.
+To continue a preview world, use **Open checkpoint** in the campaign library. Choose a copy of the saved JSON or compressed JSON file. For the 0.18.1 development build, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0181\Godot\app_userdata\SOVEREIGN\campaigns`. For 0.17.23, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-01723\Godot\app_userdata\SOVEREIGN\campaigns`. The checkpoint opens paused as a separate campaign. [Personal nation designs](../NationPresets.md) already use the shared library.
 
 ### Find the next available decision
 

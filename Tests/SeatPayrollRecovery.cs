@@ -3,7 +3,7 @@ namespace Sovereign.Core;
 public sealed partial class Simulation
 {
     // Retain the three original early-Age stress controls. Also follow the
-    // new household tender, two insolvent crowns and the neighbouring courts
+    // new household tender, the working granaries and neighbouring courts
     // whose first-year pay outcomes changed in the ordinary campaign survey.
     internal static void CheckPayRecovery(Balance rules)
     {
@@ -60,14 +60,15 @@ public sealed partial class Simulation
                         b.Complete && b.Health>0 && game.Workers(b.Id)>0))traders[i]=day;
                     if(day%24==0)
                         Console.WriteLine($"Recovery {id},{seed},{day},{misses[i]},{lastMiss[i]},{depleted[i]},{unpaid[i]:0.##},{hungry[i]},{traders[i]},{sold[i]},{game.CurrentAge(i)},{n.Treasury:0.##},{game.Population(i)}");
-                    // Match the independent day-24 audit with collections.
+                    // Formerly short by 5, 3 and 2 paydays respectively. Keep
+                    // the independent audit's cash and population checks.
                     // Measure-SeatLegacyRecovery.ps1 retains the old assertions
                     // against the last preview without resident gifts.
                     if(day==24 && id is (570 or 101 or 416 or 196))
                     {
                         var (shortfalls,gold,people)=id switch
                         {
-                            101=>(5,0d,19), 196=>(0,6.05,15), 416=>(3,.11,17), _=>(2,.11,17)
+                            101=>(0,.07,19), 196=>(0,6.05,15), 416=>(0,.11,17), _=>(0,.11,17)
                         };
                         if(misses[i]!=shortfalls || Math.Abs(n.Treasury-gold)>=.01 || game.Population(i)!=people || hungry[i]!=0)
                             throw new InvalidOperationException($"Opening {id} differs from the ordinary campaign survey.");

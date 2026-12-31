@@ -14,9 +14,7 @@ public sealed partial class Simulation
 {
     private void ReviewRegionalMovements()
     {
-        var residents = State.Citizens.Values.Where(person => person.Health > 0 && person.Adult &&
-                State.Buildings.ContainsKey(person.Home))
-            .ToLookup(person => State.Buildings[person.Home].Settlement);
+        var residents = TownResidents(adultsOnly: true);
         if (HasDiplomacy)
             foreach (var capital in State.Settlements.Values.Where(town => town.Capital && town.AbandonedDay is null &&
                 (town.Challenge is { Resolution: null } || town.Labour.Stage == LabourStage.Strike)))
@@ -356,6 +354,7 @@ public sealed partial class Simulation
             if (crosses)
             {
                 person.Nation = successor;
+                _reviewRosterCurrent = false;
                 person.IslandCamp = 0;
             }
             if (person.Home != 0 && State.Buildings.TryGetValue(person.Home, out var home) && home.Nation != person.Nation)

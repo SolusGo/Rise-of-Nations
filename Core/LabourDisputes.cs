@@ -22,11 +22,11 @@ public sealed partial class Simulation
         // Home, employment and eligibility are fixed during this pass.
         // Preserve citizen order and read happiness and hunger at review time.
         var groups = new Dictionary<int, List<Citizen>>();
-        foreach (var person in State.Citizens.Values)
+        foreach (var person in MovementRoster())
         {
             if (person.Health <= 0 || !person.Adult || person.Age >= Rules.RetirementAge || person.Unit is not null ||
                 person.Reserved || person.Embarked != 0 || person.Workplace == 0 && person.WorkOrder != WorkerOrder.Gather ||
-                !State.Buildings.TryGetValue(person.Home, out var home) ||
+                ReviewWorkplace(person.Home) is not { } home ||
                 !State.Settlements.TryGetValue(home.Settlement, out var town) || town.Nation != person.Nation ||
                 town.AbandonedDay is not null || town.Residents < 4 || person.Id == town.Governor?.Citizen ||
                 person.Id == State.Nations[town.Nation].Leader?.Citizen) continue;

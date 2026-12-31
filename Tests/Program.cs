@@ -133,7 +133,7 @@ if(args is ["--field-soak" or "--field-balance" or "--demolition", ..])
     return;
 }
 
-if (args is ["--field-weapons" or "--field-command" or "--pacing" or "--battlefield" or "--battle-sustain" or "--battle-scale" or "--command-edges" or "--naval-orders" or "--command-memory" or "--tactical-bench" or "--tactical" or "--workplaces" or "--charts" or "--ai-levies" or "--levies" or "--food-field" or "--food-openings" or "--food-wild" or "--food-industry" or "--food-husbandry" or "--food-districts" or "--food-profile" or "--food" or "--food-campaigns", ..])
+if (args is ["--field-weapons" or "--field-command" or "--pacing-checks" or "--pacing" or "--battlefield" or "--battle-sustain" or "--battle-scale" or "--command-edges" or "--naval-orders" or "--command-memory" or "--tactical-bench" or "--tactical" or "--workplaces" or "--charts" or "--ai-levies" or "--levies" or "--food-field" or "--food-openings" or "--food-wild" or "--food-industry" or "--food-husbandry" or "--food-districts" or "--food-profile" or "--food" or "--food-campaigns", ..])
 {
     var foodBalance = Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"balance.json")),
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"nations.json")));
@@ -141,6 +141,7 @@ if (args is ["--field-weapons" or "--field-command" or "--pacing" or "--battlefi
     {
         case "--field-weapons": Simulation.VerifyFieldWeapons(foodBalance); break;
         case "--field-command": Simulation.VerifyFieldCommand(foodBalance); break;
+        case "--pacing-checks": PacingTrial.CheckPacing(foodBalance); break;
         case "--pacing": PacingTrial.Run(foodBalance,args); break;
         case "--battlefield": Simulation.VerifyBattlefield(foodBalance); break;
         case "--battle-scale": Simulation.ScaleBattlefield(foodBalance); break;

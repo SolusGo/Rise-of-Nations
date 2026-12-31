@@ -102,6 +102,13 @@ internal sealed partial class WorldView
         root.AddChild(_markers);
         root.AddChild(_windows);
         Combat = new CombatView(root, sim, camera, Land, _units);
+        // Prepare the two ring meshes before a mass selection, without
+        // selecting a unit or submitting any instance to the renderer.
+        if (sim.FieldArmy.Wings.Count >= 8)
+        {
+            _rankRings = SelectionBatch(.46f, .054f, 12);
+            _looseRings = SelectionBatch(.83f, .16f, 16);
+        }
         _sim.Strike += Combat.Start;
         _units.FormationSound += Combat.FormationSound;
     }
@@ -236,6 +243,7 @@ internal sealed partial class WorldView
         _activeSites.Clear();
         Land.BeginPlots();
         RevealedBuildings = BatchedBuildings = 0;
+        int retained = 0;
         foreach (var site in _sim.State.Buildings.Values)
         {
             if (site.Kind == BuildingKind.Road)
@@ -245,8 +253,14 @@ internal sealed partial class WorldView
                 previous.Root.Visible=false;
                 previous.Root.QueueFree();
                 _sites.Remove(site.Id);
+                previous = null;
             }
+            if (previous != null) retained++;
             bool seen = _sim.CanSeeBuilding(_sim.ObservationNation, site);
+            // Unseen sites with no existing model have no drawing or
+            // construction work to retire. Previously visible sites still
+            // go through the normal cleanup when fog covers them.
+            if (!seen && previous == null) continue;
             if (seen) { RevealedBuildings++; Land.MarkPlot(site.Id); }
             bool damaged = site.Complete && site.Health < _sim.MaxStructureHealth(site) * .72f;
             // Release temporary meshes even when zooming out sends a newly
@@ -262,18 +276,20 @@ internal sealed partial class WorldView
             if (!seen || _wide && site.Complete && !damaged && site.Improvement is null && site.Id != _selectedSite &&
                 site.Kind is BuildingKind.House or BuildingKind.Farm or BuildingKind.Pasture)
             {
-                if (_sites.TryGetValue(site.Id, out var detailed) && detailed.LastState is not null)
+                if (previous?.LastState is not null)
                 {
-                    detailed.Root.Visible = false;
-                    detailed.LastState = null;
+                    previous.Root.Visible = false;
+                    previous.LastState = null;
                 }
                 if (seen) DistantSite(site);
                 continue;
             }
-            if (!_sites.TryGetValue(site.Id, out var view))
+            var view = previous;
+            if (view == null)
             {
                 view = DrawSite(site);
                 _sites.Add(site.Id, view);
+                retained++;
             }
             if (!_wide && site.Complete && site.Health > 0)
             {
@@ -341,10 +357,15 @@ internal sealed partial class WorldView
         _roofs.End();
         _roundRoofs.End();
         Land.FinishPlots();
-        foreach (int id in _sites.Keys.Where(id => !_sim.State.Buildings.ContainsKey(id)).ToArray())
+        // A demolition and placement can leave the building count unchanged.
+        // Count exact model hits above so only a missing ID needs a removal scan.
+        if (retained != _sites.Count)
         {
-            _sites[id].Root.QueueFree();
-            _sites.Remove(id);
+            foreach (int id in _sites.Keys.Where(id => !_sim.State.Buildings.ContainsKey(id)).ToArray())
+            {
+                _sites[id].Root.QueueFree();
+                _sites.Remove(id);
+            }
         }
         RenderRuins();
     }

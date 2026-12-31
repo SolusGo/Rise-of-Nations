@@ -367,17 +367,18 @@ public sealed partial class Simulation
     private readonly HashSet<int> _belligerents = [];
     private readonly List<Citizen> _fighters = [];
     private readonly List<int> _initiative = [];
-    private readonly Dictionary<(int Nation,int First),(int Start,int Count)> _friendlyEdges = [];
+    private readonly record struct HostileBounds(int Start,int Count,float Left,float Right,float Bottom,float Top);
+    private readonly Dictionary<(int Nation,int First),HostileBounds> _hostileBounds = [];
 
     // Damage and stagger take effect immediately. Vary initiative between
     // combat pulses so that recruiting first does not win every tied strike.
     // Only shuffle belligerents, leaving peacetime service in census order.
     private void PrepareInitiative()
     {
-        _friendlyEdges.Clear();
+        _hostileBounds.Clear();
         _fighters.Clear();
         _initiative.Clear();
-        foreach (var c in State.Citizens.Values)
+        foreach (var c in MovementRoster())
         {
             if (c.Unit is null || c.Health <= 0 || c.Embarked != 0) continue;
             if (!HasDiplomacy || _belligerents.Contains(c.Nation)) _initiative.Add(_fighters.Count);
@@ -488,7 +489,7 @@ public sealed partial class Simulation
                 search = Math.Max(search, Math.Min(guard.Radius, VisionRange(c)));
             var restricted = limited?.GetValueOrDefault(c.Nation);
             var foe = focused ? contact : !searchForEnemies ? null :
-                wing is {Focus:>0} && State.Citizens.TryGetValue(wing.Focus,out var markedSoldier) &&
+                wing is {Focus:>0} && TryFighter(wing.Focus,out var markedSoldier) &&
                 LegalMark(c.Nation,markedSoldier) && markedSoldier.Position.DistanceTo(c.Position)<=search &&
                 (minimum==0 || (markedSoldier.Position-c.Position).LengthSquared>=minimum*minimum) ? markedSoldier :
                 FindEnemy(c.Nation, c.Position, search, militaryOnly: escorting || wing!=null, restricted: restricted, guard: guard,minimum:minimum,duringStrikes:true);
@@ -648,22 +649,34 @@ public sealed partial class Simulation
     private static bool InGuardArea(TacticalState? guard, Point p) =>
         guard == null || guard.Anchor.DistanceTo(p) <= guard.Radius + (guard.Action == Tactic.Escort ? 6 : 0);
 
-    // During the strike pass each citizen belongs to one fixed census cell,
-    // with a fixed nation. Its first ID uniquely identifies the cell for this
-    // pass. Trim only friendly ends, leaving order and all live checks intact.
-    private ReadOnlySpan<Citizen> ContactCandidates(ReadOnlySpan<Citizen> cell,int nation)
+    // Positions and nations stay fixed for the strike pass. Recoil is
+    // applied later by MoveTravelers. Bound the hostile part of each dense
+    // cell once, keeping ID order and live health, capture and sight tests.
+    private ReadOnlySpan<Citizen> ContactCandidates(ReadOnlySpan<Citizen> cell,int nation,Point p,float limit)
     {
-        if(cell.Length<16 || cell[0].Nation!=nation && cell[^1].Nation!=nation)return cell;
+        if(cell.Length<16)return cell;
         var key=(nation,cell[0].Id);
-        if(!_friendlyEdges.TryGetValue(key,out var bounds))
+        if(!_hostileBounds.TryGetValue(key,out var bounds))
         {
-            int first=0,last=cell.Length;
-            while(first<last && cell[first].Nation==nation)first++;
-            while(first<last && cell[last-1].Nation==nation)last--;
-            bounds=(first,last-first);
-            _friendlyEdges.Add(key,bounds);
+            int first=cell.Length,last=-1;
+            float left=float.PositiveInfinity,right=float.NegativeInfinity,bottom=left,top=right;
+            for(int i=0;i<cell.Length;i++)
+            {
+                var c=cell[i];
+                if(c.Nation==nation)continue;
+                first=Math.Min(first,i);
+                last=i;
+                var q=c.Position;
+                left=Math.Min(left,q.X);right=Math.Max(right,q.X);
+                bottom=Math.Min(bottom,q.Y);top=Math.Max(top,q.Y);
+            }
+            bounds=new(first,Math.Max(0,last-first+1),left,right,bottom,top);
+            _hostileBounds.Add(key,bounds);
         }
-        return cell.Slice(bounds.Start,bounds.Count);
+        if(bounds.Count==0)return default;
+        float dx=Math.Max(0,Math.Max(bounds.Left-p.X,p.X-bounds.Right));
+        float dy=Math.Max(0,Math.Max(bounds.Bottom-p.Y,p.Y-bounds.Top));
+        return dx*dx+dy*dy>limit ? default : cell.Slice(bounds.Start,bounds.Count);
     }
 
     private Citizen? FindEnemy(int nation, Point p, float range, bool militaryOnly = false, HashSet<int>? restricted = null,
@@ -674,7 +687,7 @@ public sealed partial class Simulation
         Citizen? best=null;
         float radius=range*range, nearest=radius, inner=minimum*minimum;
         foreach(var cell in _people.NearbyCells(p,range))
-        foreach(var c in (duringStrikes?ContactCandidates(cell,nation):cell))
+        foreach(var c in (duringStrikes?ContactCandidates(cell,nation,p,best?.Unit!=null?nearest:radius):cell))
         {
             if(c.Nation==nation || c.Health<=0 || c.Embarked!=0 || c.Field is {Captor:>=0})continue;
             if(c.Unit==null && (militaryOnly || best?.Unit!=null || restricted?.Contains(c.Nation)==true))continue;
@@ -738,6 +751,7 @@ public sealed partial class Simulation
                 if (train.Passengers.Length == 0) train.WaitingToUnload = false;
             }
             State.Citizens.Remove(c.Id);
+            _rosterNextId = -1;
             RegisterCompanyLoss(c);
             Record(HistoricalEventKind.Death, c.Nation, c.Id, c.PersonalName, c.Position, c.DeathCause ?? "Unrecorded cause", c.FinalBattle);
             string company = State.Companies.TryGetValue(c.Company, out var force) ? $" of {force.Name}" : "";
@@ -761,6 +775,7 @@ public sealed partial class Simulation
         foreach (var site in removed)
         {
             State.Buildings.Remove(site.Id);
+            _deliveryNextId = -1;
             if(site.Kind==BuildingKind.House && (uint)site.Nation<State.Nations.Count && State.Nations[site.Nation].Seat.Number==736)
                 ReviewResidentialTiers(State.Nations[site.Nation]);
             ReleaseShipProject(site);

@@ -27,6 +27,29 @@ public sealed partial class Simulation
         }
     }
 
+    // Pause timing with the enumerator. Neither profiling nor the food
+    // workload should charge the frames spent waiting for input and drawing.
+    private IEnumerable<byte> FoodPass(IEnumerable<byte> work, string phase, bool wildlife = false)
+    {
+        long start = ProfileTicks == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
+        foreach (var step in work)
+        {
+            if (start != 0)
+            {
+                ProfileTicks?.Detail(phase,start);
+                if (wildlife) WildlifeMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
+            }
+            yield return step;
+            start = ProfileTicks == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
+        }
+        if (start != 0)
+        {
+            ProfileTicks?.Detail(phase,start);
+            if (wildlife) WildlifeMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
+        }
+        if (SliceDue) yield return 0;
+    }
+
     private IEnumerable<byte> FoodSteps()
     {
         if(Food.Drives.Count>0)MoveStockDrives();
@@ -36,19 +59,16 @@ public sealed partial class Simulation
         if(Food.Plans.Count<State.Nations.Count)
             foreach(var n in State.Nations)if(!Food.Plans.ContainsKey(n.Id))AddFoodPlan(n);
         _inFoodReview=true;
-        using (ProfileTicks?.Track("Food.TickWild")) TickWild();
-        if(start!=0) WildlifeMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
-        if(SliceDue)
+        foreach (var step in FoodPass(TickWild(), "Food.TickWild", wildlife:true))
         {
             if(start!=0) FoodMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
-            yield return 0;
+            yield return step;
             start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
         }
-        using (ProfileTicks?.Track("Food.TickHusbandry")) TickHusbandry();
-        if(SliceDue)
+        foreach (var step in FoodPass(TickHusbandry(), "Food.TickHusbandry"))
         {
             if(start!=0) FoodMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
-            yield return 0;
+            yield return step;
             start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
         }
         long industry=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
@@ -187,7 +207,7 @@ public sealed partial class Simulation
             }
             if(id>0)
             {
-                if(!State.Buildings.TryGetValue(id,out var site)||site.Health<=0){Food.Stores.Remove(id);continue;}
+                if(ReviewWorkplace(id) is not { } site||site.Health<=0){Food.Stores.Remove(id);continue;}
                 store.Nation=site.Nation;
             }
             Reconcile(store);
@@ -196,10 +216,13 @@ public sealed partial class Simulation
         _morningStores.Clear();
         AgeFreight();
         AgeFoodTransport();
-        var wildStart=start==0?0:System.Diagnostics.Stopwatch.GetTimestamp();
         _inFoodReview=true;
-        using (ProfileTicks?.Track("Food.DayWild")) DayWild();
-        if(start!=0)WildlifeMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(wildStart).TotalMicroseconds;
+        foreach (var step in FoodPass(DayWild(), "Food.DayWild", wildlife:true))
+        {
+            if(start!=0) FoodMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
+            yield return step;
+            start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
+        }
         using (ProfileTicks?.Track("Food.ReviewFieldFood")) ReviewFieldFood();
         if (SliceDue)
         {
@@ -207,11 +230,10 @@ public sealed partial class Simulation
             yield return 0;
             start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
         }
-        using (ProfileTicks?.Track("Food.DayHusbandry")) DayHusbandry();
-        if (SliceDue)
+        foreach (var step in FoodPass(DayHusbandry(), "Food.DayHusbandry"))
         {
             if(start!=0) FoodMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
-            yield return 0;
+            yield return step;
             start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
         }
         long industry=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
@@ -238,7 +260,7 @@ public sealed partial class Simulation
         int checkedStores = 0;
         foreach(var store in Food.Stores.Values)
         {
-            if(store.Site==0||State.Buildings.ContainsKey(store.Site))Reconcile(store);
+            if(store.Site==0||ReviewWorkplace(store.Site)!=null)Reconcile(store);
             if (++checkedStores % 32 != 0 || !SliceDue) continue;
             if (start != 0) FoodMicroseconds += (long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
             yield return 0;
@@ -299,7 +321,16 @@ public sealed partial class Simulation
                     else if(people>=20&&days>7&&!sites.Any(b=>b.Kind==BuildingKind.Granary))Plan(n,BuildingKind.Granary,n.Capital,true);
                 }
             }
-            if(HasLocalInventories&&p.Distribute && Day>p.LastRelief+1)RequestFoodRelief(n.Id,Carriers());
+            if(HasLocalInventories&&p.Distribute && Day>p.LastRelief+1)
+            {
+                foreach (var step in PlanFoodRelief(n.Id,Carriers()))
+                {
+                    if (step != null) break;
+                    if(start!=0) FoodMicroseconds+=(long)System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds;
+                    yield return 0;
+                    start=ProfileTicks==null?0:System.Diagnostics.Stopwatch.GetTimestamp();
+                }
+            }
             if((n.Computer||p.Trade==FoodTrade.Import)&&days< Math.Min(10,p.ReserveDays)&&HasDiplomacy)RequestFoodImport(n.Id,Carriers());
         }
         FinishFoodReview();
@@ -366,11 +397,14 @@ public sealed partial class Simulation
         FoodNotice(n,title+" · "+help);
     }
 
-    public string RequestFoodRelief(int nation) => RequestFoodRelief(nation,null);
+    public string RequestFoodRelief(int nation) => PlanFoodRelief(nation,null).Last()!;
 
-    private string RequestFoodRelief(int nation,List<Citizen>? carriers)
+    // Null is a safe suspension point. A manual order drains the same job
+    // synchronously, and the final item is always the player-facing result.
+    private IEnumerable<string?> PlanFoodRelief(int nation,List<Citizen>? carriers)
     {
-        if(!HasFood || !HasLocalInventories)return "The national stockpile already serves all households.";
+        if(!HasFood || !HasLocalInventories) { yield return "The national stockpile already serves all households."; yield break; }
+        if (SliceDue) yield return null;
         var p=FoodPlan(nation);
         var n=State.Nations[nation];
         var porters=IdleWorkers(nation).Where(ReadyToBuild).Skip(n.Administration.FreeWorkers).ToArray();
@@ -387,7 +421,7 @@ public sealed partial class Simulation
                 c.Id!=n.Leader?.Citizen && n.Expedition?.Settlers.Contains(c.Id)!=true && CanOrder(c,nation) &&
                 State.Buildings.TryGetValue(c.Workplace,out var b) && b.Complete && !b.BlockAutomaticCrew &&
                 b.Priority<=0 && Workers(b.Id)>Math.Max(2,b.MinimumWorkers)).Take(6).ToArray();
-        if(porters.Length==0)return "No free carrier. Release a worker or lower the workforce reserve.";
+        if(porters.Length==0) { yield return "No free carrier. Release a worker or lower the workforce reserve."; yield break; }
         var stores=DeliverySites(nation).Where(b=>b.Health>0 && b.Complete && DepotCapacity(b,Resource.Food)>0 &&
             SettlementOf(b)?.OccupyingNation==null).Select(b=>(Site:b,Door:BuildingEntrance(b),
                 Free:LocalStock(b,Resource.Food)-ReservedAt(b.Id,Resource.Food),Room:FoodSpace(nation,b.Id))).ToArray();
@@ -408,7 +442,8 @@ public sealed partial class Simulation
         }
         foreach(var (key,home) in counts)
         {
-            Point door=State.Buildings.TryGetValue(key,out var b)?BuildingEntrance(b):n.Capital;
+            if (SliceDue) yield return null;
+            Point door=ReviewWorkplace(key) is { } b?BuildingEntrance(b):n.Capital;
             int after=0;
             float afterDistance=-1;
             // Most homes can use their nearest store. Only repeat the
@@ -448,18 +483,20 @@ public sealed partial class Simulation
             foreach(var source in routes.Where(r=>r.Free>Math.Max(3,r.Daily)*5+5 && SameShore(r.Door,dest.Door))
                 .OrderBy(r=>r.Door.DistanceTo(dest.Door)).ThenBy(r=>r.Site.Id))
             {
-                if(TravelRoute(source.Door,dest.Door,nation).Count==0)continue;
+                if (SliceDue) yield return null;
+                if(QueryTravelRoute(source.Door,dest.Door,nation,nameof(RequestFoodRelief)).Count==0)continue;
                 var porter=porters.OrderBy(c=>c.Position.DistanceTo(source.Door)).ThenBy(c=>c.Id)
-                    .FirstOrDefault(c=>SameShore(c.Position,source.Door)&&TravelRoute(c.Position,Entrance(source.Site,c.Id),nation).Count>0);
+                    .FirstOrDefault(c=>SameShore(c.Position,source.Door)&&QueryTravelRoute(c.Position,Entrance(source.Site,c.Id),nation,nameof(RequestFoodRelief)).Count>0);
                 float target=dest.Daily*5+ReservedAt(dest.Site.Id,Resource.Food);
                 if(porter==null || AssignFreight(nation,[porter.Id],source.Site.Id,dest.Site.Id,Resource.Food,
                     Math.Max(3,source.Daily)*4,target,true)==0)continue;
                 porter.Freight!.ReliefSupply=true;
                 carriers?.Add(porter);
                 p.LastRelief=Day;
-                return $"Food dispatched to {dest.Site.Kind} #{dest.Site.Id}.";
+                yield return $"Food dispatched to {dest.Site.Kind} #{dest.Site.Id}.";
+                yield break;
             }
         }
-        return "No accessible depot has both spare food and a nearby shortage.";
+        yield return "No accessible depot has both spare food and a nearby shortage.";
     }
 }

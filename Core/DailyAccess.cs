@@ -28,7 +28,7 @@ public sealed partial class Simulation
     private bool CanShop(Point home,Point door,int nation)
     {
         if(_recordVisits)RememberVisit(new(nation,home,door,false));
-        return TravelRoute(home,door,nation).Count!=0;
+        return QueryTravelRoute(home,door,nation,nameof(CanShop)).Count!=0;
     }
 
     private bool PrepareVisits()
@@ -41,14 +41,14 @@ public sealed partial class Simulation
         }
         if(_nextVisit>=_dailyVisits.Count || FloodAffectsLinks(Day+1))return false;
         int left=(int)Math.Ceiling((double)Day*Rules.TickRate*Rules.SecondsPerDay-Tick);
-        int count=Math.Clamp((_dailyVisits.Count-_nextVisit)/Math.Max(1,left/2)+1,8,64);
+        int count=Math.Clamp((_dailyVisits.Count-_nextVisit)/Math.Max(1,left/2)+1,8,left <= 16 ? 96 : 64);
         while(count-->0 && _nextVisit<_dailyVisits.Count)
         {
             var visit=_dailyVisits[_nextVisit++];
             if(visit.Local)StoreReachable(visit.Nation,visit.From,visit.To,LocalReach);
             else if(TravelBarrier(visit.Nation).Passage is ulong pass &&
                 (_recentRouteRevision!=State.RoadRevision || !_recentRoutes.ContainsKey((visit.From,visit.To,visit.Nation,pass))))
-                TravelRoute(visit.From,visit.To,visit.Nation);
+                QueryTravelRoute(visit.From,visit.To,visit.Nation,nameof(PrepareVisits));
             if(SliceDue)break;
         }
         return true;

@@ -295,7 +295,155 @@ public sealed partial class Simulation
 
     private IEnumerator<byte>? _continuation;
     private long _deadline = long.MaxValue;
-    private bool SliceDue => _deadline != long.MaxValue && System.Diagnostics.Stopwatch.GetTimestamp() >= _deadline;
+    // Only resume jobs that are already suspended. The renderer reads its
+    // own submitted scene. The game must take back ownership before input
+    // dispatch, an inspection of the world, or another call to AdvanceSlice.
+    private bool _canOverlapDraw;
+    private DrawSlice? _drawing;
+
+    // Only the local presentation listener can discard an event before
+    // handing back the world. A replay or a second subscriber is entitled
+    // to the complete event stream, including other nations' activity.
+    private Action<Notice>? _observerNotice;
+    private Action<GameCue, Point, int>? _observerSound;
+
+    internal void ObserveEvents(Action<Notice> log, Action<GameCue, Point, int> play)
+    {
+        void NoticeForViewer(Notice n)
+        {
+            if (n.Nation != ObservationNation) return;
+            if (_drawing is { } draw) draw.DeliverNotice(log, n);
+            else log(n);
+        }
+        void SoundForViewer(GameCue cue, Point at, int nation)
+        {
+            if (cue is GameCue.Archer or GameCue.Infantry) return;
+            if (nation != ObservationNation &&
+                (cue is GameCue.NewAge or GameCue.Discovery || VisibilityAt(ObservationNation, at) != Sight.Visible))
+                return;
+            if (_drawing is { } draw) draw.DeliverSound(play, cue, at, nation);
+            else play(cue, at, nation);
+        }
+        _observerNotice = NoticeForViewer;
+        _observerSound = SoundForViewer;
+        Notified += _observerNotice;
+        Sound += _observerSound;
+    }
+
+    internal DrawSlice? BeginDrawSlice(double milliseconds)
+    {
+        if (!_canOverlapDraw || !TickInProgress || _drawing != null) return null;
+        var slice = new DrawSlice(this, milliseconds);
+        _drawing = slice;
+        if (ThreadPool.UnsafeQueueUserWorkItem(static work => work.Run(), slice, preferLocal: false))
+            return slice;
+        _drawing = null;
+        return null;
+    }
+
+    // One short handoff per held frame. No queued backlog and no speculative
+    // ticks. If the pool is busy when the draw finishes, cancel before the
+    // worker takes ownership. Never touch scene objects on the worker.
+    internal sealed class DrawSlice(Simulation world, double budget)
+    {
+        private readonly int _owner = Environment.CurrentManagedThreadId;
+        private readonly long _start = System.Diagnostics.Stopwatch.GetTimestamp();
+        private readonly object _gate = new();
+        private bool _running;
+        private Action? _callback;
+        private System.Runtime.ExceptionServices.ExceptionDispatchInfo? _fault;
+        private double _work;
+        internal volatile bool Stop;
+
+        // A subscriber can inspect live state (including fog of war). Suspend
+        // the iterator at the call site until the owner has delivered the
+        // event. A notification also ends this slice at the next checkpoint.
+        internal void DeliverNotice(Action<Notice> log, Notice n) => Deliver(() => log(n));
+        internal void DeliverSound(Action<GameCue, Point, int> play, GameCue cue, Point at, int nation) =>
+            Deliver(() => play(cue, at, nation));
+
+        private void Deliver(Action callback)
+        {
+            // An event handler may itself raise another event synchronously.
+            if (Environment.CurrentManagedThreadId == _owner) { callback(); return; }
+            lock (_gate)
+            {
+                Stop = true;
+                _callback = callback;
+                Monitor.Pulse(_gate);
+                while (_callback != null) Monitor.Wait(_gate);
+                _fault?.Throw();
+            }
+        }
+
+        internal void Run()
+        {
+            lock (_gate)
+            {
+                if (Stop) return;
+                _running = true;
+            }
+            var notice = world.Notified;
+            var sound = world.Sound;
+            var strike = world.Strike;
+            long begin = System.Diagnostics.Stopwatch.GetTimestamp();
+            try
+            {
+                double left = budget - System.Diagnostics.Stopwatch.GetElapsedTime(_start, begin).TotalMilliseconds;
+                if (left <= 0 || Stop) return;
+                if (notice != null && notice != world._observerNotice)
+                    world.Notified = n => DeliverNotice(notice, n);
+                if (sound != null && sound != world._observerSound)
+                    world.Sound = (cue, at, owner) => DeliverSound(sound, cue, at, owner);
+                if (strike != null) world.Strike = hit => Deliver(() => strike(hit));
+                if (world.AdvanceSlice(left))
+                    throw new InvalidOperationException("Only the owner may commit a simulation tick.");
+                _work = System.Diagnostics.Stopwatch.GetElapsedTime(begin).TotalMilliseconds;
+            }
+            catch (Exception error)
+            {
+                _fault = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error);
+            }
+            finally
+            {
+                world.Notified = notice;
+                world.Sound = sound;
+                world.Strike = strike;
+                lock (_gate)
+                {
+                    _running = false;
+                    Monitor.Pulse(_gate);
+                }
+            }
+        }
+
+        internal double Finish()
+        {
+            if (Environment.CurrentManagedThreadId != _owner || world._drawing != this)
+                throw new InvalidOperationException("Draw ownership must return to its original caller once.");
+            lock (_gate)
+            {
+                Stop = true;
+                while (_running)
+                {
+                    if (_callback == null) { Monitor.Wait(_gate); continue; }
+                    try { _callback(); }
+                    catch (Exception error)
+                    {
+                        _fault = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error);
+                    }
+                    _callback = null;
+                    Monitor.Pulse(_gate);
+                }
+                world._drawing = null;
+            }
+            _fault?.Throw();
+            return _work;
+        }
+    }
+
+    private bool SliceDue => _deadline != long.MaxValue &&
+        (_drawing is { Stop: true } || System.Diagnostics.Stopwatch.GetTimestamp() >= _deadline);
     public bool TickInProgress => _continuation != null;
 
     public void Advance() => AdvanceSlice(double.PositiveInfinity);
@@ -358,7 +506,12 @@ public sealed partial class Simulation
         _continuation ??= AdvanceTick().GetEnumerator();
         try
         {
-            if (_continuation.MoveNext()) return false;
+            ProfileTicks?.Resume();
+            if (_continuation.MoveNext())
+            {
+                ProfileTicks?.Suspend();
+                return false;
+            }
         }
         catch
         {
@@ -374,18 +527,27 @@ public sealed partial class Simulation
     private IEnumerable<byte> AdvanceTick()
     {
         // Do not retain a snapshot across commands, loads or a failed tick.
+        // Commands and imports can change IDs between updates. Within
+        // a tick, only changes to people and construction affect the indices.
+        if (_rosterNextId != State.NextId) _rosterNextId = -1;
+        if (_deliveryNextId != State.NextId) _deliveryNextId = -1;
         _inTick = true;
         _inLocalTick = HasLocalInventories;
         try { foreach (var step in TickJobs()) yield return step; }
         finally
         {
+            _canOverlapDraw = false;
             _inCivilianWork = false;
             _recordVisits=false;
             _inLocalTick = _projectCarriersCurrent = false;
             _projectCarriers.Clear();
             _storageResearch.Clear();
+            if (_rosterNextId >= 0) _rosterNextId = State.NextId;
+            if (_deliveryNextId >= 0) _deliveryNextId = State.NextId;
+            _reviewRosterCurrent = false;
             _inTick = false;
             FinishFoodReview();
+            _tickWings.Clear();
             _tickTreaties = null;
             _tickOffers = null;
             _researchFactors.Clear();
@@ -419,6 +581,7 @@ public sealed partial class Simulation
         }
         if (Day > State.LastDay)
         {
+            _canOverlapDraw = true;
             StartVisits();
             if (HasLocalInventories) RecountLocalStocks();
             ReviewWeather();
@@ -458,7 +621,8 @@ public sealed partial class Simulation
             }
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.DailyEconomy, profile);
             if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
-            _recordVisits=false;
+            // Keep collecting actual local requests through research, refits
+            // and AI. The tick's finally block closes the recording window.
             foreach (var step in ReviewSettlements())
             {
                 ProfileTicks?.Record(TickStage.SettlementLinks, profile);
@@ -475,6 +639,12 @@ public sealed partial class Simulation
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Labour, profile);
             if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
             ReviewRegionalMovements();
+            if (SliceDue)
+            {
+                ProfileTicks?.Record(TickStage.LocalPolitics, profile);
+                yield return 0;
+                profile = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
             ReviewCommunities();
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.LocalPolitics, profile);
             if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
@@ -509,14 +679,25 @@ public sealed partial class Simulation
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Victory, profile);
             if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
             ReviewCampaignViability();
-            if ((Day - 1) % AtlasIntervalDays == 0) ArchiveAtlas();
+            if ((Day - 1) % AtlasIntervalDays == 0)
+                foreach (var step in ArchiveAtlasSteps())
+                {
+                    ProfileTicks?.Record(TickStage.DailyHistory, profile);
+                    yield return step;
+                    profile = System.Diagnostics.Stopwatch.GetTimestamp();
+                }
             if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.DailyHistory, profile);
-            if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
+            // Return before combat, even if the render is still in progress.
+            _canOverlapDraw = false;
+            if (_drawing != null || SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
         }
 
         bool combat = Tick % Math.Max(1, Rules.TickRate / 2) == 0;
         if (combat)
         {
+            // Let a suspended survey or formation review use a held
+            // draw. Strike resolution stays on the owner thread.
+            _canOverlapDraw = true;
             RefreshPeople();
             if (_recon != null)
             {
@@ -537,6 +718,13 @@ public sealed partial class Simulation
                 profile = System.Diagnostics.Stopwatch.GetTimestamp();
             }
             ProfileTicks?.Detail("Combat.Formations",profile);
+            _canOverlapDraw = false;
+            if (_drawing != null)
+            {
+                ProfileTicks?.Record(TickStage.Combat,profile);
+                yield return 0;
+                profile = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
             long strikes = System.Diagnostics.Stopwatch.GetTimestamp();
             foreach (var step in CombatSteps())
             {
@@ -556,6 +744,7 @@ public sealed partial class Simulation
                 yield return step;
                 profile=System.Diagnostics.Stopwatch.GetTimestamp();
             }
+        _canOverlapDraw = true;
         int batch = Math.Min(4, Rules.TickRate);
         foreach (var step in MoveTravelers(batch))
         {
@@ -575,8 +764,13 @@ public sealed partial class Simulation
             }
             ProfileTicks?.Detail("Food.Tick",foodStart);
         }
+        _canOverlapDraw = false;
+        if (_drawing != null) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
         AdvanceVessels(combat);
         if(HasAges){AirTraffic();AdvanceArmour();SurfaceTraffic();}
+        // The slice already has its stable work list. Suspend at the
+        // existing citizen boundaries and return before service changes.
+        _canOverlapDraw = true;
         if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.Movement, profile);
         if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
         // The traffic pass collected IDs before vessel movement. Read live
@@ -595,8 +789,9 @@ public sealed partial class Simulation
                 Civilian(citizen, Step * batch);
         }
         _inCivilianWork = false;
+        _canOverlapDraw = false;
         if (ProfileTicks is not null) profile = ProfileTicks.Record(TickStage.CivilianWork, profile);
-        if (SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
+        if (_drawing != null || SliceDue) { yield return 0; profile = System.Diagnostics.Stopwatch.GetTimestamp(); }
 
         if (second)
         {
@@ -613,7 +808,13 @@ public sealed partial class Simulation
                 yield return 0;
                 profile=service=System.Diagnostics.Stopwatch.GetTimestamp();
             }
-            ResupplyAtDepots();
+            foreach (var step in ReviewDepotSupply())
+            {
+                ProfileTicks?.Detail("Services.Depot resupply", service);
+                ProfileTicks?.Record(TickStage.Services, profile);
+                yield return 0;
+                profile = service = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
             if (ProfileTicks is not null) service = ProfileTicks.Detail("Services.Depot resupply", service);
             if (SliceDue)
             {
@@ -621,7 +822,7 @@ public sealed partial class Simulation
                 yield return 0;
                 profile = service = System.Diagnostics.Stopwatch.GetTimestamp();
             }
-            foreach (var soldier in State.Citizens.Values)
+            foreach (var soldier in MovementRoster())
             {
                 if (soldier.DeploymentRally is not Point rally || soldier.Unit is null || soldier.Embarked != 0 ||
                     soldier.Moving || soldier.Activity == Activity.Fighting || Time < soldier.NextAction) continue;
@@ -710,9 +911,21 @@ public sealed partial class Simulation
 
     public float Storage(int nation, Resource resource) => resource == Resource.Gold ? float.PositiveInfinity :
         HasLocalInventories || _storage[nation] == 0 && resource is Resource.Wood or Resource.Stone or Resource.Iron
-            ? State.Buildings.Values.Where(b => b.Nation == nation).Sum(b => DepotCapacity(b, resource)) :
+            ? NationalStorage(nation, resource) :
         (_storage[nation] + (resource == Resource.Food ? _foodStorage[nation] : 0)) * Policy(nation).Factor(NationEffect.Storage) *
         ResearchFactor(nation, NationEffect.Storage);
+    private float NationalStorage(int nation, Resource resource)
+    {
+        // A capacity query can run inside a site traversal. Reuse a current
+        // list without regrouping it, and preserve Sum(float)'s double sum.
+        if (!_inTick || _deliveryNextId < 0 || _workSites.Count != State.Buildings.Count ||
+            (uint)nation >= _ownedSites.Count)
+            return State.Buildings.Values.Where(b => b.Nation == nation).Sum(b => DepotCapacity(b, resource));
+        double total = 0;
+        foreach (var site in _ownedSites[nation]) total += DepotCapacity(site,resource);
+        return (float)total;
+    }
+
     public int Beds(int nation) => _beds[nation];
     public int Workers(int building) => _assigned.GetValueOrDefault(building);
     public int Builders(Building site) => site.Complete ? _improvementCrews.GetValueOrDefault(site.Id) : Workers(site.Id);
@@ -750,21 +963,21 @@ public sealed partial class Simulation
     // windows. Never carry a head count across a birth, death or transfer.
     private int[]? _policyPopulation;
     private int[] _foodPopulation = [];
-    // Only reuse these rosters within a single food or study pass. In those
-    // passes jobs, health and inventories change, national allegiances do not.
+    // Keep live people in citizen order. A health, trade or research
+    // change is not a citizenship change. Transfers explicitly invalidate
+    // these buckets. The movement roster handles births and departures.
     private bool _inStudyReview, _reviewRosterCurrent;
-    private int _reviewNextId, _reviewCount;
     private readonly List<List<Citizen>> _reviewRosters=[];
-    private List<Citizen> ReviewRoster(int nation)
+    private List<Citizen> ReviewRoster(int nation, bool national = false)
     {
-        if(!(_inStudyReview || _inFoodReview) || (uint)nation>=State.Nations.Count)return MovementRoster();
-        if(!_reviewRosterCurrent || _reviewCount!=State.Citizens.Count || _reviewNextId!=State.NextId)
+        if(!(_inStudyReview || _inFoodReview || national && _inTick) ||
+            (uint)nation>=State.Nations.Count)return MovementRoster();
+        var people = MovementRoster();
+        if(!_reviewRosterCurrent || _reviewRosters.Count<State.Nations.Count)
         {
             foreach(var roster in _reviewRosters)roster.Clear();
             while(_reviewRosters.Count<State.Nations.Count)_reviewRosters.Add([]);
-            foreach(var c in MovementRoster())_reviewRosters[c.Nation].Add(c);
-            _reviewCount=State.Citizens.Count;
-            _reviewNextId=State.NextId;
+            foreach(var c in people)_reviewRosters[c.Nation].Add(c);
             _reviewRosterCurrent=true;
         }
         return _reviewRosters[nation];
@@ -779,7 +992,7 @@ public sealed partial class Simulation
     {
         _policyPopulation = null;
         _inFoodReview = false;
-        _reviewRosterCurrent=false;
+        if (!_inTick) _reviewRosterCurrent=false;
     }
 
     private IEnumerable<byte> CountPolicyPopulation()
@@ -806,7 +1019,7 @@ public sealed partial class Simulation
     private int CountLiving(int nation)
     {
         int count=0;
-        foreach(var person in ReviewRoster(nation))
+        foreach(var person in ReviewRoster(nation, national:true))
             if(person.Nation==nation && person.Health>0) count++;
         return count;
     }
@@ -856,6 +1069,9 @@ public sealed partial class Simulation
 
     private void RefreshAssignments(WorkforceReview? review = null)
     {
+        // An explicit refresh after a command or import can follow a
+        // same-size ownership change without allocating a new object ID.
+        if (!_inTick) _deliveryNextId = _rosterNextId = -1;
         _assigned.Clear();
         _improvementCrews.Clear();
         _residents.Clear();
@@ -871,7 +1087,7 @@ public sealed partial class Simulation
             if (site.Complete && CountCapacity(site) > 0)
                 review?.Nations[site.Nation].Homes.Add(site);
         }
-        foreach (var citizen in State.Citizens.Values)
+        foreach (var citizen in MovementRoster())
         {
             if (citizen.Health <= 0)
                 continue;
@@ -900,6 +1116,7 @@ public sealed partial class Simulation
             NextAction = Time + id % 7 * 0.23f
         };
         State.Citizens.Add(id, citizen);
+        _rosterNextId = -1;
         return citizen;
     }
 

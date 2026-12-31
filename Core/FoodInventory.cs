@@ -88,7 +88,7 @@ public sealed partial class Simulation
     {
         if(!HasFood)return null;
         if(!HasLocalInventories)site=0;
-        else if(!State.Buildings.TryGetValue(site,out var b)||b.Nation!=nation||b.Health<=0||!b.Complete)return null;
+        else if(ReviewWorkplace(site) is not { } b||b.Nation!=nation||b.Health<=0||!b.Complete)return null;
         int id=site==0?-1-nation:site;
         if(!Food.Stores.TryGetValue(id,out var store))
             Food.Stores.Add(id,store=new(){Nation=nation,Site=site});
@@ -178,7 +178,7 @@ public sealed partial class Simulation
     // typed operation can reserve or spend them again. No second pool of food.
     private void Reconcile(FoodStore store,bool meals=false)
     {
-        float actual=store.Site==0?State.Nations[store.Nation].Amount(Resource.Food):LocalStock(State.Buildings[store.Site],Resource.Food);
+        float actual=store.Site==0?State.Nations[store.Nation].Amount(Resource.Food):LocalStock(ReviewWorkplace(store.Site) ?? State.Buildings[store.Site],Resource.Food);
         float difference=actual-store.Edible;
         if(difference>.0001f)Append(store,FoodKind.Provisions,difference,1,store.Nation);
         if(difference<-.0001f)
@@ -191,7 +191,7 @@ public sealed partial class Simulation
     {
         if(s.Site!=0)
         {
-            var b=State.Buildings[s.Site];
+            var b=ReviewWorkplace(s.Site) ?? State.Buildings[s.Site];
             b.Inventory??=new float[Nation.ResourceCount];
             b.Inventory[0]=Math.Max(0,b.Inventory[0]+delta);
         }
@@ -200,7 +200,7 @@ public sealed partial class Simulation
     }
     private float FreeSpace(FoodStore s)
     {
-        float cap=s.Site==0?Storage(s.Nation,Resource.Food):DepotCapacity(State.Buildings[s.Site],Resource.Food);
+        float cap=s.Site==0?Storage(s.Nation,Resource.Food):DepotCapacity(ReviewWorkplace(s.Site) ?? State.Buildings[s.Site],Resource.Food);
         return Math.Max(0,cap-s.Bulk);
     }
     public float FoodSpace(int nation,int store)
@@ -212,7 +212,7 @@ public sealed partial class Simulation
         float capacity,edible;
         if(local)
         {
-            if(!State.Buildings.TryGetValue(store,out var b)||b.Nation!=nation||!b.Complete||b.Health<=0)return 0;
+            if(ReviewWorkplace(store) is not { } b||b.Nation!=nation||!b.Complete||b.Health<=0)return 0;
             capacity=DepotCapacity(b,Resource.Food);
             if(capacity<=0)return 0;
             edible=LocalStock(b,Resource.Food);

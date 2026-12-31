@@ -131,9 +131,15 @@ internal sealed partial class UnitView
                 _buffer = new float[Math.Max(16, count + count / 4) * Stride];
         }
 
-        public void Put(Transform3D pose, Color color, Color joints=default, bool linear=false)
+        internal int Count => _used;
+
+        // Only packed rank meshes use the extra four joint channels.
+        internal Point RankPosition(int slot) => new(_buffer[slot*Stride+3],_buffer[slot*Stride+11]);
+        internal void UploadRanks() => _mesh.Buffer = _buffer;
+
+        public void Put(Transform3D pose, Color color, Color joints=default, bool linear=false, int slot=-1)
         {
-            int offset = _used++ * Stride;
+            int offset = (slot < 0 ? _used++ : slot) * Stride;
             if (offset == _buffer.Length)
             {
                 int capacity = _buffer.Length / Stride;
@@ -441,7 +447,12 @@ internal sealed partial class UnitView
         // animated pose and equipment. Hysteresis keeps the boundary stable.
         _crowd=dynamicLod && !_distant && pixels<(_crowd?42:38) &&
             _drawnCitizens.Count>(_crowd?760:950);
-        _rigs.Clear();
+        // Reuse the populated formation slots. Clearing thousands of
+        // references only to overwrite each slot twice wastes a full pass.
+        System.Runtime.InteropServices.CollectionsMarshal.SetCount(_rigs, _crowd ? _drawnCitizens.Count : 0);
+        _presentedRanks.Clear();
+        _rankElapsed = 0;
+        _rankRate = Math.Max(0,speed) * _sim.Rules.TickRate;
         Span<int> ordinary=stackalloc int[(int)Rig.Articulated];
         ordinary.Clear();
         int packed=0,closeCount=0;
@@ -455,7 +466,7 @@ internal sealed partial class UnitView
             radius*=1-.63f*density;
             // Neighbours often belong to the same wing. Resolve each run once
             // and reuse that exact result for the pose pass in this frame.
-            int previousWing=0;
+            int previousWing=0, rigIndex=0;
             Wing? wing=null;
             foreach(var c in _drawnCitizens)
             {
@@ -474,7 +485,7 @@ internal sealed partial class UnitView
                     ordinary[(int)rig]++;
                     packed++;
                 }
-                _rigs.Add((rig,wing,!close));
+                _rigs[rigIndex++]=(rig,wing,!close);
             }
         }
         for(int i=0;i<ordinary.Length;i++)_rankBodies[i].Begin(ordinary[i]);

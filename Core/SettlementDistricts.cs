@@ -20,8 +20,7 @@ public sealed partial class Simulation
     {
         if (!State.Settlements.Values.Any(t => !t.Capital && (t.AbandonedDay is null || t.District is not null))) return;
         var rules = Rules.Settlements;
-        var residents = State.Citizens.Values.Where(p => p.Health > 0 && State.Buildings.ContainsKey(p.Home))
-            .ToLookup(p => State.Buildings[p.Home].Settlement);
+        var residents = TownResidents();
         var hubs = State.Settlements.Values.Where(t => t.District is { Joined: true })
             .Select(t => t.District!.Hub).ToHashSet();
         bool changed = false;

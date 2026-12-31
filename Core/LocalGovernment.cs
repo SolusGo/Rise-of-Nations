@@ -41,10 +41,9 @@ public sealed partial class Simulation
 
     internal void ReviewLocalGovernments()
     {
-        var occupants = State.Citizens.Values.Where(p => p.Health > 0 && State.Buildings.ContainsKey(p.Home))
-            .ToLookup(p => State.Buildings[p.Home].Settlement);
+        var occupants = TownResidents();
         var sites = State.Buildings.Values.Where(b => b.Complete && b.Health > 0).ToLookup(b => b.Settlement);
-        var hired = State.Citizens.Values.Where(p => p.Health > 0 && p.Workplace != 0).ToLookup(p => p.Workplace);
+        var hired = MovementRoster().Where(p => p.Health > 0 && p.Workplace != 0).ToLookup(p => p.Workplace);
         foreach (var town in State.Settlements.Values.Where(s => s.AbandonedDay is null))
         {
             var residents = occupants[town.Id].ToArray();

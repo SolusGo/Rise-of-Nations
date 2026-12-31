@@ -50,10 +50,13 @@ public sealed partial class Simulation
         "counterweights" => 3, "field-cannons" => 2.8f, "industrial-artillery" => 3.5f, _ => .72f
     };
     public static Resource Ammunition(Citizen c)=>Firearm(c)?Resource.Steel:Resource.Wood;
-    public string? RefitProblem(int owner,Citizen c,Armament design)
+    public string? RefitProblem(int owner,Citizen c,Armament design) =>
+        RefitProblem(owner,c,design,explain:true);
+
+    private string? RefitProblem(int owner,Citizen c,Armament design,bool explain)
     {
         if(!HasAges||!AgeBook.Current.Armaments.Contains(design)||c.Nation!=owner||c.Unit!=design.Role||
-            !State.Citizens.TryGetValue(c.Id,out var found)||found!=c||c.Health<=0)return "Wrong service role";
+            !TryFighter(c.Id,out var found)||found!=c||c.Health<=0)return "Wrong service role";
         if(!State.Nations[owner].Research.Completed.Contains(design.Id))return "Study "+Rules.Technologies[design.Id].Name;
         if(c.Field is {Captor:>=0} or {Routed:true})return "Unavailable for training";
         if(c.Field is {WeaponTicks:>0} or {Training:>0})return "Already training";
@@ -64,14 +67,21 @@ public sealed partial class Simulation
         if(c.Kit?.Seconds>0)return "Already training";
         if(c.Embarked!=0||c.Moving||c.Activity==Activity.Fighting||c.RamBlows>0)return "Return to a safe garrison";
         if(RefitSite(c)==null)return "Halt within 12 m of a friendly barracks";
-        if(!CanPayNearby(owner,design.Cost,c.Position))return "Supply "+string.Join(", ",design.Cost.Select(x=>$"{x.Value} {x.Key}"));
+        if(!CanPayNearby(owner,design.Cost,c.Position))return !explain ? "Supply" : "Supply "+string.Join(", ",design.Cost.Select(x=>$"{x.Value} {x.Key}"));
         return null;
     }
-    private Building? RefitSite(Citizen c)=>_sites.Around(c.Position,12).FirstOrDefault(s=>s.Nation==c.Nation&&
-        s.Kind==BuildingKind.Barracks&&s.Complete&&s.Health>0&&s.Position.DistanceTo(c.Position)<=12&&SameShore(s.Position,c.Position));
+    private Building? RefitSite(Citizen c)
+    {
+        foreach (var cell in _sites.NearbyCells(c.Position, 12))
+        foreach (var site in cell)
+            if (site.Nation == c.Nation && site.Kind == BuildingKind.Barracks && site.Complete &&
+                site.Health > 0 && site.Position.DistanceTo(c.Position) <= 12 && SameShore(site.Position, c.Position))
+                return site;
+        return null;
+    }
     public bool BeginRefit(int owner,Citizen c,Armament design)
     {
-        if(RefitProblem(owner,c,design)!=null)return false;
+        if(RefitProblem(owner,c,design,explain:false)!=null)return false;
         foreach(var (r,v) in design.Cost)SpendNear(owner,r,v,c.Position);
         var kit=c.Kit??=new();
         kit.Pending=design.Id;kit.Seconds=(int)Math.Ceiling(design.Days*Rules.SecondsPerDay);

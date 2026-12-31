@@ -83,7 +83,8 @@ public sealed partial class Simulation
         if (!Terrain.Walkable(door) || BlocksMovement(nation, door))
             return "Leave walkable ground in front of the entrance";
 
-        foreach (var site in _sites.Around(at, 10))
+        foreach (var cell in _sites.NearbyCells(at, 10))
+        foreach (var site in cell)
         {
             if (site.Health <= 0 || site.Kind is BuildingKind.Road or BuildingKind.Farm || IsRampart(site.Kind))
                 continue;
@@ -141,6 +142,38 @@ public sealed partial class Simulation
         }
     }
 
+    // Price directed edges independently of a particular household's remaining
+    // range. Adjacent homes often expand the same courtyard. Drop collisions
+    // and never reuse a crossing across road, gate or weather changes.
+    private struct CourtyardEdge
+    {
+        public Point From, To;
+        public int Nation, Revision;
+        public ulong Passage;
+        public float Cost;
+        public bool Valid;
+    }
+
+    private CourtyardEdge[]? _courtyardEdges;
+
+    private float CourtyardPrice(Point from, Point to, RouteObstacles obstacle, RoadNetwork roads)
+    {
+        if (!ReuseRoutes || obstacle.Passage is not ulong pass ||
+            obstacle.StaticRevision != State.RoadRevision)
+            return Navigation.Clear(from, to, obstacle) ? roads.SegmentCost(from, to) : float.PositiveInfinity;
+
+        var edges = _courtyardEdges ??= new CourtyardEdge[8192];
+        ref var edge = ref edges[HashCode.Combine(from.X, from.Y, to.X, to.Y) & (edges.Length - 1)];
+        if (edge.Valid && edge.From == from && edge.To == to && edge.Nation == obstacle.Nation &&
+            edge.Revision == State.RoadRevision && edge.Passage == pass) return edge.Cost;
+        float price = Navigation.Clear(from, to, obstacle) ? roads.SegmentCost(from, to) : float.PositiveInfinity;
+        edge = new() { From = from, To = to, Nation = obstacle.Nation, Revision = State.RoadRevision,
+            Passage = pass, Cost = price, Valid = true };
+        return price;
+    }
+
+    private readonly Building[] _courtyardSites = new Building[12];
+
     // The ordinary grid and a detour around a single footprint both missed
     // the catchment. Connect visible corners of nearby buildings, bounded to
     // the closest twelve so that dense capitals cannot trigger a citywide scan.
@@ -151,10 +184,32 @@ public sealed partial class Simulation
         spots[0] = from;
         spots[1] = to;
         int count = 2;
-        foreach (var site in _sites.Around(centre, from.DistanceTo(to) * .5f + 8)
-            .Where(b => b.Complete && b.Health > 0 && Rules.Buildings[b.Kind].FootprintWidth > 0)
-            .OrderBy(b => b.Position.DistanceTo(from) + b.Position.DistanceTo(to)).ThenBy(b => b.Id).Take(12))
+        float radius = from.DistanceTo(to) * .5f + 8;
+        Span<float> scores = stackalloc float[12];
+        int sites = 0;
+        foreach (var cell in _sites.NearbyCells(centre, radius))
+        foreach (var site in cell)
         {
+            if (!site.Complete || site.Health <= 0 || Rules.Buildings[site.Kind].FootprintWidth <= 0) continue;
+            float score = site.Position.DistanceTo(from) + site.Position.DistanceTo(to);
+            int at = sites;
+            while (at > 0 && (scores[at-1] > score || scores[at-1] == score && _courtyardSites[at-1].Id > site.Id))
+            {
+                if (at < scores.Length)
+                {
+                    scores[at] = scores[at-1];
+                    _courtyardSites[at] = _courtyardSites[at-1];
+                }
+                at--;
+            }
+            if (at == scores.Length) continue;
+            scores[at] = score;
+            _courtyardSites[at] = site;
+            if (sites < scores.Length) sites++;
+        }
+        for (int j = 0; j < sites; j++)
+        {
+            var site = _courtyardSites[j];
             if (BuildingFootprint(site.Kind, site.Position) is not Footprint area) continue;
             var extent = area.HalfExtents + new Point(.25f, .25f);
             for (int x = -1; x <= 1; x += 2)
@@ -181,7 +236,6 @@ public sealed partial class Simulation
                 if (lowerBound < minimum && lowerBound <= LocalReach) (next, minimum) = (i, lowerBound);
             }
             if (next < 0) return false;
-            if (next == 1) return true;
             float spent = costs[next];
             costs[next] = -1;
             for (int i = 1; i < count; i++)
@@ -190,10 +244,12 @@ public sealed partial class Simulation
                 // Even a fully paved edge must improve the price and
                 // leave enough range for this corner to be considered.
                 float best = spent + roads.MinimumSegmentCost(spots[next], spots[i]);
-                if (best >= costs[i] || best + remaining[i] > LocalReach ||
-                    !Navigation.Clear(spots[next], spots[i], obstacle)) continue;
-                float price = spent + roads.SegmentCost(spots[next], spots[i]);
-                if (price < costs[i] && price <= LocalReach) costs[i] = price;
+                if (best >= costs[i] || best + remaining[i] > LocalReach) continue;
+                float price = spent + CourtyardPrice(spots[next], spots[i], obstacle, roads);
+                if (price >= costs[i] || price > LocalReach) continue;
+                // This query only needs a feasible walk, not the cheapest one.
+                if (i == 1) return true;
+                costs[i] = price;
             }
         }
     }

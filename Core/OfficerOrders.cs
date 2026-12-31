@@ -51,7 +51,7 @@ public sealed partial class FieldService
 public sealed partial class Simulation
 {
     private bool InCommand(Citizen c,Wing w) =>
-        State.Citizens.TryGetValue(w.Officer,out var leader) && leader.Field is {Routed:false,Captor:<0} &&
+        TryFighter(w.Officer,out var leader) && leader.Field is {Routed:false,Captor:<0} &&
         leader.Field.Wing==w.Id && FieldFit(leader,w.Nation) && c.Position.DistanceTo(leader.Position)<=CommandRange(leader);
 
     public string OfficerApproach(Wing w) => w.Trait switch

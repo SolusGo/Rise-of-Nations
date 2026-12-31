@@ -109,7 +109,23 @@ public sealed partial class Simulation
         }
     }
 
+    // Door geometry depends only on the design and immutable ground. Use
+    // the full position as well as the ID because planning reuses NextId
+    // for several hypothetical sites. Gate and route tests remain live.
+    private readonly record struct SiteDoor(int Id, BuildingKind Kind, Point At, Point Door);
+    private SiteDoor[]? _doors;
     public Point BuildingEntrance(Building building)
+    {
+        if (building.Id <= 0) return ResolveDoor(building);
+        var doors = _doors ??= new SiteDoor[4096];
+        ref var entry = ref doors[building.Id & (doors.Length - 1)];
+        if (entry.Id == building.Id && entry.Kind == building.Kind && entry.At == building.Position)
+            return entry.Door;
+        entry = new(building.Id, building.Kind, building.Position, ResolveDoor(building));
+        return entry.Door;
+    }
+
+    private Point ResolveDoor(Building building)
     {
         var doorway = building.Position + new Point(0, EntranceDepth(building.Kind));
         if (Terrain.Walkable(doorway)) return doorway;
@@ -152,23 +168,42 @@ public sealed partial class Simulation
             ? candidate.Apron : null;
     }
 
-    public IEnumerable<EntranceLink> EntranceLinks()
+    public IEnumerable<EntranceLink> EntranceLinks() => EntranceLinks(-1);
+
+    internal IEnumerable<EntranceLink> EntranceLinks(int observer)
     {
         foreach (var building in State.Buildings.Values)
         {
-            if (building.Kind == BuildingKind.Road || building.Health <= 0)
-                continue;
+            if (building.Kind == BuildingKind.Road || building.Health <= 0 ||
+                observer >= 0 && !CanSeeBuilding(observer, building)) continue;
             Point door = BuildingEntrance(building);
-            Point apron = RoadApron(building);
-            var road = _sites.Around(apron, EntranceApproach).Where(site =>
-                    site.Kind == BuildingKind.Road && site.Nation == building.Nation && site.Health > 0 &&
-                    site.Position.Y >= apron.Y - 0.35f && MathF.Abs(site.Position.X - apron.X) <= 1.95f &&
-                    site.Position.DistanceTo(apron) <= 1.85f && Navigation.Clear(door, site.Position))
-                .OrderByDescending(site => site.Complete).ThenBy(site => site.Position.DistanceTo(apron)).ThenBy(site => site.Id)
-                .FirstOrDefault();
-            if (road is not null)
+            // Determine the actual connection before applying fog to the road.
+            // A hidden winner must never make a different connection appear.
+            if (EntranceRoad(building, door) is { } road && (observer < 0 || CanSeeBuilding(observer, road)))
                 yield return new EntranceLink(building, road, door);
         }
+    }
+
+    // One scan of the same spatial cells. Keep completed roads first, then
+    // compare the original (rounded) distances and finally the stable ID.
+    private Building? EntranceRoad(Building building, Point door)
+    {
+        Point apron = RoadApron(building);
+        Building? best = null;
+        float distance = float.PositiveInfinity;
+        foreach (var cell in _sites.NearbyCells(apron, EntranceApproach))
+        foreach (var road in cell)
+        {
+            if (road.Kind != BuildingKind.Road || road.Nation != building.Nation || road.Health <= 0 ||
+                road.Position.Y < apron.Y - .35f || MathF.Abs(road.Position.X - apron.X) > 1.95f) continue;
+            float d = road.Position.DistanceTo(apron);
+            if (d > 1.85f || !Navigation.Clear(door, road.Position)) continue;
+            if (best != null && (best.Complete != road.Complete ? best.Complete :
+                    distance < d || distance == d && best.Id <= road.Id)) continue;
+            best = road;
+            distance = d;
+        }
+        return best;
     }
 
     private Point RoadApron(Building building) => building.Position +
@@ -180,6 +215,14 @@ public sealed partial class Simulation
 
     public List<Point> TravelRoute(Point from, Point to, int nation = 0,
         [System.Runtime.CompilerServices.CallerMemberName] string caller = "")
+    {
+        var route=QueryTravelRoute(from,to,nation,caller);
+        return route as List<Point> ?? new List<Point>(route);
+    }
+
+    // Movement must own a mutable list, while retail and settlement checks
+    // only read the result. Keep both on the same route and profiling path.
+    private IReadOnlyList<Point> QueryTravelRoute(Point from,Point to,int nation,string caller)
     {
         long start = ProfileTicks is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         var route = FindTravelRoute(from, to, nation);
@@ -200,7 +243,7 @@ public sealed partial class Simulation
             TravelRoute(from,to,nation);
     }
 
-    private List<Point> FindTravelRoute(Point from, Point to, int nation)
+    private IReadOnlyList<Point> FindTravelRoute(Point from, Point to, int nation)
     {
         var obstacles = TravelBarrier(nation);
         if (ReuseRoutes && obstacles.Passage is ulong passage)
@@ -215,7 +258,7 @@ public sealed partial class Simulation
             if (_recentRoutes.TryGetValue(key, out var path))
             {
                 if (ProfileTicks is not null) ProfileTicks.RouteHits++;
-                return [..path];
+                return path;
             }
             var computed = RouteViaGates(from, to, nation, obstacles);
             if (computed.Count <= 32)

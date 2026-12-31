@@ -4,7 +4,7 @@ public sealed partial class Simulation
 {
     private IEnumerable<byte> DevelopNations()
     {
-        var peopleByNation = State.Citizens.Values.Where(c => c.Health > 0).ToLookup(c => c.Nation);
+        var peopleByNation = MovementRoster().Where(c => c.Health > 0).ToLookup(c => c.Nation);
         var sitesByNation = State.Buildings.Values.Where(b => b.Health > 0).ToLookup(b => b.Nation);
         foreach (var nation in State.Nations)
         {
@@ -43,6 +43,11 @@ public sealed partial class Simulation
                 Plan(nation, BuildingKind.House, nation.HousingArea?.Center ?? nation.Capital, true);
             if (ProfileTicks is not null) mark = ProfileTicks.Decision(nation.Computer ? "Housing" : "Player housing", mark);
             if (!nation.Computer) continue;
+            if (SliceDue)
+            {
+                yield return 0;
+                if (ProfileTicks != null) mark = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
             ReviewServicePay(nation, people);
             OpenServiceLane(nation, buildings, people);
             if (ProfileTicks is not null) mark = ProfileTicks.Decision("Service", mark);
@@ -60,6 +65,11 @@ public sealed partial class Simulation
             }
 
             if (ProfileTicks is not null) mark = ProfileTicks.Decision("Research and logistics", mark);
+            if (SliceDue)
+            {
+                yield return 0;
+                if (ProfileTicks != null) mark = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
             var focusPolicy = Policy(nation.Id).Government.Focus;
             var priority = new List<BuildingKind>();
             bool foodPressure = FoodPressure(nation, people.Length);
@@ -180,6 +190,14 @@ public sealed partial class Simulation
             if (ordinaryPlan || expandMarket)
                 foreach (var kind in priority)
                 {
+                    // Several failed site searches can coincide with dawn.
+                    // Resume at the next design without restarting the search.
+                    if (SliceDue)
+                    {
+                        long paused = ProfileTicks == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
+                        yield return 0;
+                        if (paused != 0) mark += System.Diagnostics.Stopwatch.GetTimestamp() - paused;
+                    }
                     bool payday = kind == BuildingKind.Marketplace && wagePressure &&
                         (Count(kind) > 0 || HasAges && !foodPressure && NeedsMarketIncome(nation)) &&
                         !buildings.Any(b => b.Kind == kind && !b.Complete) && (buildings.Count(b => !b.Complete) == 2 ||
@@ -204,6 +222,11 @@ public sealed partial class Simulation
                         PlanOutlyingMarket(nation, buildings)) break;
                 }
             if (ProfileTicks is not null) mark = ProfileTicks.Decision("Construction", mark);
+            if (SliceDue)
+            {
+                yield return 0;
+                if (ProfileTicks != null) mark = System.Diagnostics.Stopwatch.GetTimestamp();
+            }
             DirectTroops(nation, buildings, people);
             if (ProfileTicks is not null) mark = ProfileTicks.Decision("Forces", mark);
             if (Day % 3 == nation.Id % 3) PlanMonument(nation, buildings, people.Length, strategy);
@@ -346,7 +369,9 @@ public sealed partial class Simulation
     {
         // A food review may request a granary in a Timeless campaign.
         // Only the Ages catalogue contains that construction plan.
-        if (!Rules.Buildings.TryGetValue(kind, out var rule) || !nation.CanAfford(rule.Cost))
+        if (!Rules.Buildings.TryGetValue(kind, out var rule) || !nation.CanAfford(rule.Cost) ||
+            BuildLock(nation.Id, kind) != null || kind == BuildingKind.FreightStation && !HasLocalInventories ||
+            rule.Technology is { } technology && !nation.Research.Completed.Contains(technology))
             return false;
         // In Ages, basic work sites need no deposit. A struggling settlement
         // should not send its founding crew to another shore for local stone.
@@ -360,7 +385,7 @@ public sealed partial class Simulation
         Point? best = null;
         float score = float.PositiveInfinity;
         float turn = RandomInt(nation.Id * 1823 + (int)Tick, 314) / 50f;
-        var customers = kind != BuildingKind.PowerStation ? [] : State.Buildings.Values.Where(b =>
+        var customers = kind != BuildingKind.PowerStation ? [] : ReviewSites(nation.Id).Where(b =>
             b.Nation == nation.Id && b.Health > 0 && b.Position.DistanceTo(focus) <= GridRadius + 33 &&
             (b.Factory is { LastWorkedDay: > 0 } op && Day - op.LastWorkedDay <= 5 ||
              HasFood && HasAges && b.Complete && Food.Workshops.TryGetValue(b.Id,out var kitchen) &&
@@ -374,7 +399,7 @@ public sealed partial class Simulation
         Point? sharedGrid=null;
         float sharedScore=float.PositiveInfinity,sharedExposure=0,bestExposure=0;
         Building[] airSensitive = rule.Recipe is null && (kind != BuildingKind.House || !nation.Computer) ? [] :
-            State.Buildings.Values.Where(site => site.Health > 0 && site.Position.DistanceTo(focus) < 60 &&
+            _sites.Around(focus, 60).Where(site => site.Health > 0 && site.Position.DistanceTo(focus) < 60 &&
                 (rule.Recipe is null ? Rules.Buildings[site.Kind].Recipe is not null : Capacity(site) > 0) &&
                 (site.Nation == nation.Id || VisibilityAt(nation.Id, site.Position) == Sight.Visible)).ToArray();
         // A full inner ring must not strand a nation without a school.
@@ -384,11 +409,16 @@ public sealed partial class Simulation
             var p = focus + Point.Polar(turn + i * 2.399963f, 1 + MathF.Sqrt(i) * 3.3f);
             if (kind == BuildingKind.House && nation.Computer && nation.HousingArea is HousingZone zone && !zone.Contains(p, rule.Radius))
                 continue;
-            if (PlacementProblem(nation.Id, kind, p, checkFunds: false, overseas: false, planning: true) is not null)
+            // Only fields and power stations can earn a distance discount.
+            // For all other sites, exposure is nonnegative and ties keep
+            // the previous winner. Compare the actual rounded distance.
+            float distance = p.DistanceTo(focus);
+            if (distance >= score && kind is not (BuildingKind.Farm or BuildingKind.PowerStation)) continue;
+            if (SiteProblem(nation.Id, kind, p, checkFunds: false, overseas: false, planning: true) is not null)
                 continue;
             if (!nation.Computer && kind == BuildingKind.House && HousingTown(nation.Id, p)?.Center != focus)
                 continue;
-            float rank = p.DistanceTo(focus) - (kind == BuildingKind.Farm ? Terrain.Fertility(p) * 28 : 0);
+            float rank = distance - (kind == BuildingKind.Farm ? Terrain.Fertility(p) * 28 : 0);
             float exposure = 0;
             foreach (var nearby in airSensitive)
                 exposure = Math.Max(exposure, ExposureAtDistance(p.DistanceTo(nearby.Position)));

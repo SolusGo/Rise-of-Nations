@@ -60,10 +60,10 @@ internal sealed partial class Minimap
         if (Detail == MapDetail.Tactical) _pulses?.Add(signal);
     }
 
-    private void CountFormation(Citizen person)
+    private void CountFormation(Citizen person, Vector2 pixel)
     {
         if (_lastObserver != 0 || person.Nation != 0 || person.Health <= 0 || person.Embarked != 0) return;
-        var tile = (Vector2I)(Pixel(person.Position) / 15).Floor();
+        var tile = (Vector2I)(pixel / 15).Floor();
         var count = _formations.GetValueOrDefault(tile);
         _formations[tile] = (count.Count + 1, count.Sum + person.Position);
     }

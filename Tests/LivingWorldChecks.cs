@@ -1745,10 +1745,12 @@ internal static class LivingWorldChecks
         var proposal = negotiated.ProposeTreaty(0, 1, TreatyKind.WhitePeace, tribute: 5, settlementTerms: terms);
         Check(proposal.Offer is not null && negotiated.State.Settlements[id].Nation == 0,
             "An unsigned treaty does not change legal ownership");
-        var pending = Simulation.Load(rules, negotiated.Save());
         int offerId = proposal.Offer!.Id;
-        // Compare ratification during a census with an uncached pending-offer reload.
+        // Take the snapshot after the poll. Both branches need the same
+        // serialized election data, but only the live branch should have
+        // the in-memory population counts when the transfer is ratified.
         negotiated.VerifyPolicyCensus();
+        var pending = Simulation.Load(rules, negotiated.Save());
         Check(negotiated.AnswerTreaty(1, offerId, true) is null && pending.AnswerTreaty(1, offerId, true) is null &&
             negotiated.Save() == pending.Save() && negotiated.State.Settlements[id].Nation == 1 &&
             negotiated.State.Settlements[id].FoodCharterDay == negotiated.Day && negotiated.Population(1) == 15 &&

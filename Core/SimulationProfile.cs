@@ -12,12 +12,23 @@ public sealed class SimulationProfile
     private readonly long[] _samples = new long[Enum.GetValues<TickStage>().Length];
     private readonly long[] _total = new long[Enum.GetValues<TickStage>().Length];
     private readonly long[] _worst = new long[Enum.GetValues<TickStage>().Length];
-    internal readonly struct Scope(SimulationProfile profile, string name, long start) : IDisposable
+    // A timed scope (for example one AI nation) can now straddle an
+    // input poll or a render. Attribute only the work inside AdvanceSlice.
+    private long _suspendedAt, _heldTicks;
+    internal void Suspend() => _suspendedAt = Stopwatch.GetTimestamp();
+    internal void Resume()
     {
-        public void Dispose() => profile.Detail(name, start);
+        if (_suspendedAt == 0) return;
+        _heldTicks += Stopwatch.GetTimestamp() - _suspendedAt;
+        _suspendedAt = 0;
     }
 
-    internal Scope Track(string name) => new(this, name, Stopwatch.GetTimestamp());
+    internal readonly struct Scope(SimulationProfile profile, string name, long start) : IDisposable
+    {
+        public void Dispose() => profile.Detail(name, start + profile._heldTicks);
+    }
+
+    internal Scope Track(string name) => new(this, name, Stopwatch.GetTimestamp() - _heldTicks);
     public bool Detailed { get; set; } = true;
     public TickStage LastStage, PreviousStage, PeakStage;
     public double PeakMs, DetailMs, RouteMs;

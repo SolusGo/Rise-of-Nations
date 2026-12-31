@@ -25,7 +25,8 @@ internal sealed partial class UnitView
         bool retreat=active && wing!.Action is Manoeuvre.FallBack or Manoeuvre.Retreat;
         bool ready=active && wing!.Fire==FireRule.Volley && !wing.Melee && Simulation.Bow(c)
             && (c.Unit==UnitKind.Slinger || Simulation.Arrows(c)>0) && !c.Moving;
-        bool deployed=FieldGun(c) && !c.Moving && wing?.Packed!=true &&
+        bool gun=FieldGun(c);
+        bool deployed=gun && !c.Moving && wing?.Packed!=true &&
             (wing==null || wing.PackUntil<=_sim.Tick) && _sim.Tick-(c.Kit?.LastMove??0)>=_sim.Rules.TickRate*2;
         bool cheering=alive && !c.Moving && c.Activity!=Activity.Fighting &&
             _sim.State.VictoryOutcome is { } victory && victory.Winners.Contains(c.Nation);
@@ -45,7 +46,7 @@ internal sealed partial class UnitView
             if(field.ShieldUp && !pose.ShieldWasUp)Cue(BattleCue.RaiseShield);
             if(field.Braced && !pose.WasBraced)Cue(BattleCue.Brace);
             if(volley>.25f && !pose.WasDrawing && c.Unit==UnitKind.Archer && !Simulation.Firearm(c))Cue(BattleCue.Draw);
-            if(deployed!=pose.Unlimbered && FieldGun(c))Cue(BattleCue.Carriage);
+            if(deployed!=pose.Unlimbered && gun)Cue(BattleCue.Carriage);
             if(retreat && !pose.Withdrawing && officer)Cue(BattleCue.Withdraw);
             if(cheering && !pose.Won)Cue(BattleCue.Cheer);
             if(pose.PriorHorse>0 && field.Horse<pose.PriorHorse-3)
@@ -67,7 +68,8 @@ internal sealed partial class UnitView
         bool secondary=field.Sidearm || wing?.Melee==true && Simulation.Bow(c);
         if(initial || dt>0)
         {
-            if(!initial && (pose.Weapon!=Simulation.Weapon(c) || pose.Secondary!=secondary))
+            var weapon=Simulation.Weapon(c);
+            if(!initial && (pose.Weapon!=weapon || pose.Secondary!=secondary))
             {
                 pose.SwapAge=0;
                 Cue(BattleCue.Armour);
@@ -83,7 +85,7 @@ internal sealed partial class UnitView
             pose.PriorHorse=field.Horse;
             pose.Won=cheering;
             pose.Secondary=secondary;
-            pose.Weapon=Simulation.Weapon(c);
+            pose.Weapon=weapon;
         }
         pose.Officer=officer;
         bool loading=active && field.GunCrew>0 && field.LoaderUntil>_sim.Tick;

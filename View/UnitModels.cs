@@ -229,11 +229,14 @@ internal static partial class UnitModels
         }
     });
 
-    private static Mesh Mesh(Action<SurfaceTool> geometry)
+    private static Mesh Mesh(Action<SurfaceTool> geometry, bool shareNormals = false)
     {
         using var mesh = new SurfaceTool();
         mesh.Begin(Godot.Mesh.PrimitiveType.Triangles);
         geometry(mesh);
+        // Packed uniforms have a face normal in the fragment shader.
+        // Merge vertices across edges, retaining the UV joint and material.
+        if (shareNormals) mesh.GenerateNormals();
         mesh.Index();
         return mesh.Commit();
     }

@@ -83,7 +83,8 @@ public sealed partial class Simulation
     private int StaffedTier(Citizen person, bool teachingOnly)
     {
         if (person.Health <= 0 || person.Unit is not null || person.Activity != Activity.Working ||
-            !State.Buildings.TryGetValue(person.Workplace, out var office) || !office.Complete || office.Health <= 0)
+            ReviewWorkplace(person.Workplace)
+                is not { Complete:true, Health:>0 } office)
             return int.MinValue;
         int tier=TeachingTier(office);
         if (teachingOnly && tier == 0) return int.MinValue;
@@ -230,7 +231,7 @@ public sealed partial class Simulation
         {
             foreach (var faculty in _teachingStaff) faculty.Clear();
             _inStudyReview=false;
-            _reviewRosterCurrent=false;
+            if (!_inTick) _reviewRosterCurrent=false;
         }
     }
 

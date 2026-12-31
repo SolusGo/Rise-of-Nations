@@ -82,8 +82,14 @@ internal static class CampaignSnapshot
                     definition == typeof(Dictionary<,>) && Immutable(args[0]) ? nameof(CopyMap) :
                     throw new NotSupportedException($"Unsupported save collection {type}");
                 var item = Build(args[^1], parents);
-                copy = method == nameof(CopySorted) && pending is not null
-                    ? Expression.Call(typeof(CampaignSnapshot), nameof(DetachSorted), args, source, item, pending)
+                string? detach = method switch
+                {
+                    nameof(CopySorted) => nameof(DetachSorted),
+                    nameof(CopyDense) => nameof(DetachDense),
+                    _ => null
+                };
+                copy = detach != null && pending is not null
+                    ? Expression.Call(typeof(CampaignSnapshot), detach, args, source, item, pending)
                     : Expression.Call(typeof(CampaignSnapshot), method, args, source, item);
             }
         }
@@ -154,6 +160,54 @@ internal static class CampaignSnapshot
             }
         });
         return target;
+    }
+
+    // Citizens and buildings are dense lists. Detach their values while
+    // the owner holds the committed tick. The writer can then build the
+    // sorted indexes without retaining anything from the live collections.
+    private static SortedList<K,V> DetachDense<K,V>(SortedList<K,V> source, Func<V,V> copy,
+        List<Action>? pending) where K : notnull
+    {
+        int count = source.Count;
+        if (pending == null || count < 512) return CopyDense(source, copy);
+        var target = new SortedList<K,V>(count, source.Comparer);
+        var rows = System.Buffers.ArrayPool<KeyValuePair<K,V>>.Shared.Rent(count);
+        try
+        {
+            CopyRows(source, copy, rows, count);
+        }
+        catch
+        {
+            System.Buffers.ArrayPool<KeyValuePair<K,V>>.Shared.Return(rows, clearArray: true);
+            throw;
+        }
+        pending.Add(() =>
+        {
+            try
+            {
+                for (int i = 0; i < count; i++) target.Add(rows[i].Key, rows[i].Value);
+            }
+            finally
+            {
+                System.Buffers.ArrayPool<KeyValuePair<K,V>>.Shared.Return(rows, clearArray: true);
+            }
+        });
+        return target;
+    }
+
+    private static void CopyRows<K,V>(SortedList<K,V> source, Func<V,V> copy,
+        KeyValuePair<K,V>[] rows, int count) where K : notnull
+    {
+        // A range owns distinct rows. Join before the next command, even
+        // if the player switches slots or pauses during the following draw.
+        int ranges = Math.Min(Math.Min(4, Environment.ProcessorCount / 2), count / 768);
+        void Range(int first, int end)
+        {
+            for (int i = first; i < end; i++)
+                rows[i] = new(source.GetKeyAtIndex(i), copy(source.GetValueAtIndex(i)));
+        }
+        if (ranges < 2) Range(0, count);
+        else Parallel.For(0, ranges, i => Range(i * count / ranges, (i + 1) * count / ranges));
     }
 
     private static SortedList<K,V> CopyDense<K,V>(SortedList<K,V> source,Func<V,V> copy) where K:notnull

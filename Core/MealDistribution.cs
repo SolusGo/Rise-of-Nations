@@ -151,7 +151,7 @@ public sealed partial class Simulation
         {
             var home = groups[entry.Index];
             int location = MealLocation(home[0]);
-            Point source = State.Buildings.TryGetValue(location, out var residence) ? BuildingEntrance(residence) :
+            Point source = ReviewWorkplace(location) is { } residence ? BuildingEntrance(residence) :
                 AccessiblePoint(nation.Id, nation.Capital, 6, nation.Capital + new Point(0, 5));
             float need = home.Count * size;
             float target = split.Regular == split.Priority ? share :
@@ -185,12 +185,12 @@ public sealed partial class Simulation
         // Finish normal meals and swaps first. Both walks use the same
         // path test as a local meal. No new stock or order is created.
         if (pending != null && share == 1 && HasFood && !nation.Administration.Paused &&
-            FoodPlan(nation.Id) is { Automation:true, Distribute:true })
+            FoodPlan(nation.Id) is { Automation:true, Distribute:true, PausedByPlayer:false })
         {
             foreach (var home in pending)
             {
                 float left = Math.Min(home.Need * (1 - portions[home.Home]), nation.Amount(Resource.Food) - protectedStock);
-                if (left <= .001f || home.Home == 0 || !State.Buildings.TryGetValue(home.Home, out var house) ||
+                if (left <= .001f || home.Home == 0 || ReviewWorkplace(home.Home) is not { } house ||
                     house.Kind != BuildingKind.House || house.Nation != nation.Id || !house.Complete || house.Health <= 0) continue;
                 foreach (var member in groups[home.Group])
                 {
@@ -202,6 +202,7 @@ public sealed partial class Simulation
                         !StoreReachable(nation.Id,home.Source,member.Position,LocalReach)) continue;
                     float collected = SpendNear(nation.Id,Resource.Food,Math.Min(left,5),member.Position,stores);
                     if (collected <= 0) continue;
+                    (sent??=[]).Add(member.Id);
                     portions[home.Home] = Math.Min(1,portions[home.Home] + collected / home.Need);
                     left -= collected;
                     if (left <= .001f) break;
@@ -218,7 +219,7 @@ public sealed partial class Simulation
             foreach(var home in pending)
             {
                 float gap=Math.Min(home.Need*(1-portions[home.Home]),nation.Amount(Resource.Food)-protectedStock);
-                if(gap<=.001f || !State.Buildings.TryGetValue(home.Home,out var house) ||
+                if(gap<=.001f || ReviewWorkplace(home.Home) is not { } house ||
                     house.Kind!=BuildingKind.House || house.Nation!=nation.Id || !house.Complete ||
                     house.Health<=0 || SettlementOf(house)?.OccupyingNation!=null)continue;
                 excluded??=pending.Select(h=>h.Home).ToHashSet();
@@ -247,7 +248,7 @@ public sealed partial class Simulation
                 foreach(var home in pending)
                 {
                     float gap=Math.Min(home.Need*(1-portions[home.Home]),nation.Amount(Resource.Food)-protectedStock);
-                    if(gap<=.001f || !State.Buildings.TryGetValue(home.Home,out var house) ||
+                    if(gap<=.001f || ReviewWorkplace(home.Home) is not { } house ||
                         house.Kind!=BuildingKind.House || house.Nation!=nation.Id || !house.Complete ||
                         house.Health<=0 || SettlementOf(house)?.OccupyingNation!=null)continue;
                     if(carriers==null)
@@ -284,7 +285,7 @@ public sealed partial class Simulation
                 foreach(var home in pending)
                 {
                     float gap=Math.Min(home.Need*(1-portions[home.Home]),nation.Amount(Resource.Food)-protectedStock);
-                    if(gap<=.001f || !State.Buildings.TryGetValue(home.Home,out var house) ||
+                    if(gap<=.001f || ReviewWorkplace(home.Home) is not { } house ||
                         house.Kind!=BuildingKind.House || house.Nation!=nation.Id || !house.Complete ||
                         house.Health<=0 || SettlementOf(house)?.OccupyingNation!=null)continue;
                     foreach(var member in groups[home.Group])
@@ -300,9 +301,77 @@ public sealed partial class Simulation
                         if(gap<=.001f)break;
                     }
                 }
+                // Busy districts sometimes have no idle couriers. An empty-
+                // handed commuter can take a parcel on the regular walk, or
+                // pass it to a neighbour who can reach the outlying house.
+                // Only stock declines during this pass. Once a collection
+                // point is empty it cannot become useful again today.
+                List<Citizen>? walkers=null;
+                List<Citizen>? suppliers=null;
+                foreach(var home in pending)
+                {
+                    float gap=Math.Min(home.Need*(1-portions[home.Home]),nation.Amount(Resource.Food)-protectedStock);
+                    if(gap<=.001f || ReviewWorkplace(home.Home) is not { } house ||
+                        house.Kind!=BuildingKind.House || house.Nation!=nation.Id || !house.Complete ||
+                        house.Health<=0 || SettlementOf(house)?.OccupyingNation!=null)continue;
+                    if(walkers==null)
+                    {
+                        walkers=[];
+                        suppliers=[];
+                        foreach(var c in population)
+                        {
+                            if(sent?.Contains(c.Id)==true || !CanPassMeal(c,nation.Id))continue;
+                            walkers.Add(c);
+                            if(MealStoresNear(nation.Id,c.Position,stores).Any())suppliers.Add(c);
+                        }
+                    }
+                    // Direct trips first. A family waiting for dinner can
+                    // still receive its own parcel at the last handoff.
+                    foreach(var c in suppliers!)
+                    {
+                        if(sent?.Contains(c.Id)==true || c.Home!=home.Home && portions.GetValueOrDefault(c.Home)<.999f ||
+                            !StoreReachable(nation.Id,home.Source,c.Position,LocalReach,stores))continue;
+                        float parcel=SpendNear(nation.Id,Resource.Food,Math.Min(5,gap),c.Position,stores);
+                        if(parcel<=0)continue;
+                        (sent??=[]).Add(c.Id);
+                        portions[home.Home]=Math.Min(1,portions[home.Home]+parcel/home.Need);
+                        gap-=parcel;
+                        if(gap<=.001f)break;
+                    }
+                    if(gap<=.001f)continue;
+                    foreach(var last in walkers)
+                    {
+                        if(sent?.Contains(last.Id)==true || last.Home!=home.Home && portions.GetValueOrDefault(last.Home)<.999f ||
+                            !StoreReachable(nation.Id,home.Source,last.Position,LocalReach,stores))continue;
+                        foreach(var first in suppliers)
+                        {
+                            if(first==last || sent?.Contains(first.Id)==true || portions.GetValueOrDefault(first.Home)<.999f ||
+                                !StoreReachable(nation.Id,last.Position,first.Position,LocalReach,stores))continue;
+                            float parcel=SpendNear(nation.Id,Resource.Food,Math.Min(5,gap),first.Position,stores);
+                            if(parcel<=0)continue;
+                            (sent??=[]).Add(first.Id);
+                            sent.Add(last.Id);
+                            portions[home.Home]=Math.Min(1,portions[home.Home]+parcel/home.Need);
+                            gap-=parcel;
+                            break;
+                        }
+                        if(gap<=.001f)break;
+                    }
+                }
             }
         }
         return portions;
+    }
+
+    private bool CanPassMeal(Citizen c,int nation)
+    {
+        if(c.ManualGround!=0 || !FreeMealCarrier(c,nation))return false;
+        if(c.Activity is Activity.GoingHome or Activity.GoingToWork)return true;
+        if(c.Moving)return false;
+        if(c.Activity==Activity.Idle)return true;
+        return c.Activity==Activity.Working && State.Buildings.TryGetValue(c.Workplace,out var site) &&
+            site.Nation==nation && (FoodWork(site) || site.Kind is BuildingKind.Marketplace or BuildingKind.Warehouse) &&
+            SiteOperational(site);
     }
 
     private bool CanCarryMeal(Citizen helper, int nation, bool clerk)

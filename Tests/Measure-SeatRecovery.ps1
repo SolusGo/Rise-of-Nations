@@ -1,9 +1,9 @@
 # Replay the shuffled audit worlds where a country missed pay. Include its
-# neighbours. Check year one against the audit on its own build, then
-# compare the prior preview on those same maps without changing the cohort.
+# neighbours. The original audit always selects the maps. When comparing a
+# new build, verify the placements and cash against its own annual audit.
 [CmdletBinding()]
 param(
-    [ValidateSet('0.17.21','0.17.22','0.17.23','0.18.0')][string]$Build='0.18.0',
+    [ValidateSet('0.17.21','0.17.22','0.17.23','0.18.0','0.18.1')][string]$Build='0.18.0',
     [string]$Audit=(Join-Path $PSScriptRoot '../Docs/SeatOfPower/CampaignAudit.csv')
 )
 $ErrorActionPreference='Stop'
@@ -13,6 +13,11 @@ if($opening.Count -ne 765 -or ($opening|Group-Object Government).Count -ne 765){
 $seeds=@($opening|Where-Object {[int]$_.PayShortfallDays -gt 0}|ForEach-Object {[int]$_.Seed}|Sort-Object -Unique)
 if(!$seeds){return}
 $expected=@{}
+if($Build -eq '0.18.1'){
+    $current=@(Import-Csv -LiteralPath (Join-Path $PSScriptRoot '../Docs/SeatOfPower/CampaignAudit0181.csv'))
+    if($current.Count -ne 765 -or ($current|Group-Object Government).Count -ne 765){throw 'Expected the full 0.18.1 audit.'}
+    $opening=$current
+}
 foreach($row in $opening){
     if([int]$row.Seed -in $seeds){$expected[[int]$row.Government]=$row}
 }
@@ -96,7 +101,7 @@ Invoke-SeatPreviewCheck -Source $source -Versions $Build -Run {
         if(!$refRow -or $entry.Seed -ne [int]$refRow.Seed -or $entry.Nation -ne [int]$refRow.Nation -or $entry.Build -ne $Build){
             throw "Different world for $id."
         }
-        if($Build -in '0.17.22','0.17.23','0.18.0' -and ($entry.FirstYear -ne [int]$refRow.PayShortfallDays -or $entry.OpeningMeals -ne [int]$refRow.MealShortfallDays -or
+        if($Build -in '0.17.22','0.17.23','0.18.0','0.18.1' -and ($entry.FirstYear -ne [int]$refRow.PayShortfallDays -or $entry.OpeningMeals -ne [int]$refRow.MealShortfallDays -or
            [math]::Abs($entry.OpeningGold-[double]$refRow.ClosingGold) -gt .011)){throw "Year one differs for $id."}
         $expected.Remove($id)
         $entry

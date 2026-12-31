@@ -94,7 +94,7 @@ public sealed partial class Simulation
         RefreshWorkshops();
         if (!HasAges) DispatchTimelessColdStorage();
         foreach (var (id, _) in Food.Workshops)
-            if (State.Buildings[id] is { Improvement.Addition: not null } site) AssignKitchenBuilder(site);
+            if (ReviewWorkplace(id) is { Improvement.Addition: not null } site) AssignKitchenBuilder(site);
         foreach (var n in State.Nations)
         {
             if (SliceDue) yield return 0;

@@ -21,7 +21,7 @@ public sealed partial class Simulation
         }
         var pantries=_mealPantries[nation];
         for(int i=pantries.Count-1;i>=0;i--)
-            if(pantries[i].Site!=0 && !State.Buildings.ContainsKey(pantries[i].Site))pantries.RemoveAt(i);
+            if(pantries[i].Site!=0 && ReviewWorkplace(pantries[i].Site)==null)pantries.RemoveAt(i);
         foreach(var pantry in pantries)Reconcile(pantry);
         return pantries;
     }
