@@ -1965,6 +1965,14 @@ public sealed partial class Game : Node
         string campaignPath = ProjectSettings.GlobalizePath($"user://campaign-smoke-{Guid.NewGuid():N}.json");
         try
         {
+            if (OS.GetCmdlineUserArgs().Contains("--scenery-check"))
+            {
+                VerifyScenery();
+                if (OS.GetCmdlineUserArgs().Contains("--architecture-check")) VerifyArchitectureMeshes();
+                await DrainTestAudio();
+                GetTree().Quit();
+                return;
+            }
             if (OS.GetCmdlineUserArgs().Contains("--workplace-check"))
             {
                 VerifyIndoorShifts();

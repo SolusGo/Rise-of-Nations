@@ -111,6 +111,7 @@ internal sealed partial class UnitView
         private int _allocated, _visible = -1;
         private Color _lastColor, _lastTint;
         private readonly Dictionary<Color, Color> _linearColors = [];
+        internal void UseModel(Mesh model) => _mesh.Mesh = model;
         public int UploadedBytes => _used == 0 ? 0 : _buffer.Length * sizeof(float);
 
         private static MultiMesh Create(Node3D root, Mesh mesh, bool luminous, Material? material, bool animated)
@@ -272,6 +273,9 @@ internal sealed partial class UnitView
     internal double PoseMilliseconds { get; private set; }
     internal double UploadMilliseconds { get; private set; }
 
+    private readonly List<(Batch Layer, Mesh Normal, Lazy<Mesh> Close)> _portraitModels = [];
+    private bool _closeModels;
+
     public UnitView(Node3D root, Simulation sim, Landscape land, NationVisuals nations)
     {
         _sim = sim;
@@ -279,14 +283,21 @@ internal sealed partial class UnitView
         _nations = nations;
         _root = root;
         PrepareRankBodies(root);
-        _body = new(root, UnitModels.Tunic()); _head = new(root, UnitModels.Head()); _cap = new(root, UnitModels.Cap());
-        _hair = new(root, UnitModels.Hair());
-        _helmet = new(root, UnitModels.Helmet()); _hood = new(root, UnitModels.Hood()); _vest = new(root, UnitModels.Vest());
+        Batch Portrait(Func<bool,Mesh> create)
+        {
+            var normal = create(false);
+            var layer = new Batch(root,normal);
+            _portraitModels.Add((layer,normal,new Lazy<Mesh>(() => create(true))));
+            return layer;
+        }
+        _body = Portrait(UnitModels.Tunic); _head = Portrait(UnitModels.Head); _cap = Portrait(UnitModels.Cap);
+        _hair = Portrait(UnitModels.Hair);
+        _helmet = Portrait(UnitModels.Helmet); _hood = Portrait(UnitModels.Hood); _vest = Portrait(UnitModels.Vest);
         _belt = new(root, UnitModels.Belt()); _apron = new(root, UnitModels.Apron()); _cloak = new(root, UnitModels.Mantle(), material: _mantle);
-        _sunHat = new(root, UnitModels.SunHat());
-        _foot = new(root, UnitModels.Footwear());
-        _gaiter = new(root, UnitModels.Gaiter());
-        _sleeve = new(root, UnitModels.Sleeve());
+        _sunHat = Portrait(UnitModels.SunHat);
+        _foot = Portrait(UnitModels.Footwear);
+        _gaiter = Portrait(UnitModels.Gaiter);
+        _sleeve = Portrait(UnitModels.Sleeve);
         _vambrace = new(root, UnitModels.Bracer());
         _pauldron = new(root, UnitModels.Pauldron());
         _shade = new(root, new PlaneMesh { Size = new(1.32f, 1.14f) }, true, UnitModels.ContactShadow());
@@ -496,6 +507,13 @@ internal sealed partial class UnitView
         // animated pose and equipment. Hysteresis keeps the boundary stable.
         _crowd=dynamicLod && !_distant && pixels<(_crowd?42:38) &&
             _drawnCitizens.Count>(_crowd?760:950);
+        bool portraits = detail >= 2 && !_crowd && !_distant &&
+            pixels >= (detail == 3 ? 27 : 36) * (_closeModels ? .89f : 1);
+        if (_closeModels != portraits)
+        {
+            _closeModels = portraits;
+            foreach (var part in _portraitModels) part.Layer.UseModel(portraits ? part.Close.Value : part.Normal);
+        }
         // Reuse the populated formation slots. Clearing thousands of
         // references only to overwrite each slot twice wastes a full pass.
         System.Runtime.InteropServices.CollectionsMarshal.SetCount(_rigs, _crowd ? _drawnCitizens.Count : 0);

@@ -7,20 +7,30 @@ internal static partial class UnitModels
     private static readonly Color Iron = new("#a4adb2"), Steel = new("#647179"), Leather = new("#77533e");
     private static readonly Color Wood = new("#97704a"), Brass = new("#d6b581"), Canvas = new("#c2b793");
 
-    public static Mesh Tunic() => Mesh(mesh =>
+    public static Mesh Tunic(bool close = false) => Mesh(mesh =>
     {
         Loft(mesh, [(-0.42f, 0.27f, 0.18f), (-0.17f, 0.22f, 0.17f), (0.02f, 0.24f, 0.18f),
-            (0.23f, 0.30f, 0.20f), (0.37f, 0.25f, 0.16f), (0.42f, 0.13f, 0.13f)], Colors.White);
+            (0.23f, 0.30f, 0.20f), (0.37f, 0.25f, 0.16f), (0.42f, 0.13f, 0.13f)], Colors.White, facets: close ? 20 : 10);
+        if (close)
+        {
+            var trim = Colors.White.Darkened(.23f);
+            Loft(mesh,[(-.421f,.272f,.184f),(-.386f,.268f,.184f)],trim,facets:20);
+            for (int i=-1;i<=1;i+=2)
+            {
+                Bar(mesh,new(i*.11f,.387f,.122f),new(0,.255f,.20f),.021f,trim);
+                Bar(mesh,new(i*.177f,-.359f,.131f),new(i*.119f,-.14f,.149f),.017f,trim);
+            }
+        }
         Box(mesh, new(0.41f, 0.032f, 0.07f), new(0, -0.37f, 0.15f), Colors.White.Darkened(0.22f));
-        Loft(mesh, [(.33f,.255f,.19f),(.39f,.206f,.166f),(.434f,.148f,.145f)], new Color("#ffe7b8"));
+        Loft(mesh, [(.33f,.255f,.19f),(.39f,.206f,.166f),(.434f,.148f,.145f)], new Color("#ffe7b8"), facets: close ? 20 : 10);
         for (int i = 0; i < 3; i++)
             Box(mesh, new(.033f,.034f,.032f), new(0, .285f - i * .075f, .197f), Brass);
     });
 
-    public static Mesh Head() => Mesh(mesh =>
+    public static Mesh Head(bool close = false) => Mesh(mesh =>
     {
         Loft(mesh, [(-0.22f, 0.09f, 0.115f), (-0.14f, 0.142f, 0.133f), (0.02f, 0.17f, 0.15f),
-            (0.14f, 0.15f, 0.13f), (0.21f, 0.10f, 0.10f)], Colors.White);
+            (0.14f, 0.15f, 0.13f), (0.21f, 0.10f, 0.10f)], Colors.White, facets: close ? 20 : 10);
         Vector3 bridge = new(0,.049f,.148f), tip = new(0,-.031f,.19f);
         Vector3 right = new(.031f,-.039f,.139f), left = new(-.031f,-.039f,.139f);
         TwoSided(mesh, bridge, tip, right, Colors.White);
@@ -35,28 +45,51 @@ internal static partial class UnitModels
         }
     });
 
-    public static Mesh Hair() => Mesh(mesh =>
+    public static Mesh Hair(bool close = false) => Mesh(mesh =>
     {
-        Loft(mesh, [(.086f,.174f,.158f), (.167f,.17f,.151f), (.237f,.10f,.094f)], Colors.White);
-        Loft(mesh, [(-.143f,.158f,.158f), (.02f,.184f,.17f), (.131f,.174f,.156f)], Colors.White.Darkened(.14f), true);
+        Loft(mesh, [(.086f,.174f,.158f), (.167f,.17f,.151f), (.237f,.10f,.094f)], Colors.White, facets: close ? 20 : 10);
+        Loft(mesh, [(-.143f,.158f,.158f), (.02f,.184f,.17f), (.131f,.174f,.156f)], Colors.White.Darkened(.14f), true, facets: close ? 20 : 10);
+        if (close)
+        {
+            for (int i=0;i<11;i++)
+            {
+                float a=1.13f+i*.39f;
+                Vector3 r=new(MathF.Sin(a),0,MathF.Cos(a));
+                Vector3 side=r.Cross(Vector3.Up)*.041f;
+                Vector3 root=r*.167f+Vector3.Up*.136f;
+                Vector3 point=r*.182f-Vector3.Up*(.058f+.018f*(i%4));
+                var mid=root.Lerp(point,.54f)+r*.026f;
+                Art.Triangle(mesh,root-side,point,mid,Colors.White.Darkened(.12f));
+                Art.Triangle(mesh,root+side,mid,point,Colors.White.Darkened(.23f));
+            }
+        }
         Box(mesh, new(.097f,.108f,.065f), new(-.119f,.09f,.106f), Colors.White, new Basis(Vector3.Back,.36f));
     });
 
-    public static Mesh Cap() => Mesh(mesh =>
+    public static Mesh Cap(bool close = false) => Mesh(mesh =>
     {
         Loft(mesh, [(-0.10f, .21f, .20f), (-0.058f, .24f, .21f), (-0.03f, .205f, .17f),
-            (.074f, .17f, .15f), (.105f, .11f, .10f)], Colors.White);
-        Loft(mesh, [(-.094f,.245f,.225f),(-.069f,.254f,.23f)], Leather);
-        Loft(mesh, [(-.042f,.215f,.183f),(.003f,.203f,.173f)], Colors.White.Darkened(.29f));
+            (.074f, .17f, .15f), (.105f, .11f, .10f)], Colors.White, facets: close ? 20 : 10);
+        Loft(mesh, [(-.094f,.245f,.225f),(-.069f,.254f,.23f)], Leather, facets: close ? 20 : 10);
+        Loft(mesh, [(-.042f,.215f,.183f),(.003f,.203f,.173f)], Colors.White.Darkened(.29f), facets: close ? 20 : 10);
     });
 
-    public static Mesh Helmet() => Mesh(mesh =>
+    public static Mesh Helmet(bool close = false) => Mesh(mesh =>
     {
         Loft(mesh, [(-.09f, .198f, .19f), (-.045f, .207f, .20f), (.045f, .199f, .19f),
-            (.15f, .165f, .16f), (.235f, .081f, .083f), (.258f, .037f, .042f)], Steel);
-        Loft(mesh, [(-.21f,.215f,.201f),(-.149f,.208f,.196f),(-.043f,.21f,.199f)], Steel.Darkened(.25f), true);
-        Loft(mesh, [(-.073f, .223f, .214f), (-.031f, .213f, .209f)], Iron);
-        Loft(mesh, [(-.035f,.216f,.211f),(-.012f,.214f,.208f)], Brass);
+            (.15f, .165f, .16f), (.235f, .081f, .083f), (.258f, .037f, .042f)], Steel, facets: close ? 20 : 10);
+        Loft(mesh, [(-.21f,.215f,.201f),(-.149f,.208f,.196f),(-.043f,.21f,.199f)], Steel.Darkened(.25f), true, facets: close ? 20 : 10);
+        Loft(mesh, [(-.073f, .223f, .214f), (-.031f, .213f, .209f)], Iron, facets: close ? 20 : 10);
+        Loft(mesh, [(-.035f,.216f,.211f),(-.012f,.214f,.208f)], Brass, facets: close ? 20 : 10);
+        if (close)
+        {
+            for (int i=0;i<12;i++)
+            {
+                float a=i*Mathf.Tau/12;
+                var pos=new Vector3(MathF.Sin(a)*.221f,-.051f,MathF.Cos(a)*.209f);
+                Box(mesh,new(.021f,.021f,.018f),pos,Brass,new Basis(Vector3.Up,a));
+            }
+        }
         Box(mesh, new(.057f, .22f, .045f), new(0, -.094f, .202f), Iron);
         foreach (int side in new[] { -1, 1 })
             Box(mesh, new(.065f, .16f, .104f), new(side * .168f, -.10f, .036f), Steel);
@@ -64,16 +97,16 @@ internal static partial class UnitModels
         Bar(mesh, new(0, .264f, .04f), new(0, .195f, -.13f), .044f, Brass);
     });
 
-    public static Mesh Hood() => Mesh(mesh =>
+    public static Mesh Hood(bool close = false) => Mesh(mesh =>
     {
-        Loft(mesh, [(-.26f, .241f, .21f), (-.13f, .218f, .206f), (.03f, .211f, .204f)], Colors.White, true);
-        Loft(mesh, [(.021f,.221f,.219f), (.066f,.211f,.213f), (.154f,.165f,.173f), (.205f,.094f,.083f)], Colors.White);
-        Loft(mesh, [(.006f,.223f,.222f),(.042f,.225f,.23f)], Colors.White.Darkened(.20f));
+        Loft(mesh, [(-.26f, .241f, .21f), (-.13f, .218f, .206f), (.03f, .211f, .204f)], Colors.White, true, facets: close ? 20 : 10);
+        Loft(mesh, [(.021f,.221f,.219f), (.066f,.211f,.213f), (.154f,.165f,.173f), (.205f,.094f,.083f)], Colors.White, facets: close ? 20 : 10);
+        Loft(mesh, [(.006f,.223f,.222f),(.042f,.225f,.23f)], Colors.White.Darkened(.20f), facets: close ? 20 : 10);
     });
 
-    public static Mesh Vest() => Mesh(mesh =>
+    public static Mesh Vest(bool close = false) => Mesh(mesh =>
     {
-        Loft(mesh, [(-.19f, .242f, .172f), (.03f, .264f, .197f), (.30f, .303f, .207f), (.37f, .185f, .154f)], Steel);
+        Loft(mesh, [(-.19f, .242f, .172f), (.03f, .264f, .197f), (.30f, .303f, .207f), (.37f, .185f, .154f)], Steel, facets: close ? 20 : 10);
         for (int y = 0; y < 4; y++)
         for (int x = -2; x <= 2; x++)
             Box(mesh, new Vector3(.065f, .058f, .029f), new Vector3(x * .078f, .24f - y * .084f, .206f - Math.Abs(x) * .015f),
@@ -255,12 +288,29 @@ internal static partial class UnitModels
             float angle = Mathf.Tau * (facet + .5f) / facets;
             return new Vector3(Mathf.Sin(angle) * x, y, Mathf.Cos(angle) * z);
         }
+        void Smooth(int ring,int edge)
+        {
+            var p = At(ring,edge);
+            var tangent = At(ring,edge+1)-At(ring,edge-1);
+            var rise = At(Math.Min(ring+1,rings.Length-1),edge)-At(Math.Max(0,ring-1),edge);
+            mesh.SetNormal(tangent.Cross(rise).Normalized());
+            mesh.AddVertex(p);
+        }
         for (int i = 0; i < facets; i++)
         {
-            if (openFront && (i == 0 || i >= facets - 2))
+            if (openFront && Math.Min(i+1,facets-i-1) <= (int)(.15f*facets))
                 continue;
             for (int r = 1; r < rings.Length; r++)
             {
+                // Round only the close models. Packed ranks retain their
+                // dedicated flat faces, UV joint data and vertex budgets.
+                if (facets >= 16)
+                {
+                    mesh.SetColor(color.SrgbToLinear());
+                    Smooth(r-1,i); Smooth(r,i+1); Smooth(r-1,i+1);
+                    Smooth(r-1,i); Smooth(r,i); Smooth(r,i+1);
+                    continue;
+                }
                 var a = At(r - 1, i);
                 var b = At(r - 1, i + 1);
                 var c = At(r, i + 1);

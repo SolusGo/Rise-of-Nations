@@ -7,6 +7,7 @@ internal sealed class GameMusic
     private readonly AudioStreamPlayer _player;
     public bool Muted => _player.StreamPaused;
     public bool Playing => _player.Playing;
+    internal AudioStreamWav? Score => _player.Stream as AudioStreamWav;
 
     public GameMusic(Node root, int level)
     {

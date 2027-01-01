@@ -44,13 +44,15 @@ internal sealed partial class Landscape
 
     // A few overlapping crowns fill the canopy volume. Deliberately break
     // up their silhouette with smaller clusters on the sunlit outer edge.
-    private static Mesh Crown(bool bush)
+    private static Mesh Crown(bool bush, bool leaves = false)
     {
         using var s = new SurfaceTool();
         s.Begin(Mesh.PrimitiveType.Triangles);
         var rng = new Random(bush ? 315 : 93);
         void Spray(Vector3 at, float r, float light)
         {
+            if (leaves) LeafSpray(s,at,r,Colors.White.Darkened(1-Math.Min(1,light)),
+                341+(int)(at.X*79+at.Z*149+at.Y*53),bush);
             const int n = 7;
             Span<Vector3> ring = stackalloc Vector3[n];
             for (int k = 0; k < n; k++)
@@ -123,11 +125,12 @@ internal sealed partial class Landscape
         return material;
     }
 
-    private static Mesh Outcrop(bool ore)
+    private static Mesh Outcrop(bool ore, bool close = false)
     {
         using var s = new SurfaceTool();
         s.Begin(Mesh.PrimitiveType.Triangles);
         var rng = new Random(628);
+        int facets = close ? 14 : 7;
         Color rock = ore ? new("#875337") : new("#787977");
         Color seam = ore ? new("#c7844d") : new("#acaaa2");
         for (int i = 0; i < 6; i++)
@@ -138,17 +141,28 @@ internal sealed partial class Landscape
             var top = centre + new Vector3(.12f, .71f, -.12f) * r;
             Vector3 Edge(int k, bool lower)
             {
-                float angle = k % 7 * Mathf.Tau / 7;
+                float angle = k % facets * Mathf.Tau / facets;
                 float height = lower ? -.74f : .33f + .23f * Mathf.Cos(3 * angle + i);
                 float fracture = 1 + .17f * Mathf.Sin(5 * angle + i);
                 return centre + new Vector3(MathF.Cos(angle) * fracture, height, Mathf.Sin(angle) * fracture) * r * (lower ? 1 : .76f);
             }
-            for (int k = 0; k < 7; k++)
+            // Keep the same radius and seam colours at both distances.
+            float shade = 0;
+            for (int k = 0; k < facets; k++)
             {
                 var p = Edge(k, false); var q = Edge(k + 1, false);
                 var l = Edge(k, true); var m = Edge(k + 1, true);
-                var tint = rock.Lerp(seam, rng.NextSingle() * .45f);
-                Art.Triangle(s, top, p, q, tint.Lightened(.11f));
+                if (!close || k % 2 == 0) shade = rng.NextSingle() * .45f;
+                var tint = rock.Lerp(seam, shade);
+                if (close)
+                {
+                    var a1 = p.Lerp(top, .38f) + Vector3.Up * (.092f*r);
+                    var b1 = q.Lerp(top, .38f) + Vector3.Up * (.092f*r);
+                    Art.Triangle(s, top, a1, b1, tint.Lightened(.13f));
+                    Art.Triangle(s, a1, p, q, tint.Lightened(.055f));
+                    Art.Triangle(s, a1, q, b1, tint.Lightened(.08f));
+                }
+                else Art.Triangle(s, top, p, q, tint.Lightened(.11f));
                 Art.Triangle(s, p, l, m, tint.Darkened(.13f));
                 Art.Triangle(s, q, p, m, tint);
             }

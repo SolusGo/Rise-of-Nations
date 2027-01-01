@@ -1,10 +1,14 @@
-# Playing The Seat of Power · 0.18.3
+# Playing The Seat of Power · 0.18.4
 
 Use [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) in the installed checkout. If you have the Windows archive, extract the entire folder before starting **SOVEREIGN.exe**.
 
-### Indoor work and research
+### Sound and scenery
 
-The [0.18.3 release](../../Play%20SOVEREIGN%200.18.3.cmd) uses your regular campaign library. To continue a world from the [development build](../../Play%20SOVEREIGN%200.18.3%20Dev.cmd), see [Open a checkpoint](#open-a-checkpoint).
+[Play 0.18.4](../../Play%20SOVEREIGN%200.18.4.cmd) to hear **Still Harbour** on the title screen and during play. Use **Menu → Sound mix** to adjust the music level. The official build uses your regular campaign library. For a world started in the [development build](../../Play%20SOVEREIGN%200.18.4%20Dev.cmd), see [Open a checkpoint](#open-a-checkpoint).
+
+New profiles start on **High**. Zoom in on a town or harbour to see the new models. In **Performance**, set **Buildings** to **Ultra** for 4× multisample anti-aliasing. **Citizen detail** controls faces, clothes and armour separately. For a lighter GPU load, try **Medium**.
+
+### Indoor work and research
 
 Workers walk inside once they arrive for a shift at an enclosed building. Look for the swinging lantern beside the entrance. Schools and research sites have blue lights, medical buildings have green lights and hot workshops throw sparks. With **Reduced motion**, the lantern stays still. It shows that workers are present. Check the production panel for shortages or stalled batches.
 
@@ -14,7 +18,7 @@ In the research tree, click an age number or a technology card. The age beside *
 
 ### Display settings
 
-On a fresh Windows profile, 0.18.3 caps the game at 60 FPS and turns VSync off. If you have saved performance settings, the game uses your saved frame limit. Choose **60 FPS** under **Frame limit** to match the Windows tests.
+On a fresh Windows profile, 0.18.4 caps the game at 60 FPS and turns VSync off. If you have saved performance settings, the game uses your saved frame limit. Choose **60 FPS** under **Frame limit** to match the Windows tests.
 
 If you see screen tearing, close the game and add these lines to `override.cfg` next to `SOVEREIGN.exe`. If the file already contains a `[display]` section, add the setting there. Restart the game to apply it.
 
@@ -29,7 +33,7 @@ Remove that setting to restore the release default. The separate **0.18.2 Dev** 
 
 The official build uses the regular Windows campaign library under `%APPDATA%\Godot\app_userdata\SOVEREIGN\campaigns`. Keep copies of older saves before writing in format 31. Earlier builds may be unable to read an upgraded campaign.
 
-To continue a preview world, use **Open checkpoint** in the campaign library. Choose a copy of the saved JSON or compressed JSON file. For the 0.18.3 development build, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0183\Godot\app_userdata\SOVEREIGN\campaigns`. For 0.18.2, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0182\Godot\app_userdata\SOVEREIGN\campaigns`. For 0.18.1, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0181\Godot\app_userdata\SOVEREIGN\campaigns`. For 0.17.23, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-01723\Godot\app_userdata\SOVEREIGN\campaigns`. The checkpoint opens paused as a separate campaign. [Personal nation designs](../NationPresets.md) already use the shared library.
+To continue a preview world, use **Open checkpoint** in the campaign library. Choose a copy of the saved JSON or compressed JSON file. For the 0.18.4 development build, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0184\Godot\app_userdata\SOVEREIGN\campaigns`. For 0.18.3, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0183\Godot\app_userdata\SOVEREIGN\campaigns`. For 0.18.2, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0182\Godot\app_userdata\SOVEREIGN\campaigns`. For 0.18.1, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0181\Godot\app_userdata\SOVEREIGN\campaigns`. For 0.17.23, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-01723\Godot\app_userdata\SOVEREIGN\campaigns`. The checkpoint opens paused as a separate campaign. [Personal nation designs](../NationPresets.md) already use the shared library.
 
 ### Find the next available decision
 

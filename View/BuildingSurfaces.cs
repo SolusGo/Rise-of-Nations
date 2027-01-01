@@ -67,12 +67,27 @@ internal static partial class Art
             float shade = (.83 + wear.g*.24 + wear.a*.10) * mix(.64,1.,smoothstep(0.,.68,local.y));
             float sheen = 0.;
             vec3 glow = vec3(0.);
-            if (UV.x > 4.5) {
+            if (UV.x > 6.5) {
+                // Awnings have a fine, sun-bleached weave.
+                vec4 linen = texture(strokes,local.xz*vec2(.31,.17));
+                shade = (.74+.18*linen.g+.09*linen.b)*(.91+.09*wear.r);
+                base = mix(base,vec3(.41,.29,.18),.08);
+            } else if (UV.x > 5.5) {
+                // The high-detail roof already has geometric joints. Temper
+                // the clay with fine grit, pale flecks and rain-darkened bands.
+                vec4 dust = texture(strokes,local.xz*.087+local.y*vec2(.037,.019));
+                float age = smoothstep(.23,.68,dust.r*.59+wear.g*.41);
+                base *= mix(vec3(.84,.86,.89),vec3(1.24,1.16,1.09),age);
+                shade *= .88+.18*dust.g+.085*(dust.a-.5);
+                sheen = .16+.12*dust.g;
+            } else if (UV.x > 4.5) {
                 vec2 panes = wall * vec2(1.44,.91);
                 float pane = fract(sin(dot(floor(panes)+MODEL_MATRIX[3].xz, vec2(74.51,38.31))) * 2841.);
                 float mullion = seam(panes,.025,fwidth(panes));
                 float sky = smoothstep(.12,.91,abs(dot(NORMAL,VIEW)));
                 shade = (.72+.53*pane+.46*sky)*(1.-.83*mullion);
+                float glint = pow(1.-clamp(abs(dot(NORMAL,VIEW)),0.,1.),3.);
+                base = mix(base,vec3(.28,.445,.535),(.11+.25*glint+.055*pane)*(1.-window_night)*(1.-mullion));
                 sheen = .86;
                 glow = vec3(1.,.52,.165)*window_night*step(.53,pane)*(1.-mullion)*(.27+.56*pane);
             } else if (UV.x > 3.5) {
@@ -86,7 +101,14 @@ internal static partial class Art
                 // Lime mortar, in staggered courses on the plinths and walls.
                 course.x += .5 * mod(floor(course.y),2.);
                 float brick = fract(47.613 * fract(dot(floor(course),vec2(.0671,.0537))));
-                shade *= .91 + .18*brick - .29*seam(course,.012,row_px);
+                float joint = seam(course,.017,row_px);
+                float edge = seam(course,.05,row_px)-joint;
+                vec2 relief = fract(course);
+                float inset = smoothstep(.03,.09,relief.y)*(1.-smoothstep(.90,.98,relief.y));
+                float fine = 1.-smoothstep(.17,.56,max(row_px.x,row_px.y));
+                shade *= .86 + .23*brick - .34*joint + edge*(relief.y-.5)*.40 + fine*.09*inset;
+                base *= mix(vec3(1.03,.97,.92),vec3(.90,.978,1.08),brick);
+                base *= 1.-.13*(1.-smoothstep(.36,1.37,local.y+.31*wear.r));
             } else if (UV.x > 1.5) {
                 // Curved fired tiles, overlapping the row below.
                 if (side.y > .18) {
@@ -100,7 +122,8 @@ internal static partial class Art
                     shade *= .86;
                 }
             } else if (UV.x > .5) {
-                shade *= .9 + .22*wear.r - .29*seam(plank,.016,board_px);
+                float grain = texture(strokes, wall*vec2(.033,.54)+.023*wear.r).g;
+                shade *= .78 + .24*wear.r + .22*grain - .34*seam(plank,.021,board_px);
             }
             // Snow collects on upward-facing surfaces above the foundations.
             float roof = smoothstep(.34,.89,slope_up) * smoothstep(.77,1.65,local.y);
@@ -128,7 +151,9 @@ internal static partial class Art
             NORMAL = normalize(vec3(NORMAL.x*.34,1.,NORMAL.z*.34));
         }
         void fragment() {
-            ALBEDO = COLOR.rgb * (.53 + .49*height);
+            ALBEDO = COLOR.rgb * (.44 + .55*height);
+            NORMAL=normalize(mat3(VIEW_MATRIX)*vec3(0.,1.,0.)+.29*NORMAL);
+            BACKLIGHT = COLOR.rgb*.18;
             ROUGHNESS = .93;
             SPECULAR = .12;
         }

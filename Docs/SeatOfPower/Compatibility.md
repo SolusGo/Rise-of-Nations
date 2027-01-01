@@ -1,6 +1,10 @@
-# 0.18.3 Windows compatibility
+# 0.18.4 Windows compatibility
 
-The [official launcher](../../Play%20SOVEREIGN.cmd) opens `.tools/seat-0183-final` with the standard Windows campaign library and save format 31. The previous releases and development profiles remain in their own installation folders. See [Open a checkpoint](Playing.md#open-a-checkpoint) for continuing a preview campaign and [Shared designs](../NationPresets.md#shared-designs-on-windows) for personal nations.
+The [official launcher](../../Play%20SOVEREIGN.cmd) opens `.tools/seat-0184-final` with the standard Windows campaign library and save format 31. The previous releases and development profiles remain in their own installation folders. See [Open a checkpoint](Playing.md#open-a-checkpoint) for continuing a preview campaign and [Shared designs](../NationPresets.md#shared-designs-on-windows) for personal nations.
+
+The [0.18.4 release](Testing.md#0184-windows-release) changes music and rendering. The simulation and save format are unchanged from 0.18.3. A checkpoint opened from another profile creates a separate campaign.
+
+## 0.18.3 Windows compatibility
 
 The [0.18.3 release checks](Testing.md#0183-windows-release) cover 39 generated worlds from 0.18.2, paid orders and shared nations. Indoor jobs use the existing workplace and activity records. Age research uses the existing research queue and saved plan. Keep a backup when updating an older save.
 

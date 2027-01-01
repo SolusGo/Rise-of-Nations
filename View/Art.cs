@@ -69,6 +69,15 @@ internal static partial class Art
         Mesh mesh = shape switch
         {
             "box" => new BoxMesh { Size = size },
+            "dressed" => DressedBlock(size),
+            "pantiles" => Pantiles(size),
+            "turned" => new CylinderMesh { BottomRadius = size.X, TopRadius = size.Y, Height = size.Z,
+                RadialSegments = size.X > .65f ? 32 : 16, Rings = 0 },
+            "reed" => ReedCourses(size),
+            "sailcloth" => StallCover(false),
+            "sailcloth-close" => StallCover(true),
+            "fruit" => new SphereMesh { Radius = size.X, Height = size.Y, RadialSegments = 6, Rings = 2 },
+            "fruit-close" => new SphereMesh { Radius = size.X, Height = size.Y, RadialSegments = 10, Rings = 5 },
             "thatch" => new CylinderMesh { BottomRadius = size.X, TopRadius = size.Y, Height = size.Z, RadialSegments = 28, Rings = 1 },
             "cone" => new CylinderMesh { BottomRadius = size.X, TopRadius = size.Y, Height = size.Z, RadialSegments = 7, Rings = 0 },
             "wheat" => Wheat(),
@@ -120,7 +129,7 @@ internal static partial class Art
         // their trim lists on the first zoom into a large settlement.
         if (kind == BuildingKind.House && cache.TryGetValue(key, out var house))
         {
-            model.AddChild(new MeshInstance3D { Mesh = house, MaterialOverride = BuildingFinish });
+            model.Install(house);
             return model;
         }
         var (pale, roof) = ThemeColours(theme, banner);
@@ -208,7 +217,7 @@ internal static partial class Art
                 for (int i = -1; i <= 1; i++)
                 {
                     Box(model, new(1.05f, .86f, 1.42f), new(i * 1.52f, .65f, .55f), Wood);
-                    Box(model, new(.17f, 2.72f, .18f), new(i * 1.52f, 1.565f, -1.12f), Wood);
+                    Box(model, new(.17f, 2.58f, .18f), new(i * 1.52f, 1.495f, -1.12f), Wood);
                     MarketStall(model, i, banner, pale, roof);
                 }
                 Flag(model, flag, new(-2.04f, 2.88f, -1.13f));

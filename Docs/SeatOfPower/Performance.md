@@ -1,8 +1,23 @@
 # The Seat of Power • Windows verification
 
+## 0.18.4 Windows release
+
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) opens [0.18.4](Testing.md#0184-windows-release). Nearby buildings and the instanced grass shader are prepared on the opening draw to reduce the first zoom delay. The game prepares at most 12 nearby building designs during this step.
+
+The final preview ran a 14-second camera path on Windows with an AMD Radeon RX 5700 XT at 1280×800. The tests used 1,000 citizens, a staged battle, 1× speed, a 60 FPS cap, muted audio and synthetic pointer events. The release has the same game assembly and rendering assets.
+
+| Preset | Mean FPS | 95th percentile frame | Longest frame | Frames over 50 ms |
+| --- | ---: | ---: | ---: | ---: |
+| High | 60.0 | 16.76 ms | 35.9 ms | 0 |
+| Ultra | 60.0 | 16.76 ms | 32.8 ms | 0 |
+
+Before loading the nearby models and grass shader early, two Ultra runs peaked at 264 ms and 272 ms on the first zoom. These short measurements cover this camera path only. Long campaigns, larger battles and physical input latency require separate measurements.
+
+The installed 0.18.4 build also ran headless 4× replays. The 320-tick battle matched the [earlier reference](PlayerSpeeds0181.csv) and showed 5,003 people at peak. Both 960-tick campaign runs matched the [0.18.3 campaign result](#0183-windows-release), including the run with a different pointer interval. All nine sampled dawn inputs in each campaign and both in the battle received a response and completed. These replays measure simulation and input handling separately from the Windows graphics tests.
+
 ## 0.18.3 Windows release
 
-[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) opens [0.18.3](Testing.md#0183-windows-release). It retains the 60 FPS default with VSync off. The [live Windows measurements below](#preview-h-on-windows) were taken on 0.18.2 preview H. The 0.18.3 replays check simulation and input handling headlessly. They do not measure display or mouse latency.
+[Play 0.18.3](../../Play%20SOVEREIGN%200.18.3.cmd) opens the [0.18.3 installation](Testing.md#0183-windows-release). It retains the 60 FPS default with VSync off. The [live Windows measurements below](#preview-h-on-windows) were taken on 0.18.2 preview H. The 0.18.3 replays check simulation and input handling headlessly. They do not measure display or mouse latency.
 
 The installed game completed 320 battle ticks with 5,000 soldiers and 960 ticks of the copied campaign at 4×. All 10 sampled dawn commands gave a receipt and completed. Repeating the campaign with a different pointer interval produced the same final state. The battle matched the earlier [4× reference](PlayerSpeeds0181.csv).
 

@@ -75,10 +75,19 @@ public sealed partial class Game
                     var model=Art.BuildingModel(kind,_view.Nations.Color(0),_view.Nations.Flag(0),2,style,era:era);
                     try
                     {
-                        var mesh=model.GetChildren().OfType<MeshInstance3D>().Single(n=>n.Mesh is ArrayMesh && n.MaterialOverride==Art.BuildingFinish).Mesh;
+                        var shell=model.GetChildren().OfType<MeshInstance3D>().Single(n=>n.Mesh is ArrayMesh && n.MaterialOverride==Art.BuildingFinish);
+                        var mesh=shell.Mesh;
                         var bounds=mesh.GetAabb();
                         if (!bounds.Size.IsFinite() || !bounds.Position.IsFinite() || bounds.Size.Y<=0 || bounds.Size.Y>22)
                             throw new InvalidOperationException($"Invalid mesh {style} {kind} in Age {era}.");
+                        var parts = (BuildingParts)model;
+                        parts.SetClose(true);
+                        var close = shell.Mesh.GetAabb();
+                        if (!close.Size.IsFinite() || !close.Position.IsFinite() || close.Size.Y<=0 || close.Size.Y>22 ||
+                            shell.Mesh.GetSurfaceCount()!=1 || shell.Mesh is not ArrayMesh detailed || detailed.SurfaceGetArrayLen(0) < 3)
+                            throw new InvalidOperationException($"Invalid close mesh {style} {kind} in Age {era}.");
+                        parts.SetClose(false);
+                        if (shell.Mesh != mesh) throw new InvalidOperationException("Did not restore standard mesh.");
                         if (era==0 && kind is BuildingKind.House or BuildingKind.TownHall)
                         {
                             using var arrays=mesh.SurfaceGetArrays(0);
@@ -91,7 +100,7 @@ public sealed partial class Game
             }
             if (!signatures.Add(signature.ToHashCode())) throw new InvalidOperationException($"Duplicate building geometry for {style}.");
         }
-        GD.Print($"Verified {count} models, {signatures.Count} distinct home and hall meshes, all Ages and seeded rosters.");
+        GD.Print($"Verified {count} models at both detail levels, {signatures.Count} distinct home and hall meshes, all Ages and seeded rosters.");
     }
 
     private void StageMarket()

@@ -20,7 +20,7 @@ internal static class ShipArt
         float mast = .72f + length * .65f;
         Vector3 Rib(int station, int side, float y)
         {
-            float t = station / 12f;
+            float t = station / 24f;
             float beam = MathF.Pow(MathF.Max(0,MathF.Sin(t * Mathf.Pi)),.61f);
             float flare = .28f + .72f * Mathf.SmoothStep(-.43f, .71f, y);
             return new Vector3(side * width * (.09f + .91f * beam) * flare,
@@ -35,17 +35,26 @@ internal static class ShipArt
         {
             var axis = (b - a).Normalized();
             var radial = axis.Cross(MathF.Abs(axis.Y) > .9f ? Vector3.Forward : Vector3.Up).Normalized() * radius;
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 9; i++)
             {
-                var p = radial.Rotated(axis, i * Mathf.Tau / 6);
-                var q = radial.Rotated(axis, (i + 1) * Mathf.Tau / 6);
+                var p = radial.Rotated(axis, i * Mathf.Tau / 9);
+                var q = radial.Rotated(axis, (i + 1) * Mathf.Tau / 9);
                 Plank(a + p, b + p, b + q, a + q, color);
             }
         }
-        for (int i = 0; i < 12; i++)
+        Vector3 Board(int at, float t) => Rib(at, -1, .64f).Lerp(Rib(at, 1, .64f), t);
+        for (int i = 0; i < 24; i++)
         {
-            Plank(Rib(i, -1, .64f), Rib(i + 1, -1, .64f), Rib(i + 1, 1, .64f), Rib(i, 1, .64f),
-                i % 2 == 0 ? Deck : Deck.Darkened(.075f));
+            // Stagger board ends. Caulking follows the same curve as the planks.
+            for (int j = 0; j < 7; j++)
+            {
+                float left = j / 7f, right = (j + 1) / 7f;
+                float edge = j == 6 ? right : right - .011f;
+                var paint = Deck.Darkened(.057f * ((j * 3 + (i + j % 3 * 3) / 9) % 5));
+                Plank(Board(i,left), Board(i,edge), Board(i+1,edge), Board(i+1,left), paint);
+                if (edge < right)
+                    Plank(Board(i,edge), Board(i,right), Board(i+1,right), Board(i+1,edge), Tar);
+            }
             for (int side = -1; side <= 1; side += 2)
             {
                 for (int j = 0; j < 7; j++)
@@ -55,17 +64,34 @@ internal static class ShipArt
                     Plank(Rib(i, side, y), Rib(i + 1, side, y), Rib(i + 1, side, y+.17f), Rib(i, side, y+.17f), paint);
                 }
                 Spar(Rib(i, side, .86f), Rib(i+1, side, .86f), .047f, Deck);
-                if (kind == VesselKind.Warship && i is > 2 and < 10)
+                if (i%3 == 0)
+                    Spar(Rib(i,side,.65f),Rib(i,side,.94f),.042f,Tar);
+                if (kind == VesselKind.Warship && i is > 5 and < 20 && i%2 == 0)
                     Spar(Rib(i, side, .75f), Rib(i, side, .75f) + new Vector3(.41f * side, .06f, 0), .083f, Art.Dark);
             }
         }
+        // A framed hatch sits on the curved deck just forward of the mast.
+        for (int i = 15; i < 19; i++)
+        {
+            Vector3 Hatch(int station, float t) => Board(station,t) + Vector3.Up * .032f;
+            Plank(Hatch(i,.26f), Hatch(i,.74f), Hatch(i+1,.74f), Hatch(i+1,.26f), Tar);
+            foreach (float edge in new[] { .26f, .74f })
+                Spar(Hatch(i,edge), Hatch(i+1,edge), .042f, Cedar);
+            if (i == 15) Spar(Hatch(i,.26f), Hatch(i,.74f), .042f, Cedar);
+            Spar(Hatch(i+1,.26f), Hatch(i+1,.74f), .042f, i == 18 ? Cedar : Deck);
+        }
+        for (int i = 1; i < 4; i++)
+        {
+            float t = .26f + i * .12f;
+            Spar(Board(15,t) + Vector3.Up * .065f, Board(19,t) + Vector3.Up * .065f, .021f, Cedar);
+        }
         Spar(new Vector3(0,.66f,0),new Vector3(0,mast,0),.081f,Tar);
         Spar(new Vector3(-width*1.25f,mast-.36f,.16f),new Vector3(width*1.25f,mast-.36f,.16f),.059f,Tar);
-        Spar(Rib(10,0,.76f), Rib(12,0,.96f)+Vector3.Back*.55f,.063f,Cedar);
+        Spar(Rib(20,0,.76f), Rib(24,0,.96f)+Vector3.Back*.55f,.063f,Cedar);
         for (int side = -1; side <= 1; side += 2)
         {
-            Spar(new Vector3(0,mast-.17f,0), Rib(3,side,.86f),.018f,Tar);
-            Spar(new Vector3(side*width*1.22f,mast-.36f,.16f),Rib(9,side,.86f),.014f,Tar);
+            Spar(new Vector3(0,mast-.17f,0), Rib(6,side,.86f),.018f,Tar);
+            Spar(new Vector3(side*width*1.22f,mast-.36f,.16f),Rib(18,side,.86f),.014f,Tar);
         }
         s.Index();
         return s.Commit();
@@ -78,15 +104,15 @@ internal static class ShipArt
         float length = Length(kind);
         Vector3 Sheet(int column, int row)
         {
-            float x = column / 6f - 1, y = row / 8f;
+            float x = column / 12f - 1, y = row / 16f;
             float billow = (.14f + .86f * (1 - x*x)) * MathF.Sin(y * Mathf.Pi);
             return new Vector3(x * length * (.195f - .025f * y), -length * .394f * y + .15f * x*x*y,
                 length * .107f * billow + .027f * MathF.Sin(17 * x) * y);
         }
-        for (int i = 0; i < 12; i++)
-        for (int j = 0; j < 8; j++)
+        for (int i = 0; i < 24; i++)
+        for (int j = 0; j < 16; j++)
         {
-            var tint = i is 0 or 11 || j == 7 ? nation : Art.Linen.Lightened(.25f).Darkened(i % 2 * .055f);
+            var tint = i is 0 or 23 || j == 15 ? nation : Art.Linen.Lightened(.19f).Darkened(i % 4 == 0 ? .07f : 0);
             Art.Triangle(s, Sheet(i,j), Sheet(i+1,j), Sheet(i+1,j+1), tint);
             Art.Triangle(s, Sheet(i,j), Sheet(i+1,j+1), Sheet(i,j+1), tint);
         }

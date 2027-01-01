@@ -69,9 +69,43 @@ $report | Set-Content -Encoding utf8 Docs/SeatOfPower/Coverage.csv
 
 Use the Windows Desktop preset in the existing Godot .NET 4.4.1 editor. In an isolated staging directory include the same Core, View, Data, Audio, scenes and resource imports as the original project. Keep development packages in new versioned locations. Keep the original export template directory available to the editor. Run the resulting console executable with a disposable profile for `--headless --audio-driver Dummy -- --smoke`. Check its log for both a success message and errors. A package must include the console and graphical executables, pack, Sovereign.dll, GodotSharp.dll, coreclr.dll and runtime settings. Match exported input hashes against working sources. The C# compiler can fail while the exporter still produces a pack and executable. Do not rely on export exit status alone.
 
+## 0.18.4 Windows release
+
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.4](../../Play%20SOVEREIGN%200.18.4.cmd) use the regular campaign library. The [development build](../../Play%20SOVEREIGN%200.18.4%20Dev.cmd) retains its own campaigns and settings. Both use save format 31.
+
+The Godot 4.4.1 .NET Windows x64 export used 1,800 verified project inputs. All 189 files matched after extraction from the local ZIP and installation in `.tools/seat-0184-final`. The assembly matches the tested preview. Of 1,413 packed resources, only Godot’s generated UID cache differed. The embedded music sample matched the imported recording.
+
+| File | SHA-256 |
+| --- | --- |
+| SOVEREIGN-0.18.4-Windows-x64.zip | `E80BCE72F9E18F29BD6341A152D79D61126F832FBE3CABDCF65EC5DC4EB7B774` |
+| SOVEREIGN.pck | `6695DC64B7E2B6C5099168DCF67E0833630331B3C219E9AE63E4CEF19DF9D57C` |
+| Sovereign.dll | `4AF04192630D1EE464EB71F3A8FB4B3ABED7BE166B1969FACADF7CF7A8D3ED48` |
+
+The full headless smoke test passed on the exported game, including 765 government entries, 748 district registers, diplomacy, checkpoint recovery, formation input and demolition.
+
+The installed game verified the 130-second stereo loop, mute and resume, both detail levels on 2,280 building designs across 57 styles, all five vessel types and unchanged simulation state when switching graphics quality. Indoor shifts, research by age, viewport input, spectator controls and formation buffers passed. See [Windows graphics measurements](Performance.md#0184-windows-release).
+
+Upgrading from 0.18.3 covered 39 generated worlds, 765 governments and 1,530 traits. All 26,775 named adjustments matched. Each world advanced a day and reloaded. Governments 191–194 retained paid orders and stock. The shared library checks used synthetic nation designs and tested flag data, conflicts, edits, deletion and recovery from damaged files.
+
+Use a disposable profile for the Windows checks. For the two campaign replays, keep one copied trial checkpoint in `.tools/pacing` or pass the path to a copy with `-Checkpoint`.
+
+```powershell
+$game = '.tools/seat-0184-final/SOVEREIGN.console.exe'
+& $game --headless --audio-driver Dummy -- --smoke
+& $game --headless --audio-driver Dummy -- --smoke --scenery-check --architecture-check
+& $game --headless --audio-driver Dummy -- --smoke --workplace-check
+& $game --headless --audio-driver Dummy -- --smoke --input-only
+./Tests/Measure-SeatMigration.ps1 -From 0.18.3 -To 0.18.4
+./Tests/Measure-SeatCarryover.ps1 -From 0.18.3 -To 0.18.4
+./Tests/Measure-NationLibrary.ps1 -Build 0.18.4
+./Tests/Measure-SeatReplay.ps1 -Build 0.18.4 -Trial battle -Speed 4
+./Tests/Measure-SeatReplay.ps1 -Build 0.18.4 -Trial campaign -Speed 4
+./Tests/Measure-SeatReplay.ps1 -Build 0.18.4 -Trial campaign -Speed 4 -Spread
+```
+
 ## 0.18.3 Windows release
 
-[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.3](../../Play%20SOVEREIGN%200.18.3.cmd) open `.tools/seat-0183-final` with the standard Windows profile. The [development launcher](../../Play%20SOVEREIGN%200.18.3%20Dev.cmd) keeps separate campaigns and settings. Save format 31 is unchanged. The ZIP stays local.
+[Play 0.18.3](../../Play%20SOVEREIGN%200.18.3.cmd) opens `.tools/seat-0183-final` with the standard Windows profile. The [development launcher](../../Play%20SOVEREIGN%200.18.3%20Dev.cmd) keeps separate campaigns and settings. Save format 31 is unchanged. The ZIP stays local.
 
 The Godot 4.4.1 .NET Windows x64 export used 1,797 verified project inputs. All 189 files matched after ZIP extraction and installation. The game assembly matches the 0.18.3 preview.
 

@@ -5,7 +5,7 @@ namespace Sovereign.View;
 internal static partial class UnitModels
 {
     // Fitted boot around the ankle origin. The longer toe extends along +Z.
-    public static Mesh Footwear() => Mesh(mesh =>
+    public static Mesh Footwear(bool close = false) => Mesh(mesh =>
     {
         (float Y, float X, float Z, float Offset)[] bands =
         [
@@ -13,13 +13,14 @@ internal static partial class UnitModels
             (-.012f,.096f,.161f,.049f), (.045f,.090f,.1f,-.002f),
             (.094f,.092f,.092f,-.005f)
         ];
+        int facets = close ? 18 : 10;
         Vector3 At(int layer, int i)
         {
-            float a = (i+.5f)*Mathf.Tau/10;
+            float a = (i+.5f)*Mathf.Tau/facets;
             var band = bands[layer];
             return new(MathF.Sin(a)*band.X, band.Y, band.Offset + MathF.Cos(a)*band.Z);
         }
-        for (int i = 0; i < 10; i++)
+        for (int i = 0; i < facets; i++)
         {
             for (int k = 1; k < bands.Length; k++)
             {
@@ -34,16 +35,16 @@ internal static partial class UnitModels
     });
 
     // All the other limb meshes span [-.5,.5] with the upper joint at +Y.
-    public static Mesh Gaiter() => Mesh(mesh =>
+    public static Mesh Gaiter(bool close = false) => Mesh(mesh =>
     {
-        Loft(mesh, [(-.52f,.078f,.077f),(-.20f,.084f,.081f),(.24f,.112f,.112f),(.49f,.096f,.097f)], Leather.Darkened(.25f), false, 8);
+        Loft(mesh, [(-.52f,.078f,.077f),(-.20f,.084f,.081f),(.24f,.112f,.112f),(.49f,.096f,.097f)], Leather.Darkened(.25f), false, close ? 16 : 8);
         Loft(mesh, [(.19f,.116f,.117f),(.29f,.125f,.126f),(.39f,.12f,.12f)], Leather, false, 8);
         Loft(mesh, [(-.23f,.091f,.091f),(-.16f,.091f,.091f)], Leather, false, 8);
     });
 
-    public static Mesh Sleeve() => Mesh(mesh =>
+    public static Mesh Sleeve(bool close = false) => Mesh(mesh =>
     {
-        Loft(mesh, [(-.53f,.082f,.084f),(-.25f,.089f,.09f),(.15f,.12f,.116f),(.46f,.106f,.11f),(.63f,.073f,.075f)], Colors.White, false, 8);
+        Loft(mesh, [(-.53f,.082f,.084f),(-.25f,.089f,.09f),(.15f,.12f,.116f),(.46f,.106f,.11f),(.63f,.073f,.075f)], Colors.White, false, close ? 16 : 8);
         Loft(mesh, [(-.47f,.091f,.094f),(-.32f,.098f,.101f)], new Color("#c4a77e"), false, 8);
     });
 
@@ -61,13 +62,13 @@ internal static partial class UnitModels
         Loft(mesh, [(-.07f,.149f,.153f),(.01f,.15f,.155f)], Brass);
     });
 
-    public static Mesh SunHat() => Mesh(mesh =>
+    public static Mesh SunHat(bool close = false) => Mesh(mesh =>
     {
         var straw = new Color("#e8bb72");
         Loft(mesh, [(-.071f,.326f,.315f),(-.047f,.335f,.314f),(.002f,.21f,.191f),
-            (.096f,.18f,.171f),(.121f,.138f,.131f)], straw, false, 14);
-        Loft(mesh, [(-.014f,.226f,.204f),(.03f,.208f,.186f)], Leather, false, 14);
-        Loft(mesh, [(-.073f,.333f,.316f),(-.06f,.34f,.321f)], new Color("#a87544"), false, 14);
+            (.096f,.18f,.171f),(.121f,.138f,.131f)], straw, false, close ? 28 : 14);
+        Loft(mesh, [(-.014f,.226f,.204f),(.03f,.208f,.186f)], Leather, false, close ? 28 : 14);
+        Loft(mesh, [(-.073f,.333f,.316f),(-.06f,.34f,.321f)], new Color("#a87544"), false, close ? 28 : 14);
     });
 
     public static Mesh Mantle() => Mesh(mesh =>

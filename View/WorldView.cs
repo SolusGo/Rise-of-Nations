@@ -19,7 +19,12 @@ internal sealed partial class WorldView
     private readonly ChimneySmoke _smoke;
     private readonly SettlementLife _life;
     private bool _stillLife;
-    private bool _wide;
+    private bool _wide, _closeArchitecture;
+    private bool _openingScenery = DisplayServer.GetName() != "headless";
+    private Point _detailCenter;
+    private float _detailRange;
+    private bool NearDetails(Point at) => _closeArchitecture &&
+        (at-_detailCenter).LengthSquared <= _detailRange*_detailRange;
     private readonly List<SiteModel> _activeSites = [];
     private int _selectedSite;
     internal bool ShowSettlementSigns { get; set; } = true;
@@ -148,6 +153,23 @@ internal sealed partial class WorldView
         float metresPerPixel = _camera.Size / Math.Max(1, screenHeight);
         float threshold = buildingDetail switch { 0 => 54, 1 => 38, 2 => 28, _ => 22 };
         bool wide = dynamicLod ? 3.35f / metresPerPixel < threshold * (_wide ? 1.07f : .93f) : buildingDetail == 0;
+        float limit = buildingDetail >= 3 ? .087f : .068f;
+        bool close = !wide && buildingDetail >= 2 && (!dynamicLod ||
+            metresPerPixel < limit * (_closeArchitecture ? 1.08f : .96f));
+        // Test a padded circle on coarse camera moves, including while paused.
+        // A close zoom over one port must not bake every city on a huge island.
+        float radius = _camera.Size * Math.Max(1.35f, .68f*(_camera.GetViewport().GetVisibleRect().Size.X/Math.Max(1,screenHeight))) + 30;
+        if (_closeArchitecture != close || (close && ((_detailCenter-_camera.FocusPoint).LengthSquared > 144 ||
+            Math.Abs(radius-_detailRange) > 10)))
+        {
+            _closeArchitecture = close;
+            _detailCenter = _camera.FocusPoint;
+            _detailRange = radius;
+            foreach (var (id,model) in _sites)
+                if (model.Structure is BuildingParts shell && model.LastState != null &&
+                    _sim.State.Buildings.TryGetValue(id, out var plot))
+                    shell.SetClose(NearDetails(plot.Position));
+        }
         if (_seenTick != _sim.Tick || _siteCount != _sim.State.Buildings.Count || _observer != _sim.ObservationNation ||
             _siteRevision != _sim.State.RoadRevision || wide != _wide || site != _selectedSite)
         {
@@ -161,14 +183,27 @@ internal sealed partial class WorldView
             _siteRevision = _sim.State.RoadRevision;
             RenderSites();
         }
+        // A zoom can otherwise create every roof and compile the grass
+        // shader in the same frame. Limit opening work to nearby designs.
+        bool prepareScenery = _openingScenery && buildingDetail >= 2;
+        _openingScenery = false;
+        if (prepareScenery && !close)
+        {
+            int budget = 12;
+            foreach (var (id,model) in _sites)
+                if (model.LastState != null && model.Structure is BuildingParts shell &&
+                    _sim.State.Buildings.TryGetValue(id, out var plot) &&
+                    (plot.Position-_camera.FocusPoint).LengthSquared < 120 * 120 &&
+                    shell.PrepareClose() && --budget == 0) break;
+        }
         // Gallery/heritage use can change while time is paused.
         RenderInstitutionWings(buildingDetail==0);
         clock = Mark("Buildings", clock);
         var viewport = _camera.GetViewport();
-        var samples = buildingDetail >= 2 ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled;
+        var samples = buildingDetail >= 3 ? Viewport.Msaa.Msaa4X : buildingDetail >= 2 ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled;
         if (viewport.Msaa3D != samples) viewport.Msaa3D = samples;
-        Land.SetTreeScale(metresPerPixel);
-        Land.Meadow(_camera,buildingDetail);
+        Land.SetTreeScale(metresPerPixel, _closeArchitecture);
+        Land.Meadow(_camera,buildingDetail,prepareScenery);
         Land.SetShadows(shadows, shadowQuality);
         clock = Mark("ShadowSettings", clock);
         Land.Animate(speed > 0 ? dt : 0, reducedEffects);
@@ -315,6 +350,7 @@ internal sealed partial class WorldView
                     _smoke.Add(view.Root.Position + new Vector3(-1.48f, Art.ChimneyHeight(site.Kind) + .14f, -.91f),
                         site.Id, true, site.Factory.FilterInstalled);
             }
+            if (view.LastState == null && view.Structure is BuildingParts shell) shell.SetClose(NearDetails(site.Position));
             var state = (seen, site.Progress, damaged, site.Improvement is not null, site.CropStock);
             if (view.LastState == state && site.Kind is not (BuildingKind.Windmill or BuildingKind.Pasture or BuildingKind.Gate)) continue;
             view.LastState = state;
@@ -509,6 +545,7 @@ internal sealed partial class WorldView
     {
         var architecture = site.Architecture ?? _sim.State.Nations[site.Nation].Profile!.Architecture;
         var structure = Art.BuildingModel(site.Kind, Nations.Color(site.Nation), Nations.Flag(site.Nation), site.Level, architecture, _structureMeshes,site.Design?.Installed??0);
+        if (structure is BuildingParts shell) shell.SetClose(NearDetails(site.Position));
         view.Attach(structure);
         if (Simulation.IsPort(site.Kind) && _sim.Berth(site.Position) is Point berth)
             AddPier(structure, view.Root.Position, site.Position, berth);

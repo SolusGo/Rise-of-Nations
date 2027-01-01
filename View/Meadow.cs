@@ -14,12 +14,12 @@ internal sealed partial class Landscape
     private Vector2I _patchCenter;
     private int _patchDensity=-1;
 
-    internal void Meadow(StrategyCamera camera,int detail)
+    internal void Meadow(StrategyCamera camera,int detail,bool prepare)
     {
         int density=detail>=2 && camera.Size<52 ? Math.Clamp(_coverPercent,0,100) : 0;
-        if(density==0)
+        if(density==0 && (!prepare || _coverPercent==0))
         {
-            if(_patchDensity>0){_blades!.Begin();_blades.End();}
+            if(_blades is { Count: > 0 }){_blades.Begin();_blades.End();}
             _patchDensity=0;
             return;
         }
@@ -27,15 +27,18 @@ internal sealed partial class Landscape
         {
             using var s=new SurfaceTool();
             s.Begin(Mesh.PrimitiveType.Triangles);
-            for(int j=0;j<10;j++)
+            for(int j=0;j<14;j++)
             {
                 float a=j*2.4f;
                 Vector3 axis=new(MathF.Sin(a),0,MathF.Cos(a));
-                Vector3 side=axis.Cross(Vector3.Up)*(.018f+.004f*(j%3));
-                Vector3 foot=axis*(.026f*j);
+                Vector3 side=axis.Cross(Vector3.Up)*(.023f+.004f*(j%3));
+                Vector3 foot=axis*(.024f*j);
                 Vector3 end=foot+Vector3.Up*(.15f+(j*13%10)*.021f)+axis*(.054f+.01f*j);
                 s.SetNormal(Vector3.Up);
-                s.AddVertex(foot-side);s.AddVertex(foot+side);s.AddVertex(end);
+                var bend=foot.Lerp(end,.57f)-axis*.047f;
+                s.AddVertex(foot-side);s.AddVertex(foot+side);s.AddVertex(bend+side*.61f);
+                s.AddVertex(foot-side);s.AddVertex(bend+side*.61f);s.AddVertex(bend-side*.61f);
+                s.AddVertex(bend-side*.61f);s.AddVertex(bend+side*.61f);s.AddVertex(end);
             }
             _grassPaint=new ShaderMaterial{Shader=new Shader{Code="""
                 shader_type spatial;
@@ -62,11 +65,11 @@ internal sealed partial class Landscape
                     if(cover<.07)VERTEX=vec3(0.);
                 }
                 void fragment(){
-                    vec3 colour=mix(vec3(.066,.12,.04),vec3(.245,.27,.084),tone);
+                    vec3 colour=mix(vec3(.139,.203,.064),vec3(.254,.303,.099),tone);
                     colour=mix(colour,vec3(.41,.249,.068),season_mix.y*.83+season_mix.x*.35);
-                    ALBEDO=colour*mix(.69,1.34,tip);
+                    ALBEDO=colour*mix(.63,1.44,tip);
                     BACKLIGHT=colour*.48;
-                    EMISSION=colour*mix(.09,.18,tip);
+                    EMISSION=colour*mix(.13,.19,tip);
                     ROUGHNESS=.93;
                     SPECULAR=.09;
                     NORMAL=normalize(mat3(VIEW_MATRIX)*vec3(0.,1.,0.));
@@ -78,6 +81,16 @@ internal sealed partial class Landscape
             _weather.Add(_grassPaint);
             _seasonal.Add(_grassPaint);
             _blades=new UnitView.Batch(root,s.Commit(),true,_grassPaint);
+        }
+        if (density == 0)
+        {
+            // Prime the instanced shader on the opening draw. The buried
+            // instance has no surface area and is retired on the next frame.
+            _blades.Begin();
+            _blades.PrepareMaterial(Ground(camera.FocusPoint) + Vector3.Down * 4);
+            _blades.End();
+            _patchDensity = -1;
+            return;
         }
         Point point=camera.FocusPoint;
         var cell=new Vector2I(Mathf.FloorToInt(point.X/7),Mathf.FloorToInt(point.Y/7));
@@ -105,8 +118,8 @@ internal sealed partial class Landscape
                     if(MathF.Abs(p.X)>=Terrain.Half||MathF.Abs(p.Y)>=Terrain.Half)continue;
                     float y=GroundHeight(p);
                     if(y<1.94f||y>29)continue;
-                    float h=.58f+.44f*rng.NextSingle()+.27f*MathF.Sin(.83f*p.X+MathF.Cos(p.Y));
-                    list.Add(Pose(new(p.X,y-.039f,p.Y),rng.NextSingle()*Mathf.Tau,new(1,h,1)));
+                    float h=.78f+.55f*rng.NextSingle()+.39f*MathF.Sin(.83f*p.X+MathF.Cos(p.Y));
+                    list.Add(Pose(new(p.X,y-.021f,p.Y),rng.NextSingle()*Mathf.Tau,new(1,h,1)));
                 }
                 _patches.Add(key,poses=list.ToArray());
             }

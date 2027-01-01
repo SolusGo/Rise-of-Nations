@@ -1,8 +1,8 @@
-# The Seat of Power · 0.18.3
+# The Seat of Power · 0.18.4
 
-[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#0183-windows-release)
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#0184-windows-release)
 
-0.18.3 adds [indoor shifts and research by age](Playing.md#indoor-work-and-research) to the 0.18.2 Windows release. The [implementation directive](Directive.md) tracks individual acceptance criteria. The remaining economic, presentation and timing work is recorded here for follow-up patches. Earlier installations and preview campaigns stay separate.
+0.18.4 updates the [campaign music and scenery](Playing.md#sound-and-scenery). The [implementation directive](Directive.md) tracks individual acceptance criteria. The remaining economic, presentation and timing work is recorded here for follow-up patches. Earlier installations and preview campaigns stay separate.
 
 ## G0 baseline
 
@@ -50,9 +50,13 @@ Use the [company checks](CompanyChecks.md) for 191–192 and the [trade checks](
 | Institutional achievements | 765 objectives | Persistent honours. Full normal-play unlock paths unverified |
 | Optional victories | 40 personal, 3 dynastic and 23 charter paths | [All 40 personal victories](Testing.md#personal-goals-and-long-campaigns) demonstrated in fresh campaigns. Other victory tracks and long-term balance need more coverage |
 | Simulation suite | 144 / 144 | [Release checks](Testing.md#01723-campaign-results) include 115 Seat commands, 29 wider checks and [4,590 starts](CampaignSurvey01723.csv). There are additional [character](FieldGoals01722.csv), [recovery](PayrollFollowUp01723.csv) and [decision](DecisionCoverage01723.csv) tests |
-| Runtime | [Windows 0.18.3](../../Play%20SOVEREIGN%200.18.3.cmd) uses the regular campaign profile and [shares saved nations](Testing.md#0174-shared-nation-library) | Export installed side by side. Headless smoke passed. Graphical inspection, audible output and physical input remain open |
+| Runtime | [Windows 0.18.4](../../Play%20SOVEREIGN%200.18.4.cmd) uses the regular campaign profile and [shares saved nations](Testing.md#0174-shared-nation-library) | Installed beside 0.18.3. [Windows graphics checks](Performance.md#0184-windows-release) used muted output and synthetic input. Sound hardware and physical input remain unmeasured |
 | Performance | [Windows replays](Performance.md#01723-windows-replays) | All 1×, 2× and 4× states matched. [Population comparisons](Scale01723.csv) and [repeat battles](BattleRepeat01723.csv) show timing variability. Longer day changes, physical input and display remain open |
 | Compatibility | Schema 31 retained | [Upgrade checks](Testing.md#01723-campaign-results) covered 144 legacy governments, 584 traits, all 765 preview charters, 1,530 preview traits and four paid orders. Six earlier source versions also passed [active effect checks](Compatibility.md) on 0.17.15 |
+
+## 0.18.4 Windows release
+
+[Play 0.18.4](../../Play%20SOVEREIGN%200.18.4.cmd) with the standard campaign library. The [development launcher](../../Play%20SOVEREIGN%200.18.4%20Dev.cmd) keeps separate campaigns and settings. See the [release checks](Testing.md#0184-windows-release) and [graphics results](Performance.md#0184-windows-release).
 
 ## 0.18.3 Windows release
 

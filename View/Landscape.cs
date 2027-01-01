@@ -224,21 +224,21 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
         float height = MathF.Sin((time - .25f) * MathF.Tau);
         float day = Mathf.SmoothStep(-.20f, .28f, height);
         Night = day < .46f;
-        _sun.RotationDegrees = new Vector3(-20 - Math.Max(0, height) * 30, -147 + time * 215, 0);
+        _sun.RotationDegrees = new Vector3(-17 - Math.Max(0, height) * 25, -147 + time * 215, 0);
         Art.BuildingFinish.SetShaderParameter("window_night",1-day);
-        _sun.LightEnergy = Mathf.Lerp(.39f, 1.04f, day);
+        _sun.LightEnergy = Mathf.Lerp(.39f, 1.18f, day);
         float sunset = day * (1 - Mathf.SmoothStep(.06f, .56f, height));
-        _sun.LightColor = new Color("#b6cceb").Lerp(new Color("#fff3dc"), day).Lerp(new Color("#ffa267"), sunset);
+        _sun.LightColor = new Color("#b6cceb").Lerp(new Color("#ffedcd"), day).Lerp(new Color("#ffa267"), sunset);
         _sky.FogLightColor = new Color("#41517c").Lerp(new Color("#a4c2cb"), day).Lerp(new Color("#efb48d"), sunset);
-        _sky.AmbientLightColor = new Color("#9abff2").Lerp(new Color("#b4d3ed"), day);
-        _sky.AmbientLightEnergy = Mathf.Lerp(.73f, .56f, day);
+        _sky.AmbientLightColor = new Color("#9abff2").Lerp(new Color("#c0d6f1"), day);
+        _sky.AmbientLightEnergy = Mathf.Lerp(.73f, .49f, day);
         _sky.BackgroundColor = new Color("#122632").Lerp(new Color("#183e50"), day);
     }
 
     private void BuildTerrain()
     {
-        int cells = Math.Min(Math.Max(226, (int)MathF.Ceiling(Terrain.Half / 1.8f)),
-            (int)MathF.Round(164 * Terrain.Half / 190));
+        int cells = Math.Min(Math.Max(312, (int)MathF.Ceiling(Terrain.Half / 1.65f)),
+            (int)MathF.Round(236 * Terrain.Half / 190));
         float step = Terrain.Half * 2 / cells;
         var vertices = new Vector3[cells + 1, cells + 1];
         for (int y = 0; y <= cells; y++)
@@ -246,7 +246,7 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
         {
             Point p = new(x * step - Terrain.Half, y * step - Terrain.Half);
             Point jitter = new(Terrain.Noise(p + new Point(8, 21), 2) - 0.5f, Terrain.Noise(p - new Point(9, 6), 2) - 0.5f);
-            vertices[x, y] = Ground(p + jitter * .52f);
+            vertices[x, y] = Ground(p + jitter * .30f);
         }
         var mesh = new SurfaceTool();
         mesh.Begin(Mesh.PrimitiveType.Triangles);
@@ -312,7 +312,17 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
                     grass = mix(grass,vec3(.35,.224,.078)*(.54+.79*leaf.g),season_mix.y*(.42+.48*gold));
                     float grit = .75 + .30 * grain.g + .14 * leaf.g + .13 * (grain.a-.5);
                     vec3 soil = mix(vec3(.235,.144,.072),vec3(.55,.382,.202), dry) * grit;
-                    float path = smoothstep(.23,.91,wear.r + .40*(leaf.g-.5) + .37*(patch.g-.5) + .16*blade);
+                    vec4 litter = texture(strokes, p*.26 + .051*leaf.rg);
+                    float fine = 1.-smoothstep(.022,.185,length(fwidth(p)));
+                    float moss = smoothstep(.34,.74,leaf.r*.52+grain.r*.29+patch.g*.19);
+                    grass *= mix(vec3(.75,.86,.89),vec3(1.21,1.12,.96),moss);
+                    float clump = smoothstep(.49,.72,.46*leaf.g+.35*litter.g+.19*grain.b);
+                    grass += vec3(.072,.066,.023)*clump;
+                    grass *= .98+fine*(.52*(litter.b-.45)+.32*(litter.g-.5));
+                    float gravel = smoothstep(.65,.84,litter.g*.42+grain.g*.35+litter.a*.23);
+                    soil = mix(soil*.82,vec3(.55,.478,.387),gravel*fine);
+                    soil *= 1.+(grain.g-.5)*.37+fine*(litter.a-.5)*.21;
+                    float path = smoothstep(.16,.91,wear.r + .52*(leaf.g-.5) + .45*(patch.g-.5) + .27*blade);
                     float rock = smoothstep(.72,.9,1.52-slope + (leaf.r-.5)*.23);
                     vec3 land = mix(grass, soil, path);
                     land = mix(land, vec3(.33,.316,.28)*grit, rock * .72);
@@ -324,9 +334,12 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
                     land = mix(land,vec3(.531,.625,.699)*(.81+.24*grain.g),snow);
                     float slope_detail = 1. - smoothstep(.045,.28,length(fwidth(p)));
                     vec2 bump = (grain.rg-.50)*.23 + (leaf.ga-.5)*.085;
-                    NORMAL_MAP = vec3(.5 + bump*slope_detail*(1.-.55*snow),1.);
+                    // The terrain has no UV tangent frame. Add world-space
+                    // microrelief in view space, fading it beyond pixel scale.
+                    vec2 detail = (bump*1.53 + (litter.gb-.49)*.178)*slope_detail*(1.-.70*snow);
+                    NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX)*vec3(detail.x,0.,detail.y));
                     float light = texture(strokes, p * .0037 + season_time * vec2(.003,.0016)).r;
-                    ALBEDO = land * mix(.68,1.07,smoothstep(.24,.73,light + .065*hill.g)) * (1. - .67 * wear.g);
+                    ALBEDO = land * mix(.61,1.14,smoothstep(.24,.73,light + .065*hill.g)) * (1. - .79 * wear.g);
                     ROUGHNESS = mix(.94,.38,wet);
                     SPECULAR = .16 + wet*.28;
                 }
@@ -356,7 +369,7 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
             return new Color("#778367").Lerp(new Color("#909b79"), tone);
         if (Terrain.NearDeposit(p, DepositKind.Forest, 0))
             return new Color("#435f49").Lerp(new Color("#6b8056"), tone);
-        Color green = new Color("#62794e").Lerp(new Color("#a4aa72"), Terrain.Fertility(p));
+        Color green = new Color("#56714a").Lerp(new Color("#96a569"), Terrain.Fertility(p));
         if (height > 19)
             green = green.Lerp(new Color("#809276"), Math.Clamp((height - 19) / 15, 0, 0.85f));
         return green.Lerp(new Color("#b1b880"), tone * 0.24f).Darkened((1 - tone) * 0.09f);
@@ -397,9 +410,11 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
                     float lace = smoothstep(.26,.7,.59*froth.g + .41*wind.g);
                     float foam = (1. - smoothstep(.1,1.8,depth)) *
                         smoothstep(.65,1.,breaker + .33*(froth.g-.5)) * (.23 + .63*lace);
-                    foam += (1.-smoothstep(-.14,.33,surge))*(.28 + lace*.64);
-                    float sparkle = smoothstep(.77, .91, wind.g*.58 + swell.g*.28 + .15*froth.g + .094*wave);
-                    vec3 sea = mix(vec3(.016,.070,.155),vec3(.033,.231,.268),shallows);
+                    foam += (1.-smoothstep(-.14,.33,surge))*(.13 + lace*.54);
+                    foam *= .44+.57*smoothstep(.24,.75,froth.g*.72+wind.g*.28);
+                    vec4 chop = texture(strokes,p*vec2(.028,.116)-vec2(.019,.016)*t+.027*wind.rg);
+                    float sparkle = smoothstep(.73, .90, chop.g*.52 + wind.g*.24 + swell.g*.24 + .082*wave);
+                    vec3 sea = mix(vec3(.013,.062,.108),vec3(.036,.211,.213),shallows);
                     sea = mix(sea,vec3(.235,.39,.313),bar);
                     sea *= .68 + .28 * swell.r + .24 * wind.r + .17 * wind.g;
                     float lattice = smoothstep(.77,.98,abs(sin(5.1*wind.g + 6.8*froth.r + ripple*.28)));
@@ -414,16 +429,24 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
                     water += vec3(.054,.142,.116)*filament*shallows*fine*(1.-bar);
                     float comb=smoothstep(.56,.82, wind.g*.63+swell.r*.37+.12*ripple);
                     water += vec3(.21,.37,.44)*comb*comb*fine;
-                    ALBEDO = mix(water, vec3(.78,.91,.871), min(.89,foam));
-                    ROUGHNESS = .265 + .112*swell.r;
-                    SPECULAR = .52;
-                    NORMAL_MAP = vec3(.50 + .11 * sin(p.x*.62 + p.y*.43 + t) + .085 * (wind.g-.5),
-                        .50 + .10 * ripple + .16 * (swell.g-.5),1.);
+                    vec2 d = vec2(.097*sin(p.x*.62+p.y*.43+t)+.126*(wind.g-.5),
+                        .077*ripple+.21*(swell.g-.5)) + (chop.gb-.5)*fine*.33;
+                    NORMAL = normalize(mat3(VIEW_MATRIX)*vec3(d.x,1.,d.y));
+                    float fresnel = .025+.92*pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),4.);
+                    vec3 reflection = vec3(.30,.54,.69)*(.77+.45*swell.r);
+                    water = mix(water,reflection,fresnel);
+                    water = mix(water,vec3(.22,.251,.179)*(.75+.38*froth.g),
+                        .68*(1.-smoothstep(-.16,.43,depth)));
+                    float streak = smoothstep(.67,.91,.53*wind.g+.35*chop.r+.26*froth.g);
+                    water += vec3(.12,.19,.21)*streak*fine;
+                    ALBEDO = mix(water,vec3(.52,.69,.66),min(.71,foam));
+                    ROUGHNESS = .19 + .16*swell.r + .28*foam;
+                    SPECULAR = .58;
                 }
                 """
         };
         // Sample the actual coastline once. No screen-depth copy or per-frame terrain queries.
-        const int resolution = 384;
+        const int resolution = 512;
         var depth = new byte[resolution * resolution];
         float span = Terrain.Half * 2;
         for (int y = 0; y < resolution; y++)
@@ -564,16 +587,16 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
             float s = 0.31f + (float)random.NextDouble() * 0.42f;
             scrub.Add(Pose(Ground(p, 0.21f), i * 0.47f, new Vector3(s, s * 0.69f, s)));
         }
-        Scatter(trunks, Art.Shape("cone", new Vector3(0.23f, 0.12f, 1.8f)), new Color("#67523c"), trees: trunkIds);
+        Scatter(trunks, Art.Shape("cone", new Vector3(0.23f, 0.12f, 1.8f)), new Color("#67523c"), trees: trunkIds, close: Trunk, finish: Bark());
         Scatter(pines, Conifer(1.36f, 2.75f), new Color("#58866d"), wind: .07f, trees: pineIds,
-            distant: Art.Shape("cone", new Vector3(1.23f, .07f, 2.84f)));
+            distant: Art.Shape("cone", new Vector3(1.23f, .07f, 2.84f)), close: () => Fir(1.36f,2.75f));
         Scatter(spruces, Conifer(1.27f, 3.16f), new Color("#80a16a"), wind: .09f, trees: spruceIds,
-            distant: Art.Shape("cone", new Vector3(1.12f, .05f, 3.36f)));
-        Scatter(broadleaf, Crown(false), new Color("#818f46"), wind: .11f, trees: broadleafIds,
+            distant: Art.Shape("cone", new Vector3(1.12f, .05f, 3.36f)), close: () => Fir(1.27f,3.16f));
+        Scatter(broadleaf, Crown(false), new Color("#818f46"), wind: .11f, trees: broadleafIds, close: () => Crown(false,true),
             distant: Art.Shape("stone", Vector3.One));
-        Scatter(stone, Outcrop(false), Colors.White, permanent: true, finish: MineralFinish(false));
-        Scatter(ore, Outcrop(true), Colors.White, permanent: true, finish: MineralFinish(true));
-        Scatter(scrub, Crown(true), new Color("#7d9349"), clearForRoad: true, wind: .045f,
+        Scatter(stone, Outcrop(false), Colors.White, permanent: true, finish: MineralFinish(false), close: () => Outcrop(false,true));
+        Scatter(ore, Outcrop(true), Colors.White, permanent: true, finish: MineralFinish(true), close: () => Outcrop(true,true));
+        Scatter(scrub, Crown(true), new Color("#7d9349"), clearForRoad: true, wind: .045f, close: () => Crown(true,true),
             distant: Art.Shape("stone", Vector3.One));
         Scatter(berries, BerryClusters(), new Color("#bd4330"), wind: .045f, permanent: true);
         Scatter(grass, Tuft(false), new Color("#a8b861"), false, true, .13f);
@@ -599,6 +622,14 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
         }
         return mesh.Commit();
     }
+
+    private static ShaderMaterial Bark() => new() { Shader = new Shader { Code = """
+        shader_type spatial;
+        void fragment(){
+            ALBEDO = mix(vec3(.126,.076,.045),COLOR.rgb,1.-step(.95,COLOR.r));
+            ROUGHNESS = .96;
+        }
+        """ } };
 
     private Shader? _foliage;
     private ShaderMaterial Leaves(Color color, float wind)
@@ -642,7 +673,20 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
                 leaf *= 1.-season_mix.z*.43;
                 float snow = smoothstep(.62,1.53,season_mix.z*.84 + .7*(light-.99)+.58*(fleck.g-.4));
                 ALBEDO = mix(leaf,vec3(.67,.79,.84)*(.75+.24*fleck.r),snow);
-                if (sway > .12) BACKLIGHT = leaf * .47;
+                // Sky fill on small sprays keeps unlit faces readable.
+                float up = clamp(.45+.55*dot(NORMAL,mat3(VIEW_MATRIX)*vec3(0.,1.,0.)),0.,1.);
+                vec3 detail = texture(strokes,p*.42).rgb;
+                float micro = 1.-smoothstep(.04,.19,length(fwidth(p)));
+                ALBEDO *= .97 + micro*((detail.b-.47)*.51 + (detail.g-.5)*.31);
+                BACKLIGHT = leaf * (sway>.12 ? .47 : .24);
+                if(sway>.12) NORMAL = normalize(mat3(VIEW_MATRIX)*vec3(0.,1.,0.));
+                EMISSION = leaf * (.029+.065*up);
+                if (sway > .12) {
+                    vec3 bounce = vec3(.087,.127,.035)*mix(.65,1.,light);
+                    ALBEDO = max(ALBEDO,bounce);
+                    EMISSION += bounce*.19;
+                }
+                NORMAL = normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(0.,.33,0.));
                 ROUGHNESS = .94;
                 SPECULAR = .16;
             }
@@ -675,8 +719,15 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
             var cross = along * .077f;
             var petals = right.Normalized() * .057f;
             var colour = i % 2 == 0 ? new Color("#e9b941") : new Color("#eddbbc");
-            Art.Triangle(mesh, tip - petals, tip - cross, tip + petals, colour);
-            Art.Triangle(mesh, tip + petals, tip + cross, tip - petals, colour);
+            for(int j=0;j<5;j++)
+            {
+                float a=angle+j*Mathf.Tau/5;
+                var edge=MathF.Sin(a)*cross+MathF.Cos(a)*petals;
+                var side=edge.Cross(Vector3.Up)*.37f;
+                var mid=tip+edge*.61f+Vector3.Up*.017f;
+                Art.Triangle(mesh,tip,mid-side,mid+side,colour.Darkened(.09f));
+                Art.Triangle(mesh,mid+side,mid-side,tip+edge+Vector3.Up*.024f,colour);
+            }
         }
         return mesh.Commit();
     }
@@ -731,24 +782,25 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
         }
     }
 
-    private readonly List<(Groves Group, Mesh Full, Mesh Far)> _foliageLod = [];
-    private bool _farTrees;
+    private readonly List<(Groves Group, Mesh Full, Mesh Far, Lazy<Mesh>? Near)> _foliageLod = [];
+    private int _treeScale = 1;
 
-    public void SetTreeScale(float metresPerPixel)
+    public void SetTreeScale(float metresPerPixel, bool close)
     {
-        // Keep the same instance positions, clearings and colors at map scale.
-        bool far = metresPerPixel > (_farTrees ? .125f : .142f);
-        if (far == _farTrees) return;
-        _farTrees = far;
-        foreach (var (group, full, distant) in _foliageLod) group.SetShape(far ? distant : full);
+        int scale = metresPerPixel > (_treeScale==0 ? .125f : .142f) ? 0 : close ? 2 : 1;
+        if (scale == _treeScale) return;
+        _treeScale = scale;
+        foreach (var (group, full, distant, near) in _foliageLod)
+            group.SetShape(scale == 0 ? distant : scale == 2 && near != null ? near.Value : full);
     }
 
     private void Scatter(List<Transform3D> instances, Mesh mesh, Color color, bool shadows = true, bool clearForRoad = false,
-        float wind = 0, List<int>? trees = null, bool permanent = false, Mesh? distant = null, Material? finish = null)
+        float wind = 0, List<int>? trees = null, bool permanent = false, Mesh? distant = null, Material? finish = null, Func<Mesh>? close = null)
     {
         Material material = finish ?? (wind > 0 ? Leaves(color, wind) : mesh is ArrayMesh ? Art.VertexPaint() : Art.Paint(color));
         var batch = new Groves(root, instances, mesh, material, shadows);
-        if (distant is not null) _foliageLod.Add((batch, mesh, distant));
+        if (distant != null || close != null)
+            _foliageLod.Add((batch, mesh, distant ?? mesh, close == null ? null : new Lazy<Mesh>(close)));
         if (trees is not null)
         {
             _canopies.Add(new TreeLayer(batch, instances, trees));

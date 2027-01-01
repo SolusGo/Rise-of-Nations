@@ -19,7 +19,15 @@ internal static partial class Art
     private static void Window(Node3D model, Vector3 centre, float width, float height, Color trim)
     {
         Box(model, new(width + .115f, height + .13f, .12f), centre, Oak);
-        Box(model, new(width, height, .094f), centre + Vector3.Back * .058f, Glass);
+        var inner = centre + Vector3.Back * .058f;
+        if (model is BuildingParts parts) Glaze(parts, new(width,height,.094f), inner, Glass);
+        else Box(model, new(width,height,.094f), inner, Glass);
+        Box(model, new(width + .16f, .068f, .19f), centre + new Vector3(0, height*.5f+.065f, .046f), Oak);
+        foreach (int side in new[] { -1,1 })
+        {
+            var post = centre + new Vector3(side*(width*.5f+.019f),0,.083f);
+            Box(model, new(.046f, height+.064f, .07f), post, trim.Darkened(.20f));
+        }
         Box(model, new(.052f, height, .065f), centre + Vector3.Back * .117f, trim);
         Box(model, new(width, .05f, .07f), centre + new Vector3(0, height * .14f, .115f), trim);
         Box(model, new(width + .24f, .08f, .27f), centre + new Vector3(0, -height / 2 - .055f, .064f), trim);

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.4 · Sound and scenery
+
+* **Still Harbour** is a two-minute, ten-second campaign loop with felt piano, nylon-string guitar and a soft brushed beat. The existing music controls work on the title screen and in play.
+* Zoom in on **High** or **Ultra** to see curved roof tiles, dressed stone, folded awnings, orchard fruit, layered tree branches and finer clothing and armour. Towns and units use simpler models at a distance. Ultra adds 4× multisample anti-aliasing.
+* During map loading the game prepares nearby building models and the grass shader to reduce pauses when you first zoom in.
+* Water ripples catch the light along the shore. Ships have smoother hulls, planked decks and finer rigging. The ground has more relief, bent grass and flowers.
+
 ## 0.18.3 · Indoor workplaces and age research
 
 * Workers enter enclosed workplaces when their shifts begin. A lantern swings beside the entrance until the last worker leaves. Select a building to see how many people are inside.

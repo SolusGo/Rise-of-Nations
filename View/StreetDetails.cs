@@ -54,8 +54,15 @@ internal static partial class Art
         {
             Vector3 p = basePoint + new Vector3(i * .226f, .21f + .07f * (i & 1), .093f * (i % 2));
             Cone(model, .20f, .117f, .29f, p, (i & 1) == 1 ? new("#72954a") : new("#42703b"));
-            Cone(model, .057f, .092f, .106f, p + new Vector3(.032f, .16f, .075f),
-                i == 0 ? new Color("#ffd681") : flowers);
+            var bloom=p+new Vector3(.032f,.16f,.075f);
+            Cone(model,.048f,.041f,.092f,bloom,new Color("#dc9b3c"));
+            if(model is BuildingParts parts)
+                for(int j=0;j<5;j++)
+                {
+                    float angle=j*Mathf.Tau/5+i;
+                    var petal=new Vector3(.064f*MathF.Cos(angle),.026f,.064f*MathF.Sin(angle));
+                    parts.Collect(Shape("fruit",new(.056f,.077f,0)),bloom+petal, i==0 ? new("#f9c068") : flowers,0);
+                }
         }
     }
 
@@ -120,25 +127,57 @@ internal static partial class Art
         }
     }
 
+    private static ArrayMesh StallCover(bool close)
+    {
+        // The edge of each strip droops between sewn seams. The valance
+        // turns vertically at the front beam and has a scalloped hem.
+        using var s = new SurfaceTool();
+        s.Begin(Mesh.PrimitiveType.Triangles);
+        int columns = close ? 8 : 2, rows = close ? 12 : 2;
+        Vector3 Cloth(int col,int row)
+        {
+            float u=col/(float)columns;
+            float f=Math.Min(row,rows)/(float)rows;
+            float fold=MathF.Sin(Mathf.Pi*u);
+            float y=3.01f-.785f*f-.129f*MathF.Sin(f*Mathf.Pi)-.046f*fold;
+            float z=-1.23f+2.635f*f;
+            if(row>rows) {y-=.13f+.084f*fold;z+=.031f*fold;}
+            return new((u-.5f)*.299f,y,z);
+        }
+        for(int j=0;j<=rows;j++)
+        for(int i=0;i<columns;i++)
+        {
+            var a=Cloth(i,j); var b=Cloth(i+1,j); var c=Cloth(i+1,j+1); var d=Cloth(i,j+1);
+            var n=j==rows?Vector3.Back:Vector3.Up;
+            var color=Colors.White.Darkened(i==0 || i==columns-1 ? .08f : 0);
+            Panel(s,a,b,c,d,n,color);
+            Panel(s,a,b,c,d,-n,color.Darkened(.17f));
+        }
+        s.Index();
+        return s.Commit();
+    }
+
     private static void MarketStall(BuildingParts model, int index, Color banner, Color trim, Color roof)
     {
         float x = index * 1.52f;
         Color dyed = index switch { -1 => new("#a44c3c"), 0 => banner, _ => new("#26706a") };
         Color goods = index switch { -1 => new("#dea63b"), 0 => new("#b13c25"), _ => new("#8bad52") };
         for (int sign = -1; sign <= 1; sign += 2)
-            Box(model, new(.10f, 2.02f, .10f), new(x + sign * .62f, 1.22f, 1.19f), Oak.Lerp(roof, .52f));
-        Box(model, new(1.48f, .14f, .14f), new(x, 2.86f, -1.12f), trim);
+            Box(model, new(.10f, 2.07f, .10f), new(x + sign * .62f, 1.135f, 1.19f), Oak.Lerp(roof, .52f));
+        Box(model, new(1.48f, .14f, .14f), new(x, 2.793f, -1.12f), trim);
         for (int bay = 0; bay < 5; bay++)
         {
             Color cloth = bay % 2 == 0 ? dyed : new("#f2dfb1");
             float offset = x + (bay - 2) * .298f;
-            // Taut canvas, with a lower edge above the produce.
-            var pose = new Transform3D(new Basis(Vector3.Right, .29f), new Vector3(offset, 2.61f, .08f));
-            model.Collect(Shape("box", new(.298f, .061f, 2.74f)), pose, cloth);
-            Box(model, new(.298f, .18f, .067f), new(offset, 2.147f, 1.39f), cloth);
+            model.Collect(Shape("sailcloth",Vector3.One),new Transform3D(Basis.Identity,new(offset,0,0)),cloth,7);
             float pile = x + (bay - 2) * .205f;
-            Cone(model, .131f, .097f, .19f, new(pile, 1.27f, 1.30f), goods.Lightened(.07f * (bay % 3)));
-            Cone(model, .127f, .087f, .18f, new(pile, 1.34f, 1.09f), goods.Darkened(.08f * (bay % 3)));
+            for(int j=0;j<3;j++)
+            {
+                var p=new Vector3(pile+.023f*(j%2),1.285f+.046f*j,1.31f-.19f*j);
+                var tone=goods.Lightened(.057f*((bay+j)%3)).Darkened(.08f*j);
+                model.Collect(Shape("fruit",new(.106f,.203f,0)),p,tone,0);
+                Beam(model,p+Vector3.Up*.084f,p+new Vector3(.022f,.136f,0),.018f,Oak);
+            }
         }
         Box(model, new(1.23f, .12f, 1.64f), new(x, 1.12f, .63f), Wood.Lightened(.17f));
         Box(model, new(1.16f, .09f, .06f), new(x, 1.20f, 1.44f), trim);
