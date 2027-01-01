@@ -779,8 +779,9 @@ public sealed partial class Simulation
 
     // Explicit demolition shares all normal structure-loss bookkeeping,
     // but must never flush unrelated casualties or produce a second payout.
-    private void RemoveStructures(Building[] removed, bool demolished)
+    private void RemoveStructures(Building[] removed, bool demolished, bool cancelled = false)
     {
+        var cancelledIds = cancelled ? removed.Select(b => b.Id).ToHashSet() : null;
         if (removed.Any(site => site.Complete && ChangesTravel(site))) State.RoadRevision++;
         foreach (var site in removed)
         {
@@ -801,6 +802,7 @@ public sealed partial class Simulation
                     recruit.Reserved = false;
                     Release(recruit);
                 }
+            if (cancelled) continue;
             foreach (var c in State.Citizens.Values)
             {
                 if (demolished) ClearDemolitionOrders(c, site.Id);
@@ -810,6 +812,17 @@ public sealed partial class Simulation
             }
             if (!demolished)
                 Tell(site.Nation, site.Complete ? $"{Rules.Buildings[site.Kind].Name} destroyed." : $"{Rules.Buildings[site.Kind].Name} site cleared.");
+        }
+        if (cancelledIds != null)
+        {
+            foreach (var c in State.Citizens.Values)
+            {
+                if (c.PendingTasks is { } tasks && tasks.RemoveAll(t => cancelledIds.Contains(t.Construction)) != 0 &&
+                    tasks.Count == 0) ClearWorkerQueue(c);
+                if (cancelledIds.Contains(c.Workplace)) Release(c);
+                if (cancelledIds.Contains(c.Storehouse)) c.Storehouse = 0;
+                if (cancelledIds.Contains(c.Home)) c.Home = 0;
+            }
         }
         _sites.Clear();
         foreach (var site in State.Buildings.Values)

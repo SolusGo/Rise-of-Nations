@@ -18,32 +18,17 @@ internal sealed partial class CourtPanel : PanelContainer
             Gradient = new Gradient
             {
                 Offsets = [0,.43f,1],
-                Colors = [new("#8ccad322"), new("#4e929004"), new("#00061438")]
+                Colors = [new("#99e2cb10"), new("#56868102"), new("#030d1223")]
             }
         };
         DrawTextureRect(_wash,new Rect2(3,2,Size.X-6,Size.Y-4),false);
-        Color stroke = Ornate ? new("#e5bc77") : new("#b69460be");
-        float arm = Ornate ? 19 : 9;
-        for(int i=0;i<4;i++)
-        {
-            int dx = i%2==0 ? 1 : -1, dy = i<2 ? 1 : -1;
-            Vector2 o = new(dx==1 ? 3 : Size.X-3,dy==1 ? 3 : Size.Y-3);
-            Vector2 x = Vector2.Right*dx, y = Vector2.Down*dy;
-            DrawPolyline([o+x*arm, o+x*4, o+y*4, o+y*arm],stroke,1,true);
-            if (Ornate)
-            {
-                DrawLine(o+x*5+y*5,o+x*12+y*5,stroke,1,true);
-                DrawLine(o+x*5+y*5,o+x*5+y*12,stroke,1,true);
-                DrawCircle(o+(x+y)*6,1.5f,Ui.Gold);
-            }
-        }
-        DrawLine(new(11,1),new(Size.X-11,1),new Color("#efdcab3e"),1);
+        DrawLine(new(9,1),new(Size.X-9,1),new Color("#d4f4e319"),1);
         if (!Ornate) return;
-        foreach(float y in new[]{2f,Size.Y-2})
-        {
-            Vector2 mid=new(Size.X*.5f,y);
-            DrawLine(mid+Vector2.Left*44,mid+Vector2.Right*44,stroke,1,true);
-            DrawColoredPolygon([mid+Vector2.Left*8,mid+Vector2.Up*3,mid+Vector2.Right*8,mid+Vector2.Down*3],Ui.Gold);
-        }
+        // Large dialogs carry one fine gilded rail, leaving the controls unframed.
+        Color brass = new("#be9c61");
+        float centre = Size.X / 2;
+        DrawLine(new(9,1), new(centre-11,1), brass, 1);
+        DrawLine(new(centre+11,1), new(Size.X-9,1), brass, 1);
+        DrawColoredPolygon([new(centre-8,1),new(centre,-2),new(centre+8,1),new(centre,5)], Ui.Gold);
     }
 }

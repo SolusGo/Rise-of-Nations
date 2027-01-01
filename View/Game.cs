@@ -866,7 +866,7 @@ public sealed partial class Game : Node
                     p = entrance;
                     preview = entrance;
                 }
-                if (kind == BuildingKind.Gate && Sim.WallAt(0, p) is Building wall)
+                if (Sim.ReplacementWall(0, kind, p) is Building wall)
                     preview = p = wall.Position;
                 PlacementMessage = kind == BuildingKind.Road && Sim.At(p) is { Kind: BuildingKind.Road, Nation: 0 }
                     ? null : Sim.PlacementProblem(0, kind, p);
@@ -1247,6 +1247,9 @@ public sealed partial class Game : Node
                     OrderAt(patrol, Order.Patrol);
                     PatrolArmed = false;
                 }
+                else if (_options.DoubleSelect && click.DoubleClick &&
+                    PickBuilding(click.Position) is { Nation: 0, Complete: false } foundation)
+                    EquivalentSites(foundation, true);
                 else if (_options.DoubleSelect && click.DoubleClick && PickCitizen(click.Position) is { Nation: 0 } unit &&
                     (unit.Unit is not null || Sim.CanOrder(unit, 0)))
                 {
@@ -1300,8 +1303,7 @@ public sealed partial class Game : Node
         _audio?.Survey(SurveyCue.Place);
         if (kind != BuildingKind.Road)
         {
-            Person = 0;
-            Site = Sim.At(position)?.Id ?? 0;
+            if (Sim.At(position) is { } placed) InspectSite(placed);
         }
         if (kind != BuildingKind.Road) _hud?.Refresh();
         return true;
@@ -1464,6 +1466,7 @@ public sealed partial class Game : Node
     {
         if (_ink!=null) _ink.Dirty=true;
         _sites.Clear();
+        _constructionSelection = false;
         _armed = null;
         _rallyArmed = false;
         _view.TracedCitizens = [];
@@ -1691,8 +1694,8 @@ public sealed partial class Game : Node
                 Width = 256, Height = 2, FillFrom = new(0,0), FillTo = new(1,0),
                 Gradient = new Gradient
                 {
-                    Offsets = [0, .36f, .72f, 1],
-                    Colors = [new("#030e1be3"),new("#07192699"),new("#0b1b240b"),new("#08141f44")]
+                    Offsets = [0, .23f, .45f, .76f, 1],
+                    Colors = [new("#071317ff"),new("#09191df2"),new("#08171c91"),new("#0b1b2408"),new("#08141f33")]
                 }
             }
         };
@@ -1700,39 +1703,84 @@ public sealed partial class Game : Node
         shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
         var latest = _campaignSaves.List(_rules).FirstOrDefault(entry => entry.Slot is not null);
-        int half = latest is null ? 251 : 277;
-        var panel = Ui.Card(_overlay, 0, .5f, 0, .5f, 68, -half, 566, half);
-        panel.Ornate = true;
-        panel.AddThemeStyleboxOverride("panel", Ui.Frame(new("#0b1a2bf5"), new("#bc965c"), 36, 25));
-        var body = Ui.Column(panel, 9);
+        var body = Ui.Column(_overlay, 10);
+        body.SetAnchorsPreset(Control.LayoutPreset.CenterLeft);
+        body.OffsetLeft = 72;
+        body.OffsetRight = 530;
+        body.OffsetTop = -300;
+        body.OffsetBottom = 300;
         body.Alignment = BoxContainer.AlignmentMode.Center;
         body.AddChild(new Regalia());
-        Ui.Text(body, "S O V E R E I G N", 45, Ui.Gold, true).HorizontalAlignment = HorizontalAlignment.Center;
-        Ui.Text(body, "T H E    U N T A M E D    W O R L D", 14, Ui.Paper).HorizontalAlignment = HorizontalAlignment.Center;
-        body.AddChild(new Control { CustomMinimumSize = new(0, 6) });
+        Ui.Text(body, "SOVEREIGN", 64, Ui.Gold, true).HorizontalAlignment = HorizontalAlignment.Center;
+        var subtitle = Ui.Row(body, 15);
+        void Rule() => subtitle.AddChild(new ColorRect
+        {
+            Color = new("#b89659b0"), CustomMinimumSize = new(0,1),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore
+        });
+        Rule();
+        Ui.Text(subtitle, "THE  UNTAMED  WORLD", 16, Ui.Paper, true);
+        Rule();
+        body.AddChild(new Control { CustomMinimumSize = new(0, 12) });
 
         Button Command(string label, Action action, string icon, bool primary = false)
         {
             var command = MenuButton(body, label, action, primary);
-            command.CustomMinimumSize = new(0, primary ? 49 : 41);
+            command.CustomMinimumSize = new(0, primary ? 54 : 46);
+            command.Alignment = HorizontalAlignment.Left;
             command.Icon = Heraldry.Icon(icon, 25);
-            command.AddThemeFontSizeOverride("font_size", primary ? 20 : 17);
+            command.AddThemeConstantOverride("h_separation", 14);
+            command.AddThemeFontSizeOverride("font_size", primary ? 20 : 18);
+            if (!primary)
+                command.AddThemeStyleboxOverride("normal",Ui.ButtonSkin(new("#193037db"),Ui.Edge,14,6));
             return command;
         }
-        Command("New campaign", ShowDesigner, "compass", true);
-        if (latest is not null) Command("Continue", () => OpenSlot(latest.Id), "crown");
-        Command("Frontier scenario", ShowFrontierScenario, "tower");
+        if (latest?.Slot is { } save)
+        {
+            var resume = Command("Continue", () => OpenSlot(latest.Id), "crown", true);
+            resume.TooltipText = $"{save.Name}   ·   {save.Nation}   ·   Day {save.Day}";
+            var detail = Ui.Text(resume, $"{save.Nation}   ·   Day {save.Day}", 15, Ui.Ink);
+            Ui.Trim(detail);
+            detail.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            detail.OffsetLeft = 164;
+            detail.OffsetRight = -16;
+            detail.HorizontalAlignment = HorizontalAlignment.Right;
+            detail.VerticalAlignment = VerticalAlignment.Center;
+        }
+        Command("New campaign", ShowDesigner, "compass", latest is null);
         Command("Load campaign", () => ShowCampaignLibrary(), "book");
+        Command("Frontier scenario", ShowFrontierScenario, "tower");
         var settings = Ui.Row(body, 8);
         MenuButton(settings, "Display", ShowDisplaySettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         MusicButton(settings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         MenuButton(settings, "Quit", () => GetTree().Quit()).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        foreach (var button in settings.GetChildren().OfType<Button>()) Ui.Quiet(button);
         if (error is not null) Ui.Text(body, error, 13, Ui.Red).AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        var note = Ui.Text(_overlay, $"{Shortcut(WorldAction.PanUp)}/{Shortcut(WorldAction.PanLeft)}/{Shortcut(WorldAction.PanDown)}/{Shortcut(WorldAction.PanRight)}  Pan     " +
-            $"{Shortcut(WorldAction.TurnLeft)}/{Shortcut(WorldAction.TurnRight)}  Rotate     Wheel  Zoom     {Shortcut(WorldAction.Pause)}  Pause", 14, Ui.Paper);
-        note.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft);
-        note.OffsetLeft = 68;
-        note.OffsetTop = -46;
+
+        var foot = Ui.Row(_overlay, 9);
+        foot.SetAnchorsPreset(Control.LayoutPreset.BottomLeft);
+        foot.OffsetLeft = 72;
+        foot.OffsetTop = -56;
+        foot.OffsetBottom = -24;
+        void Guide(string keys, string action)
+        {
+            Ui.Caption(Ui.Inset(foot, new("#203439ee"),8,4),keys,Ui.Paper);
+            var text = Ui.Text(foot,action + "   ",14,Ui.Muted);
+            text.VerticalAlignment = VerticalAlignment.Center;
+        }
+        Guide($"{Shortcut(WorldAction.PanUp)} {Shortcut(WorldAction.PanLeft)} {Shortcut(WorldAction.PanDown)} {Shortcut(WorldAction.PanRight)}", "Pan");
+        Guide($"{Shortcut(WorldAction.TurnLeft)} {Shortcut(WorldAction.TurnRight)}", "Rotate");
+        Guide("Wheel", "Zoom");
+        Guide(Shortcut(WorldAction.Pause), "Pause");
+        var version = Ui.Caption(Ui.Inset(_overlay, new("#0a171be3"),10,6), $"v{RunningVersion}", Ui.Muted);
+        var tag = version.GetParent<Control>();
+        tag.SetAnchorsPreset(Control.LayoutPreset.BottomRight);
+        tag.OffsetLeft = -106;
+        tag.OffsetRight = -30;
+        tag.OffsetTop = -56;
+        tag.OffsetBottom = -24;
+        version.HorizontalAlignment = HorizontalAlignment.Center;
     }
 
     private void ShowDesigner()
@@ -1885,51 +1933,78 @@ public sealed partial class Game : Node
         StopMarquee();
         ResetInfrastructure();
         _overlay = Ui.Layer(_canvas);
-        AddScrim(_overlay, new Color("#0b131bb4"));
-        var card = Ui.Card(_overlay, 0.5f, 0.5f, 0.5f, 0.5f, -205, -229, 205, 229);
-        var body = Ui.Column(card, 9);
-        var identity = Ui.Row(body, 11);
-        NationFlags.Add(identity, new Vector2(54, 35), _view.Nations.Flag(0));
-        Ui.Text(identity, "Campaign paused", 28, Ui.Gold, true);
-        NationText.Paragraph(body, $"{Sim.State.Nations[0].Name} · {Sim.Date} · Seed {Sim.State.Seed}");
-        MenuButton(body, "Resume", CloseOverlay, primary: true).GrabFocus();
-        var saves = Ui.Row(body);
-        MenuButton(saves, "Save as", () => ShowSaveName()).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        AddScrim(_overlay, new Color("#040e12be"));
+        var card = Ui.Card(_overlay, .5f, .5f, .5f, .5f, -350, -232, 350, 232);
+        card.Ornate = true;
+        card.AddThemeStyleboxOverride("panel",Ui.Frame(new("#0c1b20fe"),Ui.Edge,22,20));
+        var body = Ui.Column(card, 14);
+        var identity = Ui.Row(body, 14);
+        NationFlags.Add(identity, new Vector2(70, 45), _view.Nations.Flag(0));
+        var realm = Ui.Column(identity, 1);
+        realm.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        Ui.Text(realm, "Campaign paused", 28, Ui.Gold, true);
+        var name = Ui.Text(realm, $"{Sim.State.Nations[0].Name}  ·  {Sim.Date}  ·  Seed {Sim.State.Seed}", 14, Ui.Muted);
+        Ui.Trim(name);
+        name.MouseFilter = Control.MouseFilterEnum.Pass;
+        name.TooltipText = name.Text;
+        var resume = MenuButton(identity, "Resume", CloseOverlay, primary: true);
+        resume.CustomMinimumSize = new(138,43);
+        resume.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        resume.GrabFocus();
+
+        var columns = Ui.Row(body, 14);
+        VBoxContainer Section(string caption, string symbol)
+        {
+            var inset = Ui.Inset(columns,new("#13272c"),12,12);
+            inset.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            var stack = Ui.Column(inset, 8);
+            var heading = Ui.Row(stack,8);
+            Heraldry.Mark(heading,symbol,20);
+            Ui.Caption(heading,caption);
+            return stack;
+        }
+        var saves = Section("CAMPAIGN","book");
+        MenuButton(saves, "Save as", () => ShowSaveName());
         var quick = MenuButton(saves, $"Quicksave [{Shortcut(WorldAction.Save)}]", QuickSave);
-        quick.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        MenuButton(body, "Load campaign", () => ShowCampaignLibrary());
-        MenuButton(body, "Autosave settings", ShowAutosaveOptions);
-        var bindings = Ui.Row(body);
-        MenuButton(bindings, "Keyboard shortcuts", ShowSpeedKeys);
-        MenuButton(bindings, "Command & Control", () => CommandSettings());
-        var finances = Ui.Row(body);
+        MenuButton(saves, "Load campaign", () => ShowCampaignLibrary());
+        MenuButton(saves, "Autosave settings", ShowAutosaveOptions);
+        Ui.Caption(saves,"NATIONAL ACCOUNTS");
+        var finances = Ui.Row(saves);
         if (Sim.HasMonetaryEconomy)
             MenuButton(finances, "Economy", () => ShowEconomy()).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         else
             MenuButton(finances, "Households", () => ShowHouseholds(Math.Max(0, Sim.ObservationNation), () => ShowPause()))
                 .SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         MenuButton(finances, "Treasury", () => ShowEconomy(ledger: true)).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        var settings = Ui.Row(body, 8);
-        MenuButton(settings, "Display", ShowDisplaySettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        MenuButton(settings, "Visual settings", VisualSettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        if (Sim.State.World.Seasons) MenuButton(settings, "Weather", () => ShowWeather());
-        var controls = Ui.Row(body, 8);
+        var settings = Section("PREFERENCES","compass");
+        MenuButton(settings, "Keyboard shortcuts", ShowSpeedKeys);
+        MenuButton(settings, "Command & Control", () => CommandSettings());
+        var display = Ui.Row(settings, 6);
+        MenuButton(display, "Display", ShowDisplaySettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        MenuButton(display, "Visual settings", VisualSettings).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        var controls = Ui.Row(settings,6);
         MenuButton(controls, "Performance", ShowPerformance).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        MenuButton(controls, "Sound mix", ShowSoundMix).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        MusicButton(body);
-        MenuButton(body, _soundMuted ? "Unmute sound effects" : "Mute sound effects", () =>
+        if (Sim.State.World.Seasons) MenuButton(controls, "Weather", () => ShowWeather()).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        var sound = Ui.Row(settings,6);
+        MenuButton(sound, "Sound mix", ShowSoundMix).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        MusicButton(sound).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        MenuButton(settings, _soundMuted ? "Unmute sound effects" : "Mute sound effects", () =>
         {
             _soundMuted = !_soundMuted;
             _audio?.SetMuted(_soundMuted);
             ShowPause();
         });
-        MenuButton(body, "Main menu", () =>
+        var footer = Ui.Row(body, 13);
+        MenuButton(footer, "Main menu", () =>
         {
             Mount(Simulation.New(_rules, DefaultSeed), false);
             ShowFront();
         });
         string Hint() => status ?? $"{Shortcut(WorldAction.Pause)} pauses time while leaving the map interactive.";
-        var reminder = NationText.Paragraph(body, Hint(), 13, Ui.Muted);
+        var reminder = NationText.Paragraph(footer, Hint(), 14, status == null ? Ui.Muted : Ui.Gold);
+        reminder.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        reminder.VerticalAlignment = VerticalAlignment.Center;
+        reminder.HorizontalAlignment = HorizontalAlignment.Right;
         _refreshMenuKeys = () =>
         {
             quick.Text = $"Quicksave [{Shortcut(WorldAction.Save)}]";
@@ -1990,6 +2065,13 @@ public sealed partial class Game : Node
             {
                 VerifyScenery();
                 if (OS.GetCmdlineUserArgs().Contains("--architecture-check")) VerifyArchitectureMeshes();
+                await DrainTestAudio();
+                GetTree().Quit();
+                return;
+            }
+            if (OS.GetCmdlineUserArgs().Contains("--construction-check"))
+            {
+                await CheckConstructionControls();
                 await DrainTestAudio();
                 GetTree().Quit();
                 return;

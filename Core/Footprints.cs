@@ -45,6 +45,37 @@ public sealed partial class Simulation
         return new Footprint(at, new Point(rule.FootprintWidth / 2 + UnitClearance, rule.FootprintDepth / 2 + UnitClearance));
     }
 
+    // A road needs a strip between the actual edges, including at diagonal
+    // corners. Use the same envelope when paving the gap in either order.
+    private bool StreetFits(BuildingKind left, Point a, BuildingKind right, Point b)
+    {
+        float LaneEdge(BuildingKind kind, Point at, out Point half)
+        {
+            half = default;
+            if (kind == BuildingKind.Road) return 0;
+            if (BuildingFootprint(kind, at) is { } footprint) half = footprint.HalfExtents;
+            else return Rules.Buildings[kind].Radius + .55f + Rules.Buildings[BuildingKind.Road].Radius;
+            return Rules.Buildings[BuildingKind.Road].Radius;
+        }
+        float first = LaneEdge(left, a, out var one), second = LaneEdge(right, b, out var two);
+        Point delta = b - a;
+        float dx = MathF.Abs(delta.X) - one.X - two.X, dy = MathF.Abs(delta.Y) - one.Y - two.Y;
+        float width = first + second;
+        if (dx > width + 1 || dy > width + 1) return true;
+        float gap = new Point(Math.Max(0, dx), Math.Max(0, dy)).Length;
+        if (gap + .001f < width) return false;
+        if (first == 0 || second == 0 || gap > width + 1) return true;
+
+        // In a tight gap there is little choice of centre line. Avoid
+        // reserving a nominal strip that runs straight through water.
+        static float Between(float x, float y, float u, float v, float t) =>
+            Math.Abs(y - x) <= u + v ? (Math.Max(x - u, y - v) + Math.Min(x + u, y + v)) * .5f :
+            x + MathF.CopySign(u + (Math.Abs(y - x) - u - v) * t, y - x);
+        float t = .5f + (first - second) / (2 * gap);
+        Point centre = new(Between(a.X, b.X, one.X, two.X, t), Between(a.Y, b.Y, one.Y, two.Y, t));
+        return GroundProblem(BuildingKind.Road, centre, Rules.Buildings[BuildingKind.Road].Radius) == null;
+    }
+
     private void RefreshFootprints()
     {
         if (_footprintRevision == State.RoadRevision) return;
@@ -81,7 +112,13 @@ public sealed partial class Simulation
             return null;
         Point door = at + new Point(0, MathF.Max(EntranceDepth(kind), proposed.HalfExtents.Y) + .45f);
         if (!Terrain.Walkable(door) || BlocksMovement(nation, door))
-            return "Leave walkable ground in front of the entrance";
+        {
+            // A tower in a north-south wall has its door on a flank.
+            if (kind != BuildingKind.Watchtower || !Enumerable.Range(0, 4).Any(i =>
+                Terrain.Walkable(at + Point.Polar(i * MathF.PI / 2, 1.9f)) &&
+                !BlocksMovement(nation, at + Point.Polar(i * MathF.PI / 2, 1.9f))))
+                return "Leave walkable ground in front of the entrance";
+        }
 
         foreach (var cell in _sites.NearbyCells(at, 10))
         foreach (var site in cell)

@@ -37,8 +37,29 @@ internal static class Heraldry
             "Gold" => Ring(11,21,9,"#ac6022")+Ring(11,19,9,"url(#gold)")+
                 Ring(20,14,10,"#975622")+Ring(20,12,10,"url(#gold)")+Ring(20,12,7,"#b87224")+
                 Light("M20 4 L22 10 26 12 22 14 20 20 18 14 14 12 18 10Z"),
-            "hammer" => Roof("M3 25 L19 9 23 13 8 30Z")+Gold("M9 6 L14 1 26 9 30 15 25 20 19 13 16 12Z")+
+            "stock" => Gold("M2 10 L16 3 30 10 16 17Z M2 12 L15 19 V31 L2 24Z")+
+                Roof("M17 19 L30 12 V24 L17 31Z")+Ink("M9 6 L23 13 20 15 6 8Z M5 18 L12 22 12 24 5 20Z"),
+            "search" => Ring(13,13,11,"url(#gold)")+Ring(13,13,8,"#19343b")+
+                Gold("M18 21 L21 18 31 27 27 31Z")+Sea("M6 13 Q6 6 14 6 L14 9 Q9 9 9 13Z"),
+            "fold" => Light("M1 10 L5 6 16 17 27 6 31 10 16 26Z"),
+            "unfold" => Light("M1 22 L5 26 16 15 27 26 31 22 16 6Z"),
+            "Tools" or "hammer" => Roof("M3 25 L19 9 23 13 8 30Z")+Gold("M9 6 L14 1 26 9 30 15 25 20 19 13 16 12Z")+
                 Light("M10 6 L14 2 26 10 23 12Z M6 25 L17 14 18 15 7 27Z"),
+            "Steel" => Paths("#9eb2c5","M1 15 L20 5 29 8 10 19Z M1 21 L10 25 31 13 V18 L10 30 1 26Z")+
+                Light("M1 15 L10 19 10 24 1 20Z")+Sea("M10 19 L29 8 V13 L10 24Z"),
+            "Fuel" => Roof("M14 1 Q28 10 22 18 L28 12 Q34 28 17 31 0 30 4 15 L9 20 Q7 14 14 1Z")+
+                Gold("M16 12 Q15 19 10 23 9 32 18 30 26 27 16 12Z"),
+            "Textiles" => Sea("M3 6 L22 3 30 20 11 27Z")+Gold("M3 10 Q2 4 8 4 L16 23 11 28Z M13 25 L30 18 31 23 14 30Z")+
+                Ink("M13 7 L15 6 21 20 19 21Z M18 6 L20 5 26 18 24 19Z"),
+            "herd" => Light("M1 3 L8 9 14 8 14 14 5 12Z M31 3 L24 9 18 8 18 14 27 12Z")+
+                Roof("M5 9 L16 6 27 9 22 25 10 25Z")+Gold("M9 21 H23 V28 L16 31 9 28Z")+
+                Ink("M9 13 H13 V16 H9Z M19 13 H23 V16 H19Z M12 24 H14 V27 H12Z M18 24 H20 V27 H18Z"),
+            "gate" => Gold("M2 6 H6 V9 H9 V6 H12 V11 H20 V6 H23 V9 H26 V6 H30 V28 H22 V21 Q16 9 10 21 V28 H2Z")+
+                Light("M2 11 H30 V14 H2Z")+Ink("M5 16 H8 V21 H5Z M24 16 H27 V21 H24Z"),
+            "wall" => Paths("#bac7cb","M1 9 H6 V14 H10 V9 H14 V14 H18 V9 H22 V14 H26 V9 H31 V28 H1Z")+
+                Ink("M1 17 H31 V19 H1Z M1 22 H31 V24 H1Z M8 17 H10 V24 H8Z M21 17 H23 V24 H21Z M14 23 H16 V28 H14Z")+
+                Gold("M1 27 H31 V30 H1Z"),
+            "heal" => Light("M4 8 H28 V28 H4Z")+Sea("M1 10 L16 1 31 10Z")+Roof("M13 12 H19 V16 H23 V22 H19 V26 H13 V22 H9 V16 H13Z"),
             "crew" => Ring(9,12,5,"#e4ba84")+Ring(22,10,6,"#ffdda7")+
                 Sea("M0 29 L2 21 9 18 15 21 16 29Z")+Gold("M11 29 L14 19 22 17 30 21 32 29Z")+
                 Ink("M17 19 L22 24 26 18 24 28 21 28Z")+Roof("M2 11 L5 6 12 6 16 11Z M13 10 L16 5 24 3 29 8Z"),
@@ -103,21 +124,32 @@ internal static class Heraldry
 
     public static string Symbol(BuildingKind kind) => kind switch
     {
-        BuildingKind.TownHall or BuildingKind.CivicOffice or BuildingKind.MeetingHouse => "hall",
-        BuildingKind.Farm or BuildingKind.Pasture or BuildingKind.Granary or BuildingKind.GatheringCamp => "Food",
+        BuildingKind.TownHall => "hall",
+        BuildingKind.MeetingHouse => "crew",
+        BuildingKind.CivicOffice => "scroll",
+        BuildingKind.Pasture => "herd",
+        BuildingKind.Granary or BuildingKind.Warehouse => "stock",
+        BuildingKind.Clinic or BuildingKind.Hospital => "heal",
+        BuildingKind.University => "temple",
+        BuildingKind.Forge or BuildingKind.Toolworks => "hammer",
+        BuildingKind.CharcoalKiln or BuildingKind.PowerStation => "Fuel",
+        BuildingKind.TextileMill => "Textiles",
+        BuildingKind.Gate => "gate",
+        BuildingKind.Wall => "wall",
+        BuildingKind.Farm or BuildingKind.GatheringCamp => "Food",
         BuildingKind.HuntingCamp or BuildingKind.EldersCircle => "tent",
         BuildingKind.LumberCamp => "Wood",
-        BuildingKind.Foundry or BuildingKind.Toolworks or BuildingKind.Forge => "Iron",
+        BuildingKind.Foundry => "Steel",
         BuildingKind.Quarry or BuildingKind.IronMine => "mine",
         BuildingKind.Barracks => "sword",
-        BuildingKind.Gate or BuildingKind.Wall or BuildingKind.Watchtower or BuildingKind.HarbourBeacon => "tower",
+        BuildingKind.Watchtower or BuildingKind.HarbourBeacon => "tower",
         BuildingKind.Dock or BuildingKind.Shipyard => "ship",
         BuildingKind.FreightStation or BuildingKind.Road => "road",
         BuildingKind.Marketplace => "market",
         BuildingKind.Bank => "Gold",
         BuildingKind.Windmill => "wind",
-        BuildingKind.University or BuildingKind.School or BuildingKind.HallOfRecords or BuildingKind.PrintingHouse => "book",
-        BuildingKind.Warehouse or BuildingKind.House or BuildingKind.Farmhouse or BuildingKind.Clinic or BuildingKind.Hospital => "home",
+        BuildingKind.School or BuildingKind.HallOfRecords or BuildingKind.PrintingHouse => "book",
+        BuildingKind.House or BuildingKind.Farmhouse => "home",
         BuildingKind.Observatory or BuildingKind.ResearchInstitute or BuildingKind.MeridianObservatory => "compass",
         BuildingKind.TerracedReservoir => "temple",
         _ => "factory"

@@ -8,6 +8,7 @@ public sealed partial class Game
     private SelectionMemory _memory = null!;
     private UnitFilter _filter;
     private readonly HashSet<int> _sites = [];
+    private bool _constructionSelection;
     private IEnumerable<int> Selection => Soldiers.Concat(Workers);
     private int CountSelected => Soldiers.Count + Workers.Count;
     private readonly List<(int Id, Vector2 Screen)> _visibleUnits = [];
@@ -49,7 +50,10 @@ public sealed partial class Game
             _memory.Prune();
             if (!_memory.Current(Workers,Soldiers)) RememberSelection();
         }
-        _sites.RemoveWhere(id => !Sim.State.Buildings.TryGetValue(id, out var b) || b.Health <= 0 || b.Nation != 0);
+        _sites.RemoveWhere(id => !Sim.State.Buildings.TryGetValue(id, out var b) || b.Health <= 0 || b.Nation != 0 ||
+            _constructionSelection && b.Complete);
+        if (_constructionSelection && !_sites.Contains(Site)) Site = 0;
+        if (_sites.Count == 0) _constructionSelection = false;
         if (Site != 0 && Sim.State.Buildings.TryGetValue(Site, out var site) && site.Nation == 0) _sites.Add(Site);
         if (Site == 0 && _sites.Count != 0) Site = _sites.First();
     }
@@ -244,6 +248,7 @@ public sealed partial class Game
             .Distinct().ToArray();
         ClearSelection();
         _sites.UnionWith(allowed);
+        _constructionSelection = allowed.Length > 1 && allowed.All(id => !Sim.State.Buildings[id].Complete);
         Site = allowed.FirstOrDefault();
         RememberSelection();
         _hud?.Refresh(true);
@@ -252,7 +257,11 @@ public sealed partial class Game
     private void EquivalentSites(Building building, bool visible)
     {
         var rect = GetViewport().GetVisibleRect();
-        ChooseSites(Sim.State.Buildings.Values.Where(b => b.Kind == building.Kind && b.Nation == 0 &&
-            (!visible || rect.HasPoint(Project(b.Position)))).Select(b => b.Id));
+        // Keep the clicked site as the anchor, even when it was placed last.
+        ChooseSites(Sim.State.Buildings.Values.Where(b => b.Nation == 0 && b.Health > 0 &&
+            (building.Complete ? b.Complete && b.Kind == building.Kind : !b.Complete) &&
+            (!visible || rect.HasPoint(Project(b.Position)))).Select(b => b.Id).Prepend(building.Id));
+        if (!building.Complete)
+            _hud?.Log($"{_sites.Count} unfinished sites selected · {(visible ? "in view" : "nationwide")}. Use Batch for crew limits and filters.");
     }
 }

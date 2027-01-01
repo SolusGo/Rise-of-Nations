@@ -136,13 +136,74 @@ public sealed partial class Game
     }
 
     internal int SelectedBuildingCount => _sites.Count;
+    internal bool GroupedFoundations => _constructionSelection && _sites.Count > 1;
+
+    internal string FoundationSummary(Building anchor, out float average)
+    {
+        int builders = 0, empty = 0;
+        float progress = 0;
+        foreach (int id in _sites)
+            if (Sim.State.Buildings.TryGetValue(id, out var b) && !b.Complete)
+            {
+                int count = Sim.Builders(b);
+                builders += count;
+                if (count == 0) empty++;
+                progress += b.Progress;
+            }
+        average = progress / _sites.Count;
+        return $"{builders} builders  ·  {average:P0} complete\n{empty} waiting for a crew\n" +
+            $"Filter by type in Batch → Only {Sim.Rules.Buildings[anchor.Kind].Name}";
+    }
+
+    internal void OrderSelectedSites(BuildingCommand command, int value = 0)
+    {
+        if (!_playing || Spectating) return;
+        var sites = SelectedSites().Where(b => !b.Complete).ToArray();
+        if (sites.Length > 0)
+            SubmitSiteOrders(sites[0], sites.Select(b => b.Id).ToArray(), command, value);
+    }
+
+    internal void ConfirmSiteCancellation(bool fromBatch = false)
+    {
+        if (!_playing || Spectating) return;
+        var pending = SelectedSites().Where(b => !b.Complete).ToArray();
+        if (pending.Length == 0) return;
+        var ids = pending.Select(b => b.Id).ToArray();
+        var campaign = Sim;
+        var panel = CampaignPanel(ids.Length == 1 ? "Cancel this construction site?" :
+            $"Cancel construction at {ids.Length} sites?", 323, Math.Min(210, 114 + pending.DistinctBy(b => b.Kind).Count() * 16));
+        Ui.Text(panel, "Finished buildings, upgrades and repairs will stay in place. Unused materials are returned. Work already done is lost.",
+            16).AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        var list = AdministrationRows(panel);
+        foreach (var group in pending.GroupBy(b => b.Kind).OrderBy(g => g.Key))
+            Ui.Text(list, $"{group.Count()} × {Sim.Rules.Buildings[group.Key].Name}", 16, Ui.Gold);
+        if (pending.Any(b => b.Kind is BuildingKind.Gate or BuildingKind.Watchtower))
+            Ui.Text(panel, "Cancelling a wall conversion leaves a gap in the wall.", 15, Ui.Gold);
+        var actions = Ui.Row(panel);
+        Ui.Button(actions, "Keep building", () => { if (fromBatch) ShowSites(); else CloseOverlay(); }, primary: true);
+        Ui.Space(actions);
+        var cancel = Ui.Button(actions, "Confirm cancellation", () =>
+        {
+            if (Sim != campaign || Spectating || !_playing || !ids.All(_sites.Contains))
+            {
+                CloseOverlay();
+                _hud?.Log("Selection changed. No construction was cancelled.");
+                return;
+            }
+            int removed = Sim.CancelFoundations(0, ids);
+            CloseOverlay();
+            ChooseSites(_sites);
+            _hud?.Log($"Cancelled {removed} construction sites. Unused materials returned.");
+        });
+        cancel.AddThemeColorOverride("font_color", Ui.Red);
+    }
 
     // The inspector can be focused on a busy or fully upgraded member of
     // the selection. Check the whole group, including offscreen buildings.
     internal Button? AddUpgradeAll(Node parent, Action submit)
     {
         if (Spectating || _sites.Count < 2 || !_sites.Any(id =>
-            Sim.State.Buildings.TryGetValue(id, out var b) && Sim.LevelOf(b, 1) != null)) return null;
+            Sim.State.Buildings.TryGetValue(id, out var b) && b.Complete && Sim.LevelOf(b, 1) != null)) return null;
 
         const string hint = "Order one level per selected building in building number order.\n" +
             "Only eligible buildings you can afford are charged. Auto work can send free builders.";
@@ -233,8 +294,12 @@ public sealed partial class Game
             Chip(Flow(body),$"Inspect {failures.Length} skipped",()=>Filter(failures),"Keep only buildings that could not carry out the last command.");
         Caption($"{staff}/{spaces} assigned · {sites.Count(Short)} with vacancies · {sites.Count(Simulation.NeedsConstruction)} projects · {sites.Count(Damaged)} damaged");
         var area=Flow(body);
-        Chip(area,$"Visible · {Name(anchor)}",()=>{EquivalentSites(anchor,true);SiteOrders();},"Select the same building type in view.");
-        Chip(area,"Nationwide",()=>{EquivalentSites(anchor,false);SiteOrders();},$"Select all {Name(anchor)} buildings under your control.");
+        string scope = anchor.Complete ? Name(anchor) : "Unfinished sites";
+        Chip(area,$"Visible · {scope}",()=>{EquivalentSites(anchor,true);SiteOrders();},$"Select {scope.ToLowerInvariant()} in view.");
+        Chip(area,"Nationwide",()=>{EquivalentSites(anchor,false);SiteOrders();},$"Select {scope.ToLowerInvariant()} across your nation.");
+        if (!anchor.Complete)
+            Chip(area,$"Only {Name(anchor)}",()=>Filter(sites.Where(b=>!b.Complete && b.Kind==anchor.Kind).Select(b=>b.Id)),
+                "Keep only foundations of the clicked type within this selection.");
         if (anchor.Settlement != 0)
             Chip(area,"Settlement",()=>Filter(Sim.State.Buildings.Values.Where(b=>b.Settlement==anchor.Settlement && b.Nation==0).Select(b=>b.Id)),
                 "Select all friendly buildings of this settlement.");
@@ -252,9 +317,14 @@ public sealed partial class Game
         Narrow("Vacancies",Short,"Select sites below their maximum staff.");
         Narrow("No crew",b=>Short(b)&&Sim.Workers(b.Id)==0,"Staffable sites without workers.");
         Narrow("Projects",Simulation.NeedsConstruction,"Construction or improvements in progress.");
+        Narrow("Unfinished",b=>!b.Complete,"Keep only new construction. Exclude upgrades and repairs.");
         Narrow("Damaged",Damaged,"Completed buildings below full integrity.");
 
         AddUpgradeAll(body, () => Submit(BuildingCommand.Upgrade));
+        int unfinished = sites.Count(b => !b.Complete);
+        if (unfinished > 0)
+            Chip(Flow(body), $"Cancel sites · {unfinished}", () => ConfirmSiteCancellation(true),
+                "Review unfinished sites before cancelling. Completed buildings are safe.").AddThemeColorOverride("font_color", Ui.Red);
         Caption("Staffing and orders",true);
         var assign=Flow(body);
         Chip(assign,"Select crews",()=>
@@ -290,7 +360,7 @@ public sealed partial class Game
             Chip(Flow(body),"Request repairs",()=>Confirm("Fund repairs?", $"Maximum cost · {total}. Sites with projects in progress are skipped. Use Fill vacancies to send free builders.",
                 ()=>Submit(BuildingCommand.Repair)), $"Fund repairs at damaged buildings. {total}.");
         }
-        if (sites.Any(b=>b.Kind==BuildingKind.Barracks))
+        if (sites.Any(b=>b.Complete && b.Kind==BuildingKind.Barracks))
         {
             Caption("Recruitment",true);
             int yards=sites.Count(b=>b.Kind==BuildingKind.Barracks && b.Complete);

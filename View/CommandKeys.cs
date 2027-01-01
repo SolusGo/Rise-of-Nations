@@ -22,7 +22,7 @@ public sealed partial class Game
         "PreviousIdle" => ("Selection", "Select the previous idle soldier"),
         "Independent" => ("Companies", "Select all independent soldiers"),
         "Company" => ("Companies", "Select entire represented companies"),
-        "EquivalentSites" => ("Construction", "Select equivalent buildings nationwide"),
+        "EquivalentSites" => ("Construction", "Select unfinished sites or matching finished buildings nationwide"),
         "Repeat" => ("Movement", "Repeat the last eligible command"),
         "Reform" => ("Formation", "Reform at the centre of the selection"),
         "Reverse" => ("Formation", "Reverse facing during formation placement"),

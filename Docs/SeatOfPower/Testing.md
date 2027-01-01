@@ -69,6 +69,26 @@ $report | Set-Content -Encoding utf8 Docs/SeatOfPower/Coverage.csv
 
 Use the Windows Desktop preset in the existing Godot .NET 4.4.1 editor. In an isolated staging directory include the same Core, View, Data, Audio, scenes and resource imports as the original project. Keep development packages in new versioned locations. Keep the original export template directory available to the editor. Run the resulting console executable with a disposable profile for `--headless --audio-driver Dummy -- --smoke`. Check its log for both a success message and errors. A package must include the console and graphical executables, pack, Sovereign.dll, GodotSharp.dll, coreclr.dll and runtime settings. Match exported input hashes against working sources. The C# compiler can fail while the exporter still produces a pack and executable. Do not rely on export exit status alone.
 
+## 0.18.10 Windows release
+
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.10](../../Play%20SOVEREIGN%200.18.10.cmd) open the standard campaign library. Save format 31 is unchanged.
+
+The Windows x64 export used Godot 4.4.1 .NET. All 1,817 project inputs matched the source checkout. All 189 files matched after ZIP extraction and installation in `.tools/seat-01810-final`. The resource pack contains 1,426 entries. The four graphics shaders and the imported campaign theme matched their sources.
+
+| File | SHA-256 |
+| --- | --- |
+| SOVEREIGN-0.18.10-Windows-x64.zip | `815607D82C23B29BC7F0BB476BD939E7ED9F031E5A4B160050D4AA7AFC2C7ED1` |
+| SOVEREIGN.exe | `00B78800DEF67EFEBF60AA3CDFB52C9F8D2DF89E5AD6096E95D7F8AA8A06606F` |
+| SOVEREIGN.pck | `1F30CA4050B377EE2F7636774DEFA6E9CC20678A80EEA33CF276A1F3E8B40B90` |
+| Sovereign.dll | `E7F774F651D5B22690418C99F5865EEBABC1F7E91A44E7AD1F344DB7065F333D` |
+
+The installed Windows build passed these checks with temporary profiles.
+
+* `--render-check --command-check --interface-check` verified the designer, campaign HUD, collapsible panels, resource clicks, filters, pause and spectator controls at 1440 × 900 and 1280 × 720, including 110% interface scale.
+* `--render-check --command-check --construction-check` checked 105 inventory entries, stock searches, wall placement, site selection, priority, filtering and cancellation. The separate command check covered selection, orders, workplace, rally and queue controls.
+* `--render-check --overview-check` checked 500 reports, duplicate names, keyboard scrolling, acknowledgement and multilingual search. `--housing-check` checked Food and hunting clicks, placement and both inventory modes.
+* Targeted headless checks covered construction, upgrade crews, indoor work, age research, input, formation buffers and scenery. The simulation runner passed `--construction`, `--workplaces`, `--command-edges` and `--demolition`.
+
 ## 0.18.9 Windows release
 
 [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.9](../../Play%20SOVEREIGN%200.18.9.cmd) open the standard campaign library. The game keeps save format 31.

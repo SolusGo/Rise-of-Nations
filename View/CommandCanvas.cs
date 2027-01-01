@@ -89,7 +89,27 @@ public sealed partial class Game
         foreach(var id in _sites)
         {
             if(!Sim.State.Buildings.TryGetValue(id,out var site)) continue;
-            Circle(site.Position,Sim.Rules.Buildings[site.Kind].Radius,Ui.Gold,.85f);
+            Vector2 at = Project(site.Position);
+            if (screen.HasPoint(at) && !site.Complete)
+            {
+                bool staffed = Sim.Builders(site) > 0;
+                Color accent = staffed ? Tint("Move") : Ui.Gold;
+                Circle(site.Position, Sim.Rules.Buildings[site.Kind].Radius, accent, .92f);
+                // Bars show progress, hollow diamonds mark sites without a
+                // crew. Keep the distinction visible without relying on hue.
+                var mark = at + Vector2.Up * 12;
+                if (staffed)
+                {
+                    d.DrawRect(new Rect2(mark - new Vector2(9, 3), new Vector2(18, 6)), Ink);
+                    d.DrawRect(new Rect2(mark - new Vector2(8, 2), new Vector2(Math.Max(2, 16 * site.Progress), 4)), accent);
+                }
+                else
+                {
+                    d.DrawArc(mark, 4, 0, Mathf.Tau, 5, Ink, 4);
+                    d.DrawArc(mark, 4, 0, Mathf.Tau, 5, accent, 2);
+                }
+            }
+            else if (site.Complete) Circle(site.Position,Sim.Rules.Buildings[site.Kind].Radius,Ui.Gold,.85f);
             if (range || tactical) BuildingRanges(site);
             Rally(site);
         }

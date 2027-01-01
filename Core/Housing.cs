@@ -63,7 +63,8 @@ public sealed partial class Simulation
             int col = x * columns / Math.Max(1, nx), row = y * rows / Math.Max(1, ny);
             var point = zone.Min + new Point(edge + width * col / Math.Max(1, columns),
                 edge + depth * row / Math.Max(1, rows));
-            if (plots.Any(other => (other - point).LengthSquared < spacing * spacing)) continue;
+            if (plots.Any(other => (other - point).LengthSquared < spacing * spacing ||
+                !StreetFits(BuildingKind.House, point, BuildingKind.House, other))) continue;
             if (PlacementProblem(nation, BuildingKind.House, point, checkFunds: false) is string problem) blocked = problem;
             else plots.Add(point);
         }

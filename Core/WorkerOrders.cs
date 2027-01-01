@@ -232,8 +232,7 @@ public sealed partial class Simulation
 
     private bool SendBuilder(Citizen worker, Building site)
     {
-        Point target = WorkPosition(site, worker);
-        var route = TravelRoute(worker.Position, target, worker.Nation);
+        var route = BuilderRoute(worker, site, out Point target);
         if (route.Count == 0)
             return false;
         Release(worker);

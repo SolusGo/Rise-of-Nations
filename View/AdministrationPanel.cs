@@ -49,20 +49,42 @@ public sealed partial class Game
         var nation = Sim.State.Nations[0];
         if (_alertDay != Sim.Day) _readAlerts.Clear();
         _alertDay = Sim.Day;
-        var body = CampaignPanel("National overview", 410, 263);
+        var body = CampaignPanel("National overview", 500, 329);
         var actions = Ui.Row(body, 6);
         MenuButton(actions, "Automation", ShowAutomation, true);
+        MenuButton(actions, "All items", ShowAllItems);
         MenuButton(actions, "Workforce", () => ShowWorkforce());
         MenuButton(actions, "Housing", ShowHousing);
         MenuButton(actions, "Companies", ShowCompanies);
         MenuButton(actions, "Chronicle", ShowChronicle);
         if (Sim.HasLocalInventories) MenuButton(actions, "Freight", ShowFreight);
+        foreach (var action in actions.GetChildren().OfType<Button>())
+            action.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         var people = Sim.State.Citizens.Values.Where(person => person.Nation == 0 && person.Health > 0).ToArray();
         var military = people.Where(person => person.Unit is not null).ToArray();
         float upkeep = military.Sum(person => Sim.Rules.Units[person.Unit!.Value].Upkeep) * Sim.Policy(0).Factor(NationEffect.Upkeep);
-        Ui.Text(body, $"{people.Length} residents · {Sim.Beds(0)} beds · {Sim.IdleWorkers(0).Count()} idle workers · {nation.BirthProgress:P0} toward next birth", 15);
-        Ui.Text(body, $"Next day at current strength · {military.Length} enlisted · {upkeep:0.#} gold upkeep · " +
-            $"{Sim.FoodDays(0, people.Length):0.#} days of national food at standard meals", 14, Ui.Muted);
+        var metrics = Ui.Row(body,8);
+        void Metric(string icon, string heading, string value, string detail, bool warn = false)
+        {
+            var box = Ui.Inset(metrics, warn ? new("#432b2b") : new("#193035"), 12,9);
+            box.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            var block = Ui.Column(box,2);
+            var caption = Ui.Row(block,7);
+            Heraldry.Mark(caption, icon, 19);
+            Ui.Caption(caption,heading,warn ? Ui.Red : Ui.Gold);
+            var number = Ui.Text(block,value,21);
+            Ui.Emphasize(number);
+            Ui.Text(block,detail,14,warn ? Ui.Paper : Ui.Muted);
+        }
+        bool completedDay = Sim.Day > 1;
+        int beds = Sim.Beds(0), idle = Sim.IdleWorkers(0).Count();
+        Metric("home","HOUSING",$"{people.Length:N0} / {beds:N0} beds",
+            $"{nation.BirthProgress:P0} toward next birth",people.Length > beds);
+        Metric("crew","POPULATION",$"{people.Length:N0} residents",$"{idle:N0} idle workers");
+        Metric("Food","FOOD RESERVE",$"{Sim.FoodDays(0,people.Length):0.#} days",
+            Sim.HasFood && completedDay ? $"{nation.MealCoverage:P0} of last meal served" : "At standard meals",
+            Sim.HasFood && completedDay && nation.MealCoverage < .99f);
+        Metric("sword","MILITARY",$"{military.Length:N0} enlisted",$"{upkeep:0.#} gold upkeep tomorrow");
         var tools = Ui.Row(body, 6);
         var search = new LineEdit { PlaceholderText = "Search names, resources, causes or severity", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         tools.AddChild(search);
@@ -75,6 +97,7 @@ public sealed partial class Game
         var unread = new CheckButton { Text = "Unread alerts" };
         tools.AddChild(unread);
         var rows = AdministrationRows(body);
+        rows.AddThemeConstantOverride("separation",3);
         var scroll = rows.GetParent<ScrollContainer>();
         scroll.Name = "ReportList";
         scroll.FollowFocus = true;
@@ -83,7 +106,7 @@ public sealed partial class Game
         var entries = new List<(string Text, int Severity, string Action, Action? Open)>();
         var footer = Ui.Row(body, 6);
         var matches = entries.ToArray();
-        var controls = new List<(HBoxContainer Row, Label Label, Button Read, Button Open)>(pageSize);
+        var controls = new List<(PanelContainer Row, Label Label, Button Read, Button Open)>(pageSize);
         Button previous = null!, next = null!, acknowledge = null!;
         var counter = Ui.Text(footer, "", 14, Ui.Muted);
         counter.Name = "ReportCount";
@@ -131,7 +154,6 @@ public sealed partial class Game
                     entries.Add(($"{town.Name} #{town.Id} · {last.ShortMeals} short meals · {last.Loyalty:0.#}% loyalty · {last.Concern}",
                         last.ShortMeals > 0 ? 2 : 1, "Town history", () => ShowTownLife(town)));
             }
-        bool completedDay = Sim.Day > 1;
         string meals = completedDay ? $"Last completed day · meals served {nation.MealCoverage:P0}" : "Meals served · First report pending";
         entries.Add(($"{meals} · {deaths.Length} recorded deaths in the campaign",
             completedDay && nation.MealCoverage < .99f ? 2 : 0, "Towns", ShowSettlements));
@@ -223,8 +245,10 @@ public sealed partial class Game
             while (controls.Count < count)
             {
                 int slot = controls.Count;
-                var row = Ui.Row(rows, 6);
-                var label = Ui.Text(row, "", 14);
+                var strip = Ui.Inset(rows,slot % 2 == 0 ? new("#14272b") : new("#192e32"),10,5);
+                var row = Ui.Row(strip, 8);
+                var label = Ui.Text(row, "", 15);
+                label.VerticalAlignment = VerticalAlignment.Center;
                 label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
                 var read = MenuButton(row, "Acknowledge", () =>
@@ -234,7 +258,9 @@ public sealed partial class Game
                     Refresh(keepPosition: true);
                 });
                 var open = MenuButton(row, "View", () => matches[page * pageSize + slot].Open?.Invoke());
-                controls.Add((row, label, read, open));
+                open.CustomMinimumSize = new(110,30);
+                Ui.Quiet(read);
+                controls.Add((strip, label, read, open));
             }
             for (int slot = 0; slot < controls.Count; slot++)
             {

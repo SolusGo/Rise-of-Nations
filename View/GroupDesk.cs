@@ -11,9 +11,9 @@ public sealed partial class Game
         button.ClipText = true;
         button.CustomMinimumSize = new(35, 32);
         button.AddThemeFontSizeOverride("font_size", 12);
-        button.AddThemeStyleboxOverride("normal", Ui.ButtonSkin(new("#162e3c"), new("#42626b"), 1, 1));
+        button.AddThemeStyleboxOverride("normal", Ui.ButtonSkin(new("#172b30"), new("#35474a"), 1, 1));
         button.AddThemeStyleboxOverride("pressed", Ui.ButtonSkin(new("#194a44"), new("#8dd9be"), 1, 1));
-        button.AddThemeStyleboxOverride("hover", Ui.ButtonSkin(new("#284958"), new("#ddbd79"), 1, 1));
+        button.AddThemeStyleboxOverride("hover", Ui.ButtonSkin(new("#30494b"), Ui.Gold, 1, 1));
         button.GuiInput += input =>
         {
             if (input is not InputEventMouseButton { Pressed: true } click || WorldInputBlocked) return;

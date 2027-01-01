@@ -79,7 +79,7 @@ internal sealed partial class NationDesigner
         var panel = Ui.PanelCard(centered);
         panel.CustomMinimumSize = new Vector2(1290, 730);
         panel.Ornate = true;
-        panel.AddThemeStyleboxOverride("panel", Ui.Frame(new("#0d1b2afa"), new("#bc965c"), 23, compact ? 10 : 18));
+        panel.AddThemeStyleboxOverride("panel", Ui.Frame(new("#0b1b20fc"), Ui.Edge, 18, compact ? 10 : 18));
         var body = Ui.Column(panel, compact ? 6 : 12);
         var header = Ui.Row(body, 10);
         Heraldry.Mark(header,"crown",35);
@@ -160,7 +160,7 @@ internal sealed partial class NationDesigner
             var button = Ui.Button(seatRow, "", () => Select(seat));
             button.CustomMinimumSize = new Vector2(150, 38);
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            button.ToggleMode = true;
+            Ui.Tab(button);
             button.ExpandIcon = true;
             button.AddThemeConstantOverride("icon_max_width", 28);
             button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;

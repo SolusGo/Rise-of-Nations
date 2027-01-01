@@ -10,11 +10,15 @@ internal sealed class Hud
     private Button? _era;
     private ProgressBar? _work;
     private bool _future;
+    private readonly Button? _showFuture;
+    private readonly Dictionary<BuildTab,(Button Reveal,ScrollContainer Scroll)> _agePages = [];
+    private readonly ScrollContainer _queueList;
     private enum BuildTab { Civic, Food, Economy, Defence, Transport, Industry, Monuments }
 
     private readonly Game _game;
     private readonly Dictionary<Resource, Label> _stocks = [], _flows = [];
-    private readonly Dictionary<BuildingKind, Button> _build = [];
+    private readonly Dictionary<Resource, Button> _ledgers = [];
+    private readonly Dictionary<BuildingKind, DesignTile> _build = [];
     private readonly Dictionary<BuildTab, (Button Tab, GridContainer Buildings)> _buildTabs = [];
     private readonly Dictionary<UnitKind, Button> _recruit = [];
     private bool _levies = true;
@@ -25,7 +29,8 @@ internal sealed class Hud
     private ScrollContainer? _siteScroll;
     private readonly HFlowContainer _dispatch;
     private readonly VBoxContainer _details, _queueItems;
-    private readonly Label _population, _calendar, _message, _tax, _title;
+    private readonly Label _population, _calendar, _clock, _message, _tax, _title;
+    private readonly Label[] _older = new Label[2];
     private readonly Button _mode, _attack, _hold, _formation, _queueButton;
     private readonly Button _autoHousing, _autoWork;
     private readonly Label _crewStatus;
@@ -52,6 +57,7 @@ internal sealed class Hud
     private readonly TextureRect _inspectedFlag;
     private readonly NationVisuals _visuals;
     private Label? _summary;
+    private ProgressBar? _condition;
     private Button? _upgrade, _upgradeAll, _repair;
     private string _selection = "";
     internal BulletinStrip? Bulletins {get;}
@@ -63,76 +69,91 @@ internal sealed class Hud
         _game = game;
         _visuals = visuals;
         Root = Ui.Layer(parent);
-        var header = Ui.Card(Root, 0, 0, 1, 0, 18, 14, -18, 92);
-        header.Ornate = true;
-        var top = Ui.Row(header, 9);
-        var title = Ui.Column(top, 1);
-        Ui.Text(title, "S O V E R E I G N", 18, Ui.Gold, true);
-        title.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        _calendar = Ui.Text(title, "", 13, Ui.Muted);
-        if(game.Sim.HasAges)
-        {
-            _era=Ui.Button(title,"",()=>game.ShowResearch());
-            _era.ClipText=true;
-            _era.AddThemeFontSizeOverride("font_size",12);
-            _work=new ProgressBar{ShowPercentage=false,MaxValue=1,CustomMinimumSize=new(0,3)};
-            title.AddChild(_work);
-        }
+        var header = Ui.Card(Root, 0, 0, 1, 0, 0, 0, 0, 88);
+        header.Name = "CampaignBar";
+        var band = Ui.Frame(new("#0a181dfc"),new("#aa905f"),16,8);
+        band.SetCornerRadiusAll(0);
+        band.SetBorderWidthAll(0);
+        band.BorderWidthBottom = 2;
+        header.AddThemeStyleboxOverride("panel",band);
+        var top = Ui.Row(header, 10);
+        var identity = Ui.Row(top, 10);
+        identity.Visible = !game.Spectating;
+        identity.CustomMinimumSize = new(244,0);
+        identity.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        var flagFrame = Ui.Inset(identity, new("#060e13"), 3, 3);
+        flagFrame.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        NationFlags.Add(flagFrame, new Vector2(58,39), visuals.Flag(0));
+        var nation = Ui.Column(identity, 1);
+        nation.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        var realm = Ui.Text(nation, game.Sim.State.Nations[0].Name, 21, Ui.Gold, true);
+        Ui.Trim(realm);
+        realm.TooltipText = realm.Text;
+        realm.MouseFilter = Control.MouseFilterEnum.Pass;
+        _population = Ui.Text(nation, "", 13);
+        Ui.Trim(_population);
+        _population.MouseFilter = Control.MouseFilterEnum.Pass;
+        _populationFill = new ProgressBar { MaxValue = 100, ShowPercentage = false, CustomMinimumSize = new(0,4) };
+        nation.AddChild(_populationFill);
+        _foodStatus = Ui.Text(nation, "", 12, Ui.Green);
+        Ui.Trim(_foodStatus);
+        _foodStatus.MouseFilter = Control.MouseFilterEnum.Pass;
+
+        var stocks = Ui.Row(top, 1);
+        stocks.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         foreach (var resource in Enum.GetValues<Resource>().Where(material => material <= Resource.Gold))
         {
-            var tile = new PanelContainer { CustomMinimumSize = new Vector2(93, 0) };
-            Color hue = new Color(new[] { "#c2da90", "#ebae7b", "#d1d7d8", "#a3cadc", "#ffda8b" }[(int)resource]);
-            var inset = Ui.Style(new("#0b1b28"), hue.Darkened(.58f), 1, 8, 3);
-            inset.BorderWidthBottom = 2;
-            tile.AddThemeStyleboxOverride("panel", inset);
-            top.AddChild(tile);
-            var resourceCell = Ui.Column(tile, 0);
-            var caption = resource == Resource.Gold ? "TREASURY" : resource.ToString().ToUpperInvariant();
-            Ui.Text(resourceCell, caption+(resource==Resource.Food&&game.Sim.HasFood?"  ▾":""), 12, hue).HorizontalAlignment = HorizontalAlignment.Center;
-            if(resource==Resource.Food&&game.Sim.HasFood)
+            bool food = resource == Resource.Food && game.Sim.HasFood;
+            var tile = Ui.Button(stocks, "", () =>
             {
-                tile.Name="FoodLedger";
-                tile.MouseDefaultCursorShape=Control.CursorShape.PointingHand;
-                tile.TooltipText="Food and agriculture · open inventory, farming, hunting and supplies";
-                tile.GuiInput+=input=>{
-                    if(input is InputEventMouseButton { ButtonIndex:MouseButton.Left, Pressed:true })
-                    {
-                        tile.AcceptEvent();
-                        game.ShowFood("Overview");
-                    }
-                };
-            }
-            var value=Ui.Row(resourceCell,5);
-            value.MouseFilter=Control.MouseFilterEnum.Pass;
-            resourceCell.MouseFilter=Control.MouseFilterEnum.Pass;
-            value.Alignment=BoxContainer.AlignmentMode.Center;
-            Heraldry.Mark(value,resource.ToString(),23);
-            _stocks[resource] = Ui.Text(value, "", 21, Ui.Paper, true);
-            _stocks[resource].MouseFilter = Control.MouseFilterEnum.Pass;
-            _flows[resource] = Ui.Text(resourceCell, "", 12, Ui.Muted);
-            _flows[resource].HorizontalAlignment=HorizontalAlignment.Center;
+                if (food) game.ShowFood("Overview");
+                else game.ShowStock(resource);
+            });
+            tile.Name = resource + "Ledger";
+            tile.CustomMinimumSize = new(86,68);
+            tile.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            var divider = Ui.Style(Colors.Transparent,new("#304347"),0,0,0);
+            divider.SetCornerRadiusAll(0);
+            divider.BorderWidthLeft = 1;
+            tile.AddThemeStyleboxOverride("normal", divider);
+            tile.AddThemeStyleboxOverride("hover",Ui.ButtonSkin(new("#1e353a"),Ui.Edge));
+            _ledgers[resource] = tile;
+            var cell = Ui.Column(tile, 0);
+            cell.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, margin: 2);
+            cell.Alignment = BoxContainer.AlignmentMode.Center;
+            string caption = resource == Resource.Gold ? "TREASURY" : resource.ToString().ToUpperInvariant();
+            var value = Ui.Row(cell, 5);
+            value.Alignment = BoxContainer.AlignmentMode.Center;
+            Heraldry.Mark(value,resource.ToString(),24);
+            var amount = Ui.Text(value,"",22);
+            Ui.Emphasize(amount);
+            _stocks[resource] = amount;
+            Ui.Caption(cell,caption,resource == Resource.Gold ? Ui.Gold : Ui.Muted)
+                .HorizontalAlignment = HorizontalAlignment.Center;
+            _flows[resource] = Ui.Text(cell, "", 13, Ui.Muted);
+            _flows[resource].HorizontalAlignment = HorizontalAlignment.Center;
         }
-        var identity = Ui.Row(top, 8);
-        identity.Visible = !game.Spectating;
-        var flagFrame = new PanelContainer();
-        flagFrame.AddThemeStyleboxOverride("panel", Ui.Style(new Color("#111920"), visuals.Color(0).Darkened(.32f), 1, 5, 4));
-        identity.AddChild(flagFrame);
-        NationFlags.Add(flagFrame, new Vector2(72, 46), visuals.Flag(0));
-        var nation = Ui.Column(identity, 3);
-        var realm=Ui.Text(nation, game.Sim.State.Nations[0].Name, 20, visuals.Color(0).Lightened(.34f), true);
-        realm.ClipText=true;
-        realm.TextOverrunBehavior=TextServer.OverrunBehavior.TrimEllipsis;
-        realm.TooltipText=game.Sim.State.Nations[0].Name;
-        realm.MouseFilter=Control.MouseFilterEnum.Pass;
-        _population = Ui.Text(nation, "", 15);
-        _population.MouseFilter = Control.MouseFilterEnum.Pass;
-        _populationFill = new ProgressBar { MaxValue = 100, ShowPercentage = false, CustomMinimumSize = new Vector2(135, 6) };
-        _populationFill.AddThemeStyleboxOverride("background", Ui.Style(new Color("#151f24"), new Color("#536255"), 1, 0, 0));
-        _populationFill.AddThemeStyleboxOverride("fill", Ui.Style(visuals.Color(0).Darkened(.21f), Colors.Transparent, 0, 0, 0));
-        nation.AddChild(_populationFill);
-        _foodStatus = Ui.Text(nation, "", 11, Ui.Green);
-        Ui.Space(top);
+
+        var dateBlock = Ui.Column(top, 1);
+        dateBlock.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        dateBlock.CustomMinimumSize = new(148,0);
+        _calendar = Ui.Text(dateBlock,"",16,Ui.Paper,true);
+        _calendar.HorizontalAlignment = HorizontalAlignment.Center;
+        _clock = Ui.Caption(dateBlock,"",Ui.Muted);
+        _clock.HorizontalAlignment = HorizontalAlignment.Center;
+        if (game.Sim.HasAges)
+        {
+            _era = Ui.Button(dateBlock, "", () => game.ShowResearch());
+            _era.ClipText = true;
+            _era.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            _era.Icon = Heraldry.Icon("book",15);
+            _era.AddThemeFontSizeOverride("font_size",13);
+            _era.AddThemeStyleboxOverride("normal",Ui.Style(new("#1d3337"),Ui.Edge,0,4,2));
+            _work = new ProgressBar { ShowPercentage = false, MaxValue = 1, Step = .001, CustomMinimumSize = new(0,3) };
+            dateBlock.AddChild(_work);
+        }
         var system = Ui.Column(top, 4);
+        system.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         var speed = Ui.Row(system, 3);
         void Hint(Button button, WorldAction action, string text) =>
             button.MouseEntered += () => button.TooltipText = $"{text} ({game.Shortcut(action)})";
@@ -143,14 +164,32 @@ internal sealed class Hud
                 setting == 0 ? "Pause / resume" : $"Set speed to {setting}×");
             if (setting == 0) Hint(button, WorldAction.Pause, "Pause / resume");
             button.ToggleMode = true;
-            if (!game.Spectating) button.CustomMinimumSize = new Vector2(46,29);
+            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            if (!game.Spectating) button.CustomMinimumSize = new(37,30);
+            button.AddThemeFontSizeOverride("font_size",14);
+            if (setting == 0)
+            {
+                var paused = Ui.ButtonSkin(Ui.Gold, Ui.Gold);
+                button.AddThemeStyleboxOverride("pressed", paused);
+                button.AddThemeStyleboxOverride("hover_pressed", paused);
+                button.AddThemeColorOverride("font_pressed_color", Ui.Ink);
+                button.AddThemeColorOverride("font_hover_pressed_color", Ui.Ink);
+            }
             _speeds.Add(setting, button);
         }
         _watchRate = Ui.Text(system, "", 12, Ui.Muted);
         _watchRate.Visible = game.Spectating;
         if (!game.Spectating)
-            Hint(Ui.Button(speed, "Government", game.ShowGovernment), WorldAction.Government, "Manage your government, leaders and laws");
-        var toggles = Ui.Row(system, 5);
+        {
+            var government = Ui.Button(speed, "Government", game.ShowGovernment);
+            government.Icon = Heraldry.Icon("crown",18);
+            Hint(government, WorldAction.Government, "Manage your government, leaders and laws");
+        }
+        var inventory = Ui.Button(speed, "All items", game.ShowAllItems,
+            "Search national resources, stored goods, livestock and supplies. Includes items with zero stock.");
+        inventory.Icon = Heraldry.Icon("stock",18);
+        inventory.AddThemeColorOverride("font_color", Ui.Gold);
+        var toggles = Ui.Row(system, 2);
         _mode = Ui.Button(toggles, "Political", game.TogglePolitical);
         Hint(_mode, WorldAction.Political, "Political map");
         _mode.ToggleMode = true;
@@ -160,26 +199,44 @@ internal sealed class Hud
         if (game.Spectating || game.Sim.State.World.Victory != VictoryMode.Sandbox)
             Hint(Ui.Button(toggles, game.Spectating ? "Observe" : "Victory", game.ShowCampaignResult), WorldAction.Victory, "Campaign conditions and results");
         Ui.Button(toggles, "Menu", game.ToggleMenu, "Pause menu (Esc)");
+        foreach (var link in toggles.GetChildren().OfType<Button>())
+        {
+            Ui.Quiet(link);
+            link.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        }
 
-        var reports = Ui.Card(Root, 0, 0, 0, 0, 18, 115, 342, 182, true);
+        var reports = Ui.Card(Root, 0, 0, 0, 0, 18, 100, 348, 140, true);
         reports.MouseFilter = Control.MouseFilterEnum.Ignore;
         if(!game.Spectating) Bulletins=new(game,Root,header,reports);
-        var reportsBody = Ui.Column(reports, 2);
-        var dispatchHeader = Ui.Row(reportsBody);
-        NationFlags.Add(dispatchHeader, new Vector2(25, 15), visuals.Flag(0));
-        Ui.Text(dispatchHeader, "DISPATCHES", 12, Ui.Gold);
+        reports.Name = "Dispatches";
+        reports.AddThemeStyleboxOverride("panel", Ui.Frame(new("#0a171ce9"),Ui.Edge,10,6));
+        var reportsBody = Ui.Column(reports, 4);
+        var dispatchHeader = Ui.Row(reportsBody, 3);
+        Ui.Caption(dispatchHeader, "DISPATCHES");
         Ui.Space(dispatchHeader);
         if (!game.Spectating)
         {
             var overview = Ui.Button(dispatchHeader, "Overview", game.ShowOverview, "National overview");
+            Ui.Quiet(overview);
             overview.MouseEntered += () => overview.TooltipText = $"National overview [{game.OverviewShortcut}]";
         }
-        Ui.Button(dispatchHeader, "Chronicle", game.ShowChronicle);
-        _foodMap=Ui.Button(reportsBody,"",()=>game.ShowFoodMap("No food overlay"),"Large rings mean more supply, gold rings indicate low levels and diamonds warn of hazards.");
-        _foodMap.Visible=false;
-        _message = Ui.Text(reportsBody, "", 13, Ui.Paper);
+        Ui.Quiet(Ui.Button(dispatchHeader, "Chronicle", game.ShowChronicle));
+        _foodMap = Ui.Button(reportsBody,"",()=>game.ShowFoodMap("No food overlay"),"Large rings mean more supply, gold rings indicate low levels and diamonds warn of hazards.");
+        _foodMap.Visible = false;
+        var entries = Ui.Column(reportsBody, 4);
+        entries.Name = "DispatchHistory";
+        _message = Ui.Text(entries, "", 14);
         _message.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        if(!game.Spectating)_message.MaxLinesVisible=4;
+        _message.MaxLinesVisible = 3;
+        _message.Name = "LatestDispatch";
+        _message.CustomMinimumSize = new(0,20);
+        for (int i=0; i<_older.Length; i++)
+        {
+            var entry = _older[i] = Ui.Text(entries, "", 13, Ui.Muted);
+            Ui.Trim(entry);
+            entry.Visible = false;
+        }
+        FoldButton(dispatchHeader, entries, "dispatches", foldsUp: true);
 
         var bottom = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         CivilDock=bottom;
@@ -190,7 +247,7 @@ internal sealed class Hud
         bottom.AddThemeConstantOverride("margin_bottom", 18);
 
         var dock = Ui.Column(bottom, 6);
-        dock.CustomMinimumSize = new Vector2(704, 0);
+        dock.CustomMinimumSize = new Vector2(848, 0);
         dock.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
         dock.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
         dock.Visible = !game.Spectating;
@@ -206,16 +263,18 @@ internal sealed class Hud
         Ui.Button(queueHeader, "Close", ToggleQueue);
         _crewStatus = Ui.Text(queueBody, "", 14, Ui.Green);
         _crewStatus.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 124), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        queueBody.AddChild(scroll);
-        _queueItems = Ui.Column(scroll, 4);
+        _queueList = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        queueBody.AddChild(_queueList);
+        _queueItems = Ui.Column(_queueList, 4);
         _queueItems.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _queue.Visible = false;
 
         _sitePreview = Ui.PanelCard(dock, transparent: true);
         var preview = Ui.Column(_sitePreview, 4);
         var previewHeader = Ui.Row(preview, 7);
-        _sitePreviewTitle = Ui.Text(previewHeader, "", 15, Ui.Paper);
+        Heraldry.Mark(previewHeader,"hammer",20);
+        _sitePreviewTitle = Ui.Text(previewHeader, "", 16, Ui.Gold);
+        Ui.Emphasize(_sitePreviewTitle);
         Ui.Space(previewHeader);
         Ui.Button(previewHeader, "Cancel", () =>
         {
@@ -226,7 +285,7 @@ internal sealed class Hud
         _sitePreviewDetails.AutowrapMode = TextServer.AutowrapMode.WordSmart;
 
         var controls = Ui.PanelCard(dock);
-        controls.AddThemeStyleboxOverride("panel", Ui.Frame(new Color("#102330f7"), new Color("#5f777d"), 10, 7));
+        controls.AddThemeStyleboxOverride("panel", Ui.Frame(new("#0c191efc"), Ui.Edge, 10, 7));
         var controlsBody = Ui.Column(controls, 5);
         _dispatch = new HFlowContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         _dispatch.AddThemeConstantOverride("h_separation", 4);
@@ -274,12 +333,16 @@ internal sealed class Hud
         }
 
         var catalog = Ui.PanelCard(dock);
-        catalog.Ornate = true;
-        var catalogBody = Ui.Column(catalog, 8);
+        catalog.Name = "BuildPalette";
+        catalog.AddThemeStyleboxOverride("panel",Ui.Frame(new("#0d1d22fc"), Ui.Edge, 10, 9));
+        FoldButton(shortcuts, catalog, "construction", "Build");
+        var catalogBody = Ui.Column(catalog, 6);
         var catalogHeader = Ui.Row(catalogBody, 5);
-        NationFlags.Add(catalogHeader, new Vector2(25, 16), visuals.Flag(0));
-        Ui.Button(catalogHeader,"Battlefield",game.ToggleBattle,"Enter Battlefield Command or organise the army");
-        Ui.Button(catalogHeader, "Construction", () => game.ShowBuildingList(null), "Search buildings and favourites");
+        var finder = Ui.Button(catalogHeader, "Construction", () => game.ShowBuildingList(null), "Search buildings and favourites");
+        finder.Icon = Heraldry.Icon("search",17);
+        finder.AddThemeColorOverride("font_color",Ui.Gold);
+        Ui.Button(catalogHeader,"Battlefield",game.ToggleBattle,"Enter Battlefield Command or organise the army")
+            .Icon = Heraldry.Icon("sword",17);
         Ui.Space(catalogHeader);
         _autoHousing = Ui.Button(catalogHeader, "Auto housing: Off", game.ToggleConstructionAutomation,
             "Allow residents to plan and build their own houses.");
@@ -295,34 +358,42 @@ internal sealed class Hud
 
         if(game.Sim.HasAges)
         {
-            var future=Ui.Button(catalogHeader,"Later",()=>{_future=!_future;Refresh();},"Include locked buildings. Select a design to open its research path.");
-            future.ToggleMode=true;
+            _showFuture = Ui.Button(catalogHeader,"Later",ToggleFuture,"Include locked buildings. Select a design to open its research path.");
+            _showFuture.ToggleMode = true;
+            _showFuture.Icon = Heraldry.Icon("book",16);
         }
-        var tabs = Ui.Row(catalogBody, 4);
+        var tabs = Ui.Row(catalogBody, 3);
         foreach (var category in Enum.GetValues<BuildTab>())
         {
             var tab = Ui.Button(tabs, category.ToString(), () => OpenBuildTab(category));
-            tab.ToggleMode = true;
+            Ui.Tab(tab);
             tab.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            tab.CustomMinimumSize = new Vector2(0, 32);
-            tab.AddThemeStyleboxOverride("normal", Ui.Style(new("#122532"),new("#3a5662"),1,8,4));
-            var active = Ui.ButtonSkin(new("#5a4228"),Ui.Gold,8,4);
-            active.BorderWidthBottom=3;
-            tab.AddThemeStyleboxOverride("pressed",active);
-            tab.AddThemeStyleboxOverride("hover_pressed",active);
-            tab.AddThemeColorOverride("font_pressed_color",new("#ffe6ac"));
-            tab.AddThemeColorOverride("font_hover_pressed_color",Colors.White);
-            var page = new GridContainer { Columns = 4, CustomMinimumSize = new Vector2(0, 85), Visible = false,
+            tab.CustomMinimumSize = new(0, 30);
+            tab.AddThemeFontSizeOverride("font_size",14);
+            tab.Icon = Heraldry.Icon(category switch
+            {
+                BuildTab.Civic => "hall", BuildTab.Food => "Food", BuildTab.Economy => "Gold",
+                BuildTab.Defence => "shield", BuildTab.Transport => "ship", BuildTab.Industry => "factory",
+                _ => "temple"
+            }, 17);
+            var page = new GridContainer { Columns = 4, Visible = false,
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
             page.AddThemeConstantOverride("h_separation", 5);
             page.AddThemeConstantOverride("v_separation", 5);
-            if(game.Sim.HasAges)
+            var scroller = new ScrollContainer { CustomMinimumSize = new(0,101),
+                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, Visible = false };
+            catalogBody.AddChild(scroller);
+            scroller.AddChild(page);
+            if (game.Sim.HasAges)
             {
-                var scroller=new ScrollContainer{CustomMinimumSize=new(0,86),HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled,Visible=false};
-                catalogBody.AddChild(scroller);
-                scroller.AddChild(page);
+                var reveal = Ui.Button(page, "Show future designs", ToggleFuture,
+                    $"No {category.ToString().ToLowerInvariant()} designs have been unlocked yet. See future designs and their requirements.");
+                reveal.Visible = false;
+                reveal.CustomMinimumSize = new(180,48);
+                reveal.Icon = Heraldry.Icon("book",18);
+                reveal.AddThemeColorOverride("font_color",Ui.Gold);
+                _agePages.Add(category,(reveal,scroller));
             }
-            else catalogBody.AddChild(page);
             _buildTabs.Add(category, (tab, page));
         }
         foreach (var kind in Enum.GetValues<BuildingKind>().Where(game.Sim.Rules.Buildings.ContainsKey))
@@ -331,48 +402,50 @@ internal sealed class Hud
             float time = rule.Seconds / game.Sim.Policy(0).Factor(NationEffect.Construction);
             var button = Ui.Button(_buildTabs[CategoryOf(kind)].Buildings, rule.Name, () => game.ChooseBuild(kind),
                 $"{SiteDescription(kind,rule.Description)}\n{Ui.Cost(rule.Cost)} · {time:0.#}s with {rule.Builders} builders");
-            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            button.CustomMinimumSize = new Vector2(154,40);
-            button.Icon = Heraldry.Icon(Heraldry.Symbol(kind),26);
-            button.AddThemeConstantOverride("h_separation",7);
-            button.Alignment=HorizontalAlignment.Left;
-            button.AddThemeFontSizeOverride("font_size",14);
-            button.ClipText=true;
-            button.TextOverrunBehavior=TextServer.OverrunBehavior.TrimEllipsis;
-            button.ToggleMode = true;
-            _build.Add(kind, button);
+            _build.Add(kind, new DesignTile(button,kind,rule.Cost));
         }
-        Ui.Button(_buildTabs[BuildTab.Civic].Buildings, "Manage housing", game.ShowHousing);
+        Ui.Button(_buildTabs[BuildTab.Civic].Buildings, "Manage housing", game.ShowHousing)
+            .Icon = Heraldry.Icon("crew",19);
         OpenBuildTab(BuildTab.Civic);
 
-        var treasury = Ui.Card(Root, 1, 0, 1, 0, -297, 115, -18, 183);
+        var treasury = Ui.Card(Root, 1, 0, 1, 0, -309, 100, -18, 146);
+        treasury.Name = "WageTax";
+        treasury.AddThemeStyleboxOverride("panel",Ui.Frame(new("#0c1b20f5"),Ui.Edge,11,6));
         treasury.Visible = !game.Spectating;
-        var treasuryBody = Ui.Column(treasury, 5);
-        var t = Ui.Row(treasuryBody);
-        Ui.Text(t, "WAGE TAX", 11, Ui.Gold);
-        Ui.Space(t);
-        _tax = Ui.Text(t, "", 13);
+        var t = Ui.Row(treasury, 9);
+        Heraldry.Mark(t, "Gold", 18);
+        Ui.Caption(t,"WAGE TAX",Ui.Muted);
+        _tax = Ui.Text(t, "", 14);
+        _tax.VerticalAlignment = VerticalAlignment.Center;
+        Ui.Emphasize(_tax);
         float ceiling = game.Sim.Policy(0).Government.MaxTax;
         var slider = new HSlider { MinValue = 0, MaxValue = Mathf.RoundToInt(ceiling * 100), Step = 1,
             Value = game.Sim.State.Nations[0].Tax * 100, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             TooltipText = $"Share of wages returned to the treasury. Government ceiling {ceiling:0%}." };
+        slider.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         slider.ValueChanged += value => game.Sim.SetTax(0, (float)value / 100);
-        treasuryBody.AddChild(slider);
+        t.AddChild(slider);
 
-        _inspector = Ui.Card(Root, 1, 0, 1, 0, -297, 184, -18, 414);
+        _inspector = Ui.Card(Root, 1, 0, 1, 0, -309, 154, -18, 200);
+        _inspector.Name = "SelectionInspector";
         _details = Ui.Column(_inspector, 7);
         var inspected = Ui.Row(_details);
         _inspectedFlag = NationFlags.Add(inspected, new Vector2(32, 21));
-        _title = Ui.Text(inspected, "", 22, Ui.Paper, true);
+        _title = Ui.Text(inspected, "", 20, Ui.Gold, true);
+        Ui.Trim(_title);
+        _title.MouseFilter = Control.MouseFilterEnum.Pass;
+        _title.MouseEntered += () => _title.TooltipText = _title.Text;
         _inspector.Visible = false;
 
         var mapCard = _mapCard = Ui.PanelCard(bottom);
         mapCard.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
         mapCard.SizeFlagsVertical = Control.SizeFlags.ShrinkEnd;
-        var mapBody = Ui.Column(mapCard, 6);
+        mapCard.Name = "MapPanel";
+        mapCard.AddThemeStyleboxOverride("panel", Ui.Frame(new("#0b181dfb"),Ui.Edge,9,8));
+        var mapBody = Ui.Column(mapCard, 5);
         var mapHead = Ui.Row(mapBody);
         Heraldry.Mark(mapHead,"compass",21);
-        Ui.Text(mapHead, "WORLD MAP", 12, Ui.Gold);
+        Ui.Caption(mapHead, "WORLD MAP");
         var seed = Ui.Text(mapHead, $"SEED {game.Sim.State.Seed}", 11, Ui.Muted);
         seed.ClipText = true;
         seed.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -413,6 +486,21 @@ internal sealed class Hud
         Refresh(true);
     }
 
+    private static void FoldButton(Node parent, Control panel, string topic, string caption = "", bool foldsUp = false)
+    {
+        var button = Ui.Button(parent,caption,() => panel.Visible = !panel.Visible);
+        button.Name = "Fold" + panel.Name.ToString();
+        button.CustomMinimumSize = new(29,28);
+        button.AddThemeFontSizeOverride("font_size",14);
+        void Sync()
+        {
+            button.Icon = Heraldry.Icon(panel.Visible != foldsUp ? "fold" : "unfold",14);
+            button.TooltipText = $"{(panel.Visible ? "Hide" : "Show")} {topic}";
+        }
+        panel.VisibilityChanged += Sync;
+        Sync();
+    }
+
     private static BuildTab CategoryOf(BuildingKind kind) => kind switch
     {
         BuildingKind.GatheringCamp or BuildingKind.HuntingCamp or BuildingKind.Granary or
@@ -429,6 +517,13 @@ internal sealed class Hud
         BuildingKind.TerracedReservoir or BuildingKind.MeridianObservatory or BuildingKind.HarbourBeacon or BuildingKind.HallOfRecords => BuildTab.Monuments,
         _ => BuildTab.Civic
     };
+
+    private void ToggleFuture()
+    {
+        _future = !_future;
+        _showFuture?.SetPressedNoSignal(_future);
+        Refresh();
+    }
 
     private void OpenBuildTab(BuildTab selected)
     {
@@ -449,7 +544,13 @@ internal sealed class Hud
             return;
         _messages.Enqueue(message);
         if (_messages.Count > 3) _messages.Dequeue();
-        _message.Text = string.Join("\n", _messages.Reverse());
+        _message.Text = message;
+        var history = _messages.Reverse().Skip(1).ToArray();
+        for (int i=0; i<_older.Length; i++)
+        {
+            _older[i].Visible = i < history.Length;
+            if (i < history.Length) _older[i].Text = "•   " + history[i].Replace('\n',' ');
+        }
     }
 
     public void ReadDensity(int[]? count)
@@ -484,8 +585,12 @@ internal sealed class Hud
     }
 
     // Large stockpiles should never push the speed and menu controls off screen.
-    private string SiteDescription(BuildingKind kind,string original) => !_game.Sim.HasFood ? original : kind switch
+    private string SiteDescription(BuildingKind kind,string original) => kind switch
     {
+        BuildingKind.Wall => "Drag to plan a wall. Start on an existing section to extend it. Leave an opening or place a gate for access.",
+        BuildingKind.Gate => "Place in a gap or on a friendly wall. Workers build the gate. Allies can pass when open.",
+        BuildingKind.Watchtower => "Place on open ground or replace a friendly wall. Staff the tower after construction to defend the area.",
+        _ when !_game.Sim.HasFood => original,
         BuildingKind.Farm=>"Plant, tend and harvest crops. Set seed reserves, irrigation and rotation under Food → Agriculture.",
         BuildingKind.Pasture=>"House and breed livestock. Set the herd size and grazing area under Food → Livestock.",
         BuildingKind.Farmhouse=>"Receive harvests and animal products. Add stores or workshops under Food → Processing.",
@@ -524,37 +629,61 @@ internal sealed class Hud
             double balance = resource == Resource.Gold
                 ? sim.ObservationNation < 0 ? sim.State.Nations.Sum(n => n.Treasury) : nation.Treasury
                 : sim.ObservationNation < 0 ? sim.State.Nations.Sum(n => n.Amount(resource)) : nation.Amount(resource);
-            _stocks[resource].Text = LedgerValue(balance);
+            string total = LedgerValue(balance);
+            var amount = _stocks[resource];
+            if (amount.Text != total)
+            {
+                amount.Text = total;
+                amount.AddThemeFontSizeOverride("font_size",total.Length <= 4 ? 22 : total.Length <= 5 ? 18 : 15);
+            }
+            double change = nation.Production[i] - nation.Consumption[i];
             _flows[resource].Text = sim.ObservationNation < 0 ? "World total" :
-                $"+{LedgerValue(nation.Production[i], true)}   −{LedgerValue(nation.Consumption[i], true)}";
+                sim.Day == 1 ? "—" : $"{(change >= .05 ? "+" : "")}{LedgerValue(change,true)} / day";
+            _flows[resource].AddThemeColorOverride("font_color",sim.ObservationNation < 0 || Math.Abs(change) < .05 ?
+                Ui.Muted : change < 0 ? Ui.Red : Ui.Green);
             string capacity = resource == Resource.Gold ? "Treasury" : $"Capacity {sim.Storage(nation.Id, resource):0}";
-            _stocks[resource].TooltipText = sim.ObservationNation < 0 ? $"{resource} · World total {balance:N2}" :
-                $"{resource} {balance:N2}  ·  {capacity}\nYesterday   +{nation.Production[i]:N2}   −{nation.Consumption[i]:N2}";
+            if (sim.Day == 1 && sim.ObservationNation >= 0 && resource is Resource.Wood or Resource.Stone or Resource.Iron)
+                _flows[resource].Text = $"of {LedgerValue(sim.Storage(nation.Id,resource))}";
+            string history = sim.Day == 1 ? "First daily report pending" :
+                $"Yesterday   +{nation.Production[i]:N2}   −{nation.Consumption[i]:N2}";
+            string tip = sim.ObservationNation < 0 ? $"{resource} · World total {balance:N2}" :
+                $"{resource} {balance:N2}  ·  {capacity}\n{history}";
             if(resource==Resource.Food&&sim.HasFood&&sim.ObservationNation>=0)
             {
                 var days=sim.FoodRisk(nation.Id);
-                _flows[resource].Text=$"{(days<4?"! ":"")}{nation.Production[0]-nation.Consumption[0]:+0.#;-0.#;0}/d · {days:0}d";
-                _flows[resource].AddThemeColorOverride("font_color",days<4?Ui.Red:Ui.Green);
-                _stocks[resource].TooltipText+="\nOpen Food and agriculture";
+                if (sim.Day == 1) _flows[resource].Text = $"{days:0.#} days";
+                if (days < 4)
+                {
+                    _flows[resource].Text = $"! {days:0.#} days left";
+                    _flows[resource].AddThemeColorOverride("font_color",Ui.Red);
+                }
+                tip += $"\nFood cover {days:0.#} days\nOpen Food and agriculture";
             }
-            if (resource == Resource.Gold && sim.ObservationNation >= 0)
-                _stocks[resource].TooltipText += $"\nOutside market earnings yesterday {nation.Money.LastMarketIncome:N2} gold" +
+            if (resource == Resource.Gold && sim.ObservationNation >= 0 && sim.Day > 1)
+                tip += $"\nOutside market earnings yesterday {nation.Money.LastMarketIncome:N2} gold" +
                     $"\nCurrent rate {sim.MarketRate(nation):P0} · Full reserve {sim.MarketReserve(nation):N0} gold" +
                     "\nOutside income tapers above 75% of reserve. Sales and taxes continue.";
+            _ledgers[resource].TooltipText = tip + (resource == Resource.Food && sim.HasFood ?
+                sim.ObservationNation < 0 ? "\nOpen Food and agriculture" : "" : "\nOpen in All items");
         }
         var people = sim.State.Citizens.Values.Where(c => c.Nation == 0).ToArray();
         int beds = sim.Beds(0);
-        _population.Text = $"{people.Length} / {beds} residents  ·  {sim.Wellbeing(0):0}% happy";
+        _population.Text = $"{people.Length} / {beds} beds   ·   {sim.Wellbeing(0):0}% happy";
         _populationFill.Value = Math.Clamp(people.Length / (double)Math.Max(1, beds) * 100, 0, 100);
         _population.AddThemeColorOverride("font_color", people.Length > beds ? Ui.Red : Ui.Paper);
-        string pressure = people.Length > beds ? " · OVERCROWDED" : "";
-        _foodStatus.Text = nation.MealCoverage < .99f ? $"Rations {nation.MealCoverage:P0}{pressure}" :
-            $"Food reserve {sim.FoodDays(0, people.Length):0.#} days{pressure}";
+        string reserve = $"Food reserve {sim.FoodDays(0, people.Length):0.#} days";
+        string pressure = people.Length > beds ? $"{people.Length - beds} beds short" : "";
+        _foodStatus.Text = people.Length > beds
+            ? nation.MealCoverage < .99f ? $"Meals {nation.MealCoverage:P0} · {pressure}" : $"Overcrowded · {pressure}"
+            : nation.MealCoverage < .99f ? $"Rations {nation.MealCoverage:P0}" : reserve;
+        _foodStatus.TooltipText = _foodStatus.Text == reserve ? reserve : $"{_foodStatus.Text}\n{reserve}";
         _foodStatus.AddThemeColorOverride("font_color", nation.MealCoverage < .99f || people.Length > beds ? Ui.Red : Ui.Green);
-        _population.TooltipText = $"{beds} beds · {people.Count(c => sim.CanOrder(c, 0))} workers · {people.Count(c => !c.Adult)} children\n" +
+        _population.TooltipText = $"{people.Length} residents · {beds} beds · {people.Count(c => sim.CanOrder(c, 0))} workers · {people.Count(c => !c.Adult)} children\n" +
             $"{people.Count(c => c.Workplace != 0 || c.WorkOrder == WorkerOrder.Gather)} employed · {people.Count(c => c.Unit is not null)} military";
         int minute = (int)(sim.Calendar % 1 * 1440);
-        _calendar.Text = $"Y {sim.Date.Year} · D {sim.Date.DayOfYear:00}   {minute / 60:00}:{minute % 60:00}";
+        _calendar.Text = $"Year {sim.Date.Year}  ·  Day {sim.Date.DayOfYear}";
+        _clock.Text = $"{minute / 60:00}:{minute % 60:00}    {(_game.Speed == 0 ? "PAUSED" : _game.Speed < 0 ? "UNCAPPED" : _game.Speed + "×")}";
+        _clock.AddThemeColorOverride("font_color", _game.Speed == 0 ? Ui.Gold : Ui.Muted);
         _tax.Text = sim.PolicyActive(nation.Id, CivicPolicy.WageRelief)
             ? $"{nation.Tax:P0} → {sim.EffectiveWageTax(nation.Id):P1}" : $"{nation.Tax:P0}";
         foreach (var (speed, button) in _speeds) button.SetPressedNoSignal(speed == _game.Speed);
@@ -562,14 +691,18 @@ internal sealed class Hud
         {
             string? goal=nation.Research.Queue.FirstOrDefault();
             var study=goal==null?null:sim.Rules.Technologies[goal];
-            _era.Text=$"◆ {knowledge.Age} · "+(knowledge.Commissioned?"Advancing":study?.Name??AgeBook.Name(knowledge.Age));
+            _era.Text=$"{knowledge.Age} · "+(knowledge.Commissioned?"Advancing":study?.Name??AgeBook.Name(knowledge.Age));
             _era.TooltipText=sim.StudySummary(nation.Id);
             _work.Value=knowledge.Commissioned?knowledge.Transition/sim.ProjectWork(nation.Id):
                 goal!=null?nation.Research.Progress.GetValueOrDefault(goal)/study!.Work:0;
         }
         float constructionSpeed = sim.Policy(0).Factor(NationEffect.Construction);
-        foreach (var (type, button) in _build)
+        Span<int> designs = stackalloc int[_buildTabs.Count];
+        designs.Clear();
+        designs[(int)BuildTab.Civic] = 1; // Manage housing
+        foreach (var (type, tile) in _build)
         {
+            var button = tile.Button;
             button.SetPressedNoSignal(type == _game.Placement);
             string? requirement = sim.Rules.Buildings[type].Technology;
             string? lockReason = type == BuildingKind.FreightStation && !sim.HasLocalInventories ? "Requires local inventories" :
@@ -578,11 +711,13 @@ internal sealed class Hud
             {
                 var reason=sim.BuildLock(nation.Id,type);
                 button.Visible=_future||reason==null;
+                if (button.Visible) designs[(int)CategoryOf(type)]++;
                 button.Text=(reason==null?"":"◇ ")+(reason==null&&!sim.Studies(nation.Id).PreserveDesigns?sim.DesignName(type,sim.CurrentAge(nation.Id)):sim.Rules.Buildings[type].Name);
                 lockReason=reason??lockReason;
                 button.Disabled=lockReason!=null&&reason==null;
             }
             else button.Disabled = lockReason is not null;
+            if (button.Visible) tile.Update(nation, lockReason);
             if (sim.HasAges || requirement is not null || lockReason is not null)
             {
                 var rule = sim.Rules.Buildings[type];
@@ -590,6 +725,12 @@ internal sealed class Hud
                 float seconds = rule.Seconds / constructionSpeed;
                 button.TooltipText = $"{heading}\n{SiteDescription(type,rule.Description)}\n{Ui.Cost(rule.Cost)} · {seconds:0.#}s with {rule.Builders} builders";
             }
+        }
+        foreach (var (category, page) in _agePages)
+        {
+            int visible = designs[(int)category];
+            page.Reveal.Visible = visible == 0;
+            page.Scroll.CustomMinimumSize = new(0,visible <= 4 ? 48 : 101);
         }
         _autoHousing.Text = nation.ConstructionAutomation ? "Auto housing: On" : "Auto housing: Off";
         _autoHousing.SetPressedNoSignal(nation.ConstructionAutomation);
@@ -641,10 +782,18 @@ internal sealed class Hud
             string status = _game.PlacementPoint is null ? kind is BuildingKind.Road or BuildingKind.Wall ? "Drag on the map to plan a route" : "Click the map to place" :
                 valid ? "✓  Site available" : $"×  {_game.PlacementMessage}";
             if (_game.InfrastructureProblem is string obstruction) status = $"×  {obstruction}";
-            else if (queued > 0) status = "✓  Release to queue the connected route";
+            else if (queued > 0) status = "✓  Release to queue the marked sections";
             var details = new List<string> { status };
             if (_game.PlacementPoint is Point p)
             {
+                if (valid && sim.ReplacementWall(0, kind, p) is { } wall)
+                    details[0] = $"Replace wall #{wall.Id} with {rule.Name}. The wall opens during construction.";
+                else if (valid && kind is BuildingKind.Gate or BuildingKind.Watchtower)
+                    details.Add("Aim at a friendly wall to replace it");
+                if (kind == BuildingKind.Wall)
+                    details.Add(sim.State.Nations[0].StaffManualConstruction ? "Auto work on" : "Send builders or turn on Auto work");
+                if (kind != BuildingKind.Watchtower && sim.BuildingFootprint(kind, p) != null)
+                    details.Add("Blue lines mark road clearance");
                 if (kind is BuildingKind.Farm or BuildingKind.Pasture && sim.VisibilityAt(sim.ObservationNation, p) != Sight.Unexplored)
                     details.Add($"Fertility {sim.Terrain.Fertility(p):P0} · requires 31%");
                 if (kind == BuildingKind.Road && sim.RoadSnap(0, p) is not null) details.Add("Snaps to an entrance");
@@ -706,7 +855,7 @@ internal sealed class Hud
             if (site.Improvement is BuildingImprovement work)
                 queued.Add((site.Id, $"{work.Kind} {sim.Rules.Buildings[site.Kind].Name} · {work.Progress:P0} · Crew {sim.Builders(site)}/{sim.ConstructionCrewLimit(site)}",
                     work.Progress, sim.Builders(site) == 0));
-            else if (!Simulation.IsRouteSegment(site.Kind))
+            else if (!Simulation.IsRouteSegment(site.Kind) && site.Kind != BuildingKind.Watchtower)
                 queued.Add((site.Id, $"{sim.Rules.Buildings[site.Kind].Name} #{site.Id}   {site.Progress:P0}   ·   Crew {sim.Builders(site)}/{sim.StaffingLimit(site)}" +
                     (site.Priority > 0 ? "   ↑" : ""), site.Progress, sim.Builders(site) == 0));
             else if (!grouped.Contains(site.Id))
@@ -714,16 +863,21 @@ internal sealed class Hud
                 var route = sim.RoadRoute(site).ToArray();
                 grouped.UnionWith(route.Select(segment => segment.Id));
                 string name = site.Kind == BuildingKind.Road ? "Road route" : "Fortifications";
-                queued.Add((site.Id, $"{name}   {route.Count(segment => segment.Complete)}/{route.Length} built",
-                    route.Average(segment => segment.Progress), !route.Any(segment => !segment.Complete && sim.Builders(segment)>0)));
+                if (route.Length == 1 && site.Kind == BuildingKind.Watchtower) name = "Watchtower";
+                int crews = route.Where(segment => !segment.Complete).Sum(sim.Builders);
+                queued.Add((site.Id, $"{name}   {route.Count(segment => segment.Complete)}/{route.Length} built   ·   Crew {crews}",
+                    route.Average(segment => segment.Progress), crews == 0));
             }
         }
         _queueButton.Text = $"Queue ({queued.Count})";
         _queueButton.SetPressedNoSignal(_queue.Visible);
         if (!_queue.Visible) return;
         var home = sim.State.Nations[0];
+        _queueList.CustomMinimumSize = new(0,queued.Count == 0 ? 24 : Math.Min(3,queued.Count)*41);
         int active = sites.Sum(sim.Builders);
         int waiting = sites.Count(b => sim.Builders(b) == 0);
+        _crewStatus.Visible = sites.Length > 0;
+        _crewStatus.AddThemeColorOverride("font_color",waiting > 0 ? Ui.Gold : Ui.Green);
         _crewStatus.Text = $"{active} {(active == 1 ? "builder" : "builders")}  ·  {waiting} awaiting a crew  ·  {home.Administration.FreeWorkers} reserved";
         if (home.Administration.Paused) _crewStatus.Text += "\nAutomation paused in Overview.";
         else if (!home.StaffManualConstruction && sites.Any(b => (!b.Complete || b.Improvement?.Kind == ImprovementKind.Upgrade) && sim.Builders(b) == 0))
@@ -733,7 +887,7 @@ internal sealed class Hud
             Ui.Clear(_queueItems);
             _queueEntries.Clear();
             if (sites.Length == 0)
-                Ui.Text(_queueItems, "No sites queued.", 14, Ui.Muted);
+                Ui.Text(_queueItems, "No sites queued. Choose a design to start building.", 14, Ui.Muted);
             foreach (var entry in queued)
             {
                 var button = Ui.Button(_queueItems, "", () => _game.FocusSite(entry.Site));
@@ -829,6 +983,12 @@ internal sealed class Hud
             _upgrade = _upgradeAll = _repair = null;
             _siteScroll = null;
             var controls = _details;
+            _condition = null;
+            if (site != null || person != null)
+            {
+                _condition = new ProgressBar { ShowPercentage = false, MaxValue = 1, Step = .001, CustomMinimumSize = new(0,5) };
+                _details.AddChild(_condition);
+            }
             if (!_game.Spectating && site is { Nation: 0 } && _game.SelectedBuildingCount > 1)
                 _upgradeAll = _game.AddUpgradeAll(_details, () => _game.ImproveBuilding(site, ImprovementKind.Upgrade));
             if (!_game.Spectating && site is { Nation: 0, Complete: true })
@@ -858,10 +1018,21 @@ internal sealed class Hud
             if (!_game.Spectating && site is { Nation: 0, Complete: false })
             {
                 var row = Ui.Row(_details);
-                if (sim.CanAutoStaff(site))
-                    Ui.Button(row, site.Priority == 0 ? "Prioritize" : "Clear priority", () => sim.TogglePriority(0, site.Id));
-                Ui.Button(row, "Cancel site", () => sim.Cancel(0, site.Id));
-                Ui.Button(_details, "Assign idle crew", () => Log($"{sim.AssignIdleCrew(site)} workers assigned."));
+                if (_game.GroupedFoundations)
+                {
+                    Ui.Button(row, "Prioritise all", () => _game.OrderSelectedSites(BuildingCommand.Priority, 1)).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                    Ui.Button(row, "Assign crews", () => _game.OrderSelectedSites(BuildingCommand.AssignIdle),
+                        "Post available idle workers above your reserve to selected sites.").SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                    Ui.Button(_details, $"Cancel sites · {_game.SelectedBuildingCount}", () => _game.ConfirmSiteCancellation(),
+                        "Review selected construction before cancelling.").AddThemeColorOverride("font_color", Ui.Red);
+                }
+                else
+                {
+                    if (sim.CanAutoStaff(site))
+                        Ui.Button(row, site.Priority == 0 ? "Prioritize" : "Clear priority", () => sim.TogglePriority(0, site.Id));
+                    Ui.Button(row, "Cancel site", () => sim.Cancel(0, site.Id));
+                    Ui.Button(_details, "Assign idle crew", () => Log($"{sim.AssignIdleCrew(site)} workers assigned."));
+                }
             }
             if (!_game.Spectating && site is { Nation: 0 })
             {
@@ -898,6 +1069,19 @@ internal sealed class Hud
         if (_summary is null)
             return;
         _inspectedFlag.Texture = _visuals.Flag(person?.Nation ?? site?.Nation ?? 0);
+        void Condition(string label, float ratio)
+        {
+            if (_condition == null) return;
+            _condition.Value = ratio;
+            _condition.TooltipText = $"{label}  {ratio:P0}";
+        }
+        if (person != null) Condition("Health",sim.HealthRatio(person));
+        else if (site != null && !_game.GroupedFoundations)
+        {
+            if (!site.Complete) Condition("Built",site.Progress);
+            else if (site.Improvement is { } project) Condition(project.Kind.ToString(),project.Progress);
+            else Condition("Integrity",site.Health / sim.MaxStructureHealth(site));
+        }
         if (person is not null)
         {
             _title.Text = person.Name;
@@ -941,19 +1125,26 @@ internal sealed class Hud
         else if (site is not null)
         {
             var rule = sim.Rules.Buildings[site.Kind];
-            _title.Text = sim.DesignName(site);
+            _title.Text = _game.GroupedFoundations ? $"{_game.SelectedBuildingCount} unfinished sites" : sim.DesignName(site);
             string work = site.Complete && rule.DropOff is Resource material
                 ? $"Worker drop-off  ·  {material}" : site.Complete ? $"{sim.Workers(site.Id)} / {sim.StaffingCapacity(site)} jobs filled" :
                 $"{site.Progress:P0} built · {sim.Workers(site.Id)} / {rule.Builders} builders";
             if (site.Complete && Simulation.IndoorJob(site.Kind) && (site.Nation == sim.ObservationNation || sim.ObservationNation < 0))
                 work += $" · {sim.WorkingInside(site)} inside";
-            if (site is { Nation: 0, Complete: false } && sim.Workers(site.Id) == 0 && !sim.CanAutoStaff(site))
-                work += "\nSelect workers and right-click this site.";
-            if (site.Kind == BuildingKind.Road)
+            if (site.Kind == BuildingKind.Road || Simulation.IsRampart(site.Kind))
             {
                 var route = sim.RoadRoute(site).ToArray();
-                work = $"{route.Count(segment => segment.Complete)}/{route.Length} segments paved · {route.Sum(segment => sim.Workers(segment.Id))} workers\n" +
-                    "Assign a crew anywhere along the route. They'll continue to connected segments.";
+                string routeName = site.Kind == BuildingKind.Road ? "Road" : "Defences";
+                work = $"{routeName} · {route.Count(segment => segment.Complete)}/{route.Length} built · {route.Where(b => !b.Complete).Sum(sim.Builders)} builders" +
+                    (site.Complete ? "" : $"\nThis section · {site.Progress:P0} · Crew {sim.Builders(site)}/{sim.StaffingLimit(site)}");
+            }
+            if (site is { Nation: 0, Complete: false } && sim.Builders(site) == 0)
+            {
+                work += "\n" + (sim.StaffingLimit(site) == 0 ? "Increase the builder limit in Staffing." :
+                    site.BlockAutomaticCrew ? "Manual only. Unlock in Staffing or assign a crew." :
+                    sim.State.Nations[0].Administration.Paused ? "Automation paused. Resume it in Overview." :
+                    sim.CanAutoStaff(site) ? "Waiting for a free builder above your reserve." :
+                    "Turn on Auto work or send builders here.");
             }
             if (site is { Complete: true, Kind: BuildingKind.Farm }) work = $"Crops ready  {site.CropStock:0} / {rule.Crops:0}";
             if (site is { Complete: true, Kind: BuildingKind.Pasture }) work = $"Food ready  {site.CropStock:0} / {rule.Crops:0}";
@@ -1020,7 +1211,7 @@ internal sealed class Hud
                 {
                     work += "\nOn site  " + string.Join(" · ", rule.Cost.Where(item => item.Key != Resource.Gold).Select(item =>
                         $"{item.Key} {sim.ConstructionMaterials(site, item.Key):0.#}/{(item.Value * (1 - site.Progress)):0.#}"));
-                    work += "\nAssigned builders collect materials before starting work.";
+                    work += "\nBuilders collect supplies before work starts.";
                 }
                 else if (materials.Any(resource => sim.DepotCapacity(site, resource) > 0))
                     work += "\nLocal stock  " + string.Join(" · ", materials.Where(resource => sim.DepotCapacity(site, resource) > 0)
@@ -1038,6 +1229,15 @@ internal sealed class Hud
                     $"\n{Simulation.UnitName(trainee.Kind)} · " + (trainee.ProvisionDepot > 0 ?
                         $"Awaiting rations at depot #{trainee.ProvisionDepot}" : $"Training {trainee.Progress:P0}") +
                     $"\n{site.Queue.Count} / 6 in queue" : "");
+            if (!_game.Spectating && site is { Nation: 0, Complete: false })
+            {
+                if (_game.GroupedFoundations)
+                {
+                    _summary.Text = _game.FoundationSummary(site,out float progress);
+                    Condition("Average completion",progress);
+                }
+                else _summary.Text = work;
+            }
             if (_skipProvisions is not null) _skipProvisions.Visible = site.Queue.FirstOrDefault() is { ProvisionDepot: > 0 };
             if (_siteScroll is { } scroll)
             {

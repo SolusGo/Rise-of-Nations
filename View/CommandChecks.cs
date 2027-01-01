@@ -5,6 +5,116 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
+    private async Task CheckCampaignInterface(Func<string,Task> shot)
+    {
+        static void Require(bool ok, string detail)
+        {
+            if (!ok) throw new InvalidOperationException("Campaign interface · " + detail);
+        }
+        void CheckBounds(Control panel)
+        {
+            var view = GetViewport().GetVisibleRect().Grow(2);
+            Require(view.Encloses(panel.GetGlobalRect()), $"{panel.Name} outside {view} at {panel.GetGlobalRect()}");
+        }
+        await shot("title");
+        Press(_overlay!, "New campaign");
+        await shot("designer");
+        CheckBounds(_overlay!.FindChildren("*","PanelContainer",true,false).OfType<PanelContainer>().First());
+        var world = new WorldSettings(MapSize.Small,3,Diplomacy:true,Victory:VictoryMode.Dominion,
+            Seasons:true,Ages:new(),Food:new(){Automatic=false});
+        Mount(Simulation.New(_rules,42,world:world),true);
+        SetSpeed(0);
+        Camera.Focus(Sim.State.Nations[0].Capital);
+        Camera.Animate(1,Vector2.Zero,0);
+        var root = _hud!.Root;
+        Control Part(string name) => (Control)root.FindChild(name,true,false);
+        void Activate(string name) => Part(name).EmitSignal(BaseButton.SignalName.Pressed);
+        var palette = Part("BuildPalette");
+        var header = Part("CampaignBar");
+        var map = Part("MapPanel");
+        var message = Part("LatestDispatch");
+        _hud.Log("Construction is ready. Select a design and click an open site on the map.");
+        await shot("campaign");
+        CheckBounds(palette);
+        CheckBounds(header);
+        CheckBounds(map);
+        Require(!palette.GetGlobalRect().Intersects(map.GetGlobalRect()), "Palette hides map");
+        Require(message.IsVisibleInTree() && message.Size.Y >= 32, "Latest dispatch missing or clipped");
+        string before = Sim.Save();
+        Activate("FoldBuildPalette");
+        Activate("FoldDispatchHistory");
+        await shot("folded");
+        Require(!palette.IsVisibleInTree() && !message.IsVisibleInTree(), "Folding panels");
+        Require(Part("FoldBuildPalette").IsVisibleInTree() && Part("FoldDispatchHistory").IsVisibleInTree() &&
+            _hud.Bulletins!.All.IsVisibleInTree(), "Folded panels hid alerts or restore controls");
+        Activate("FoldBuildPalette");
+        Activate("FoldDispatchHistory");
+        Press(root,"Defence");
+        Press(root,"Later");
+        await shot("defence");
+        Require(palette.IsVisibleInTree() && message.IsVisibleInTree(), "Restoring panels");
+        foreach (var resource in new[] { "Food", "Iron", "Stone", "Gold", "Wood" })
+        {
+            var point = Part(resource + "Ledger").GetGlobalRect().GetCenter();
+            GetViewport().PushInput(new InputEventMouseMotion { Position = point, GlobalPosition = point },true);
+            foreach (bool down in new[] { true, false })
+                GetViewport().PushInput(new InputEventMouseButton { Position = point, GlobalPosition = point,
+                    ButtonIndex = MouseButton.Left, Pressed = down },true);
+            await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
+            Require(_overlay != null, $"Clicking {resource} did not open its page.");
+            if (resource != "Food")
+            {
+                var query = _overlay!.FindChildren("*","LineEdit",true,false).OfType<LineEdit>().First();
+                Require(query.Text == resource, $"Wrong item for {resource}");
+            }
+            if (resource != "Wood") CloseOverlay();
+        }
+        var inventory = _overlay!;
+        bool Contains(string text) => inventory.FindChildren("*","Label",true,false).OfType<Label>()
+            .Any(l => l.IsVisibleInTree() && l.Text == text);
+        Require(Contains("Wood") && !Contains("Stone"), "Resource link");
+        Press(inventory,"Reset");
+        Require(Contains("Stone"), "Reset stock filters");
+        Press(inventory,"Livestock");
+        Require(!Contains("Stone") && Contains(FoodCatalog.Label(Enum.GetValues<StockKind>()[0])), "Livestock category");
+        Press(inventory,"Return to campaign");
+        Press(root,"Overview");
+        await shot("overview");
+        Press(_overlay!, "Return to campaign");
+        Press(root,"Construction");
+        await shot("catalogue");
+        var catalogue = _overlay!;
+        bool HasDesign(string action) => catalogue.FindChildren("*","Button",true,false).OfType<Button>()
+            .Any(b => b.IsVisibleInTree() && b.Text == action);
+        Require(HasDesign("Build") && HasDesign("Research"), "Missing available or future designs");
+        var filters = catalogue.FindChildren("*","CheckButton",true,false).OfType<CheckButton>().ToArray();
+        filters.Single(b => b.Text == "Unlocked only").ButtonPressed = true;
+        Require(HasDesign("Build") && !HasDesign("Research"), "Unlocked filter");
+        filters.Single(b => b.Text == "Pinned only").ButtonPressed = true;
+        Require(!HasDesign("Build"), "Pinned filter");
+        Press(catalogue, "Return to campaign");
+        Press(root,"Menu");
+        await shot("pause");
+        CheckBounds(_overlay!.GetChildren().OfType<CourtPanel>().Single());
+        Press(_overlay!, "Resume");
+        Require(_overlay == null && before == Sim.Save(),"UI navigation changed the campaign");
+
+        var scale = GetWindow().ContentScaleSize;
+        GetWindow().ContentScaleSize = new(1309,818);
+        Press(root,"Queue (",false);
+        await shot("large");
+        CheckBounds(header);
+        CheckBounds(palette);
+        CheckBounds(map);
+        Require(!palette.GetGlobalRect().Intersects(map.GetGlobalRect()),"Large palette covers minimap");
+        Mount(Simulation.New(_rules,42,world:world with { Spectator = true }),true);
+        SetSpeed(0);
+        await shot("spectator");
+        CheckBounds((Control)_hud!.Root.FindChild("CampaignBar",true,false));
+        GetWindow().ContentScaleSize = scale;
+        GD.Print("PASS campaign interface · designer, layout, dispatches, palette, stock shortcuts, pause and spectator");
+    }
+
     // Only --render-check --command-check enters this disposable campaign.
     private async Task CommandChecks(string[] args)
     {
@@ -47,6 +157,20 @@ public sealed partial class Game
 
             _options=new() { WarnFood=false };
             _visualOptions=_visualOptions with {Daylight=true};
+            if (args.Contains("--interface-check"))
+            {
+                await CheckCampaignInterface(Shot);
+                await DrainTestAudio();
+                GetTree().Quit(0);
+                return;
+            }
+            if (args.Contains("--construction-check"))
+            {
+                await CheckConstructionControls(Shot);
+                await DrainTestAudio();
+                GetTree().Quit(0);
+                return;
+            }
             int previous=_rules.StartingCitizens;
             int count=args.Contains("--large-selection")?500:args.Contains("--hundred")?100:40;
             _rules.StartingCitizens=count+10;

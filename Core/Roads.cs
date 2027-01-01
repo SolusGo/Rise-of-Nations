@@ -164,8 +164,13 @@ public sealed partial class Simulation
             .Where(site => MathF.Abs(site.Door.X - point.X) <= 1.65f &&
                 point.Y >= site.Door.Y - 0.8f && point.Y <= site.Apron.Y + 1.2f)
             .OrderBy(site => site.Apron.DistanceTo(point)).FirstOrDefault();
-        return candidate != default && Terrain.Walkable(candidate.Apron) && Navigation.Clear(candidate.Door, candidate.Apron)
-            ? candidate.Apron : null;
+        // A neighbouring building can leave room for a street, but not for
+        // the usual entrance snap. Keep a legal cursor position in that case.
+        if (candidate == default || !Navigation.Clear(candidate.Door, candidate.Apron)) return null;
+        float radius = Rules.Buildings[BuildingKind.Road].Radius;
+        if (FootprintProblem(BuildingKind.Road, candidate.Apron, radius, null) != null ||
+            GroundProblem(BuildingKind.Road, candidate.Apron, radius) != null) return null;
+        return candidate.Apron;
     }
 
     public IEnumerable<EntranceLink> EntranceLinks() => EntranceLinks(-1);
@@ -306,7 +311,7 @@ public sealed partial class Simulation
 
     public IEnumerable<Building> RoadRoute(Building start)
     {
-        if (!IsRouteSegment(start.Kind) || start.Health <= 0)
+        if (!(IsRouteSegment(start.Kind) || start.Kind == BuildingKind.Watchtower) || start.Health <= 0)
             yield break;
         var open = new Queue<Building>();
         var seen = new HashSet<int> { start.Id };
@@ -315,8 +320,8 @@ public sealed partial class Simulation
         {
             yield return road;
             var neighbors = road.Kind == BuildingKind.Road ? RoadNeighbors(road) :
-                _sites.Around(road.Position, 2.62f).Where(site => site.Id != road.Id && IsRampart(site.Kind) &&
-                    site.Nation == road.Nation && site.Health > 0 && site.Position.DistanceTo(road.Position) <= 2.62f);
+                _sites.Around(road.Position, TowerLinkDistance).Where(site => !seen.Contains(site.Id) &&
+                    site.Nation == road.Nation && site.Health > 0 && LinkedDefences(road, site));
             foreach (var neighbor in neighbors.OrderBy(site => site.Id))
                 if (seen.Add(neighbor.Id))
                     open.Enqueue(neighbor);
@@ -325,7 +330,8 @@ public sealed partial class Simulation
 
     private bool AdvanceRoadCrew(Citizen worker, Building finished)
     {
-        if (worker.WorkOrder != WorkerOrder.Build || !IsRouteSegment(finished.Kind) || !CanOrder(worker, finished.Nation))
+        if (worker.WorkOrder != WorkerOrder.Build || !(IsRouteSegment(finished.Kind) || finished.Kind == BuildingKind.Watchtower) ||
+            !CanOrder(worker, finished.Nation) || worker.PendingTasks is { Count: > 0 })
             return false;
         foreach (var next in RoadRoute(finished))
         {

@@ -11,7 +11,7 @@ public sealed partial class Simulation
     {
         Point center = State.Nations[0].Capital;
         Point spot = Enumerable.Range(0, 64).Select(i => center + Point.Polar((direction+i)*MathF.PI/16, i<32 ? 11 : 18))
-            .First(p => Terrain.Walkable(p) && !FootprintOccupied(kind,p,Rules.Buildings[kind].Radius,null));
+            .First(p => Terrain.Walkable(p) && FootprintProblem(kind,p,Rules.Buildings[kind].Radius,null)==null);
         if (Rules.Buildings[kind].Technology is { } tech) State.Nations[0].Research.Completed.Add(tech);
         var b = AddBuilding(0,kind,spot,open ? 1 : 0);
         if (HasFood) RefreshWorkshops();

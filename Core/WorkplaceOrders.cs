@@ -115,7 +115,8 @@ public sealed partial class Simulation
     }
 
     public WorkplaceReport AssignWorkplace(int nation, IEnumerable<int> ids, int siteId, bool preview = false,
-        bool distribute = false, bool repair = false, bool preserveQueue = false, AfterBuild after = AfterBuild.Hold)
+        bool distribute = false, bool repair = false, bool preserveQueue = false, AfterBuild after = AfterBuild.Hold,
+        bool includeRoute = true)
     {
         if (!State.Buildings.TryGetValue(siteId, out var primary) || primary.Nation != nation || primary.Health <= 0)
         {
@@ -123,7 +124,7 @@ public sealed partial class Simulation
             return new("Worker", 0, 0, 0, ids.Distinct().Select(id => new WorkplaceDecision(id, siteId, default, why)).ToArray(), why);
         }
 
-        bool road = IsRouteSegment(primary.Kind) && !repair;
+        bool road = includeRoute && IsRouteSegment(primary.Kind) && !repair;
         bool build = repair || NeedsConstruction(primary) || road;
         bool house = !build && primary.Kind == BuildingKind.House;
         string name = Rules.Buildings[primary.Kind].Name;
@@ -190,7 +191,8 @@ public sealed partial class Simulation
                     failure = "Another island · transport required";
                     continue;
                 }
-                var path = TravelRoute(worker.Position, goal, nation);
+                var path = build && !site.Complete && CanJoinWall(site.Kind)
+                    ? BuilderRoute(worker, site, out goal) : TravelRoute(worker.Position, goal, nation);
                 if (path.Count == 0)
                 {
                     failure = "No accessible route to this site";

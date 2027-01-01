@@ -21,8 +21,9 @@ internal sealed class BulletinStrip
         _root=root; _header=header; _reports=reports;
         _all=Ui.Button(root,"Alerts",()=>game.OpenBulletins(null),"Review current alerts and preferences");
         _all.AddThemeFontSizeOverride("font_size",14);
+        Ui.Emphasize(_all);
         _all.AddThemeColorOverride("font_color",Ui.Gold);
-        _all.AddThemeStyleboxOverride("normal",Ui.ButtonSkin(new("#122435"),new("#aa8b54"),5,4));
+        _all.AddThemeStyleboxOverride("normal",Ui.ButtonSkin(new("#0d1c21"),new("#a88b54"),5,4));
         _all.MouseDefaultCursorShape=Control.CursorShape.PointingHand;
         foreach(var group in Enum.GetValues<BulletinGroup>())
             _flags.Add(group,new(root,group,()=>game.OpenBulletins(group)));
@@ -34,7 +35,7 @@ internal sealed class BulletinStrip
     internal void Refresh(Bulletin[] items,int day)
     {
         _day=day;
-        _all.Text=items.Length==0?"Alerts":$"All  {items.Length}";
+        _all.Text=items.Length==0?"Alerts":$"Alerts  {items.Length}";
         _all.TooltipText=items.Length==0?"No current alerts. Open alert preferences." :
             $"{items.Count(i=>i.Urgent)} urgent · {items.Length} total\nReview all alerts and preferences.";
         _all.TooltipText+=$"\nNational alerts [{_game.BulletinShortcut}]";
@@ -48,14 +49,14 @@ internal sealed class BulletinStrip
         float y=Mathf.Max(100,_header.Position.Y+_header.Size.Y+7);
         float available=Mathf.Max(96,_root.Size.X-355);
         _all.Position=new(18,y);
-        _all.Size=new(76,46);
-        float x=18+_all.Size.X+5;
+        _all.Size=new(92,46);
+        float x=18+_all.Size.X+6;
         var shown=_flags.Values.Where(f=>f.First!=null)
             .OrderByDescending(f=>f.First!.Urgent)
             .ThenBy(f=>f.First!.Deadline>0?f.First.Deadline:int.MaxValue)
             .ThenBy(f=>f.Group).ToArray();
-        int slots=Math.Min(shown.Length,Math.Max(0,(int)((available-81)/108)));
-        float width=Mathf.Min(148,Mathf.Floor((available-81)/Math.Max(1,slots))-5);
+        int slots=Math.Min(shown.Length,Math.Max(0,(int)((available-98)/114)));
+        float width=Mathf.Min(180,Mathf.Floor((available-98)/Math.Max(1,slots))-6);
         foreach(var flag in _flags.Values)if(flag.First==null)flag.Button.Hide();
         for(int i=0;i<shown.Length;i++)
         {
@@ -63,11 +64,11 @@ internal sealed class BulletinStrip
             flag.Button.Visible=i<slots;
             if(i>=slots)continue;
             flag.Place(x,y,width,_day);
-            x+=width+5;
+            x+=width+6;
         }
         // All remains available on narrow windows and includes hidden categories.
         _reports.OffsetTop=y+54;
-        _reports.OffsetBottom=y+121;
+        _reports.OffsetBottom=y+94;
     }
 
     private sealed class Flag
@@ -94,7 +95,8 @@ internal sealed class BulletinStrip
             Button.Name="Notice"+group;
             Button.MouseDefaultCursorShape=Control.CursorShape.PointingHand;
             Button.Draw+=DrawSeal;
-            _name=Ui.Text(Button,"",14,Ui.Paper,true);
+            _name=Ui.Text(Button,"",14,Ui.Paper);
+            Ui.Emphasize(_name);
             _hint=Ui.Text(Button,"",12,Ui.Muted);
             foreach(var line in new[]{_name,_hint})
             {
@@ -116,7 +118,7 @@ internal sealed class BulletinStrip
             bool green=Group==BulletinGroup.Buildings;
             bool blue=Group==BulletinGroup.Dispatches;
             _ink=First.Urgent?new("#ffbc9d"):green?Ui.Green:blue?new("#a7d6f5"):Ui.Gold;
-            Color fill=First.Urgent?new("#571e21"):green?new("#12382f"):blue?new("#173346"):new("#3b2e20");
+            Color fill=First.Urgent?new("#70252a"):green?new("#102d28"):blue?new("#112b39"):new("#2c261f");
             Button.AddThemeStyleboxOverride("normal",Ui.ButtonSkin(fill,_ink.Darkened(.3f),2,2));
             Button.AddThemeStyleboxOverride("hover",Ui.ButtonSkin(fill.Lightened(.15f),_ink,2,2));
             Button.AddThemeStyleboxOverride("pressed",Ui.ButtonSkin(fill.Darkened(.25f),_ink,2,2));
@@ -127,11 +129,12 @@ internal sealed class BulletinStrip
         {
             Button.Position=new(x,y);
             Button.Size=new(width,46);
-            _name.Position=new(33,3); _name.Size=new(width-37,20);
-            _hint.Position=new(33,24); _hint.Size=new(width-37,17);
-            _name.Text=width<116 && Group==BulletinGroup.Diplomacy?"Foreign":_caption;
+            _name.Position=new(37,3); _name.Size=new(width-42,20);
+            _hint.Position=new(37,23); _hint.Size=new(width-42,18);
+            string name = width<121 && Group==BulletinGroup.Diplomacy?"Foreign":_caption;
+            _name.Text = _count > 1 && width >= 145 ? $"{name}   {_count}" : name;
             string detail=First!.Deadline>0?First.Timing(day):First.Title;
-            _hint.Text=(_count>1?$"{_count} · ":"")+detail;
+            _hint.Text=(_count>1 && width<145?$"{_count} · ":"")+detail;
         }
 
         private void DrawSeal()

@@ -233,11 +233,25 @@ public sealed partial class Game
         if (_playing && _overlay is null) _pausedThumbnail = SaveThumbnail();
         CloseOverlay();
         _overlay = Ui.Layer(_canvas);
-        AddScrim(_overlay, new Color("#0b131bdc"));
+        AddScrim(_overlay, new Color("#030c11cf"));
         var panel = Ui.Card(_overlay, .5f, .5f, .5f, .5f, -halfWidth, -halfHeight, halfWidth, halfHeight);
         panel.Ornate = true;
         var body = Ui.Column(panel, 9);
-        Ui.Text(body, title, 28, Ui.Gold, true).AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        Control heading = body;
+        if (halfWidth >= 360)
+        {
+            var row = Ui.Row(body, 11);
+            Heraldry.Mark(row, title switch
+            {
+                "All items" => "stock", "Campaign saves" => "book", "Construction catalogue" or "Selected buildings" => "hammer",
+                "Government" => "crown", "Housing" => "home", "National overview" => "hall",
+                _ => "compass"
+            }, 26);
+            heading = row;
+        }
+        var caption = Ui.Text(heading, title, 27, Ui.Gold, true);
+        caption.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        caption.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         return body;
     }
 

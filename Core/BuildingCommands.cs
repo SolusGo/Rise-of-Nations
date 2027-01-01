@@ -108,7 +108,7 @@ public sealed partial class Simulation
                 case BuildingCommand.AssignIdle:
                     if (idle!.Count == 0) return "No free workers above reserve";
                     if (!NeedsConstruction(site) && capacity == 0) return "No staff positions";
-                    var report = AssignWorkplace(nation, idle, site.Id);
+                    var report = AssignWorkplace(nation, idle, site.Id, includeRoute: false);
                     if (report.Accepted == 0) return report.Results.FirstOrDefault()?.Reason ?? "No eligible workers";
                     foreach (var result in report.Results)
                         if (result.Accepted) idle.Remove(result.Id);

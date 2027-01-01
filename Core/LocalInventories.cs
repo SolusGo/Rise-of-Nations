@@ -106,6 +106,25 @@ public sealed partial class Simulation
 
     public float ConstructionMaterials(Building site, Resource material) => site.SiteMaterials?.ElementAtOrDefault((int)material) ?? 0;
 
+    // A drag may follow another before any builder has picked up stone.
+    // Count only undelivered commitments, once per drag and again on release.
+    public float UncommittedStock(int nation, Resource material)
+    {
+        float stock = State.Nations[nation].Amount(material);
+        if (!HasLocalInventories || material == Resource.Gold) return stock;
+        float due = 0;
+        foreach (var b in State.Buildings.Values)
+            if (b.Nation == nation && b.Health > 0 && b.Progress == 0 &&
+                Rules.Buildings[b.Kind].Cost.TryGetValue(material, out float needed))
+                due += Math.Max(0, needed - ConstructionMaterials(b, material));
+        if (due <= 0) return stock;
+        foreach (var c in State.Citizens.Values)
+            if (c.Nation == nation && c.Health > 0 && c.Supply is { Collected: true } trip &&
+                trip.Material == material && State.Buildings.TryGetValue(trip.Site, out var site) && site.Progress == 0)
+                due -= c.Cargo;
+        return Math.Clamp(stock - due, 0, stock);
+    }
+
     private void SeedInventories(bool existingConstruction = false)
     {
         foreach (var faction in State.Nations)

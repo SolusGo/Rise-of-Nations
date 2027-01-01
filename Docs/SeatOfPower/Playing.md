@@ -1,10 +1,16 @@
-# Playing The Seat of Power · 0.18.9
+# Playing The Seat of Power · 0.18.10
 
 Use [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) in the installed checkout. If you have the Windows archive, extract the entire folder before starting **SOVEREIGN.exe**.
 
+### Campaign controls
+
+Open **All items** to search national resources, food, livestock and supplies. Use the arrow beside **Chronicle** to fold dispatches. **Build** folds and restores the construction palette. [See the updated controls](../Graphics/Command/README.md#read-the-campaign-map).
+
+Double-click a foundation to select unfinished sites in view. Choose **Assign crews**, **Prioritise all** or **Cancel sites**. Review the affected sites before confirming cancellation. Blue lines in the placement preview show road clearance. Aim a watchtower at an existing friendly wall to replace that section.
+
 ### Building upgrades
 
-[Play 0.18.9](../../Play%20SOVEREIGN%200.18.9.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
+[Play 0.18.10](../../Play%20SOVEREIGN%200.18.10.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
 
 With **Auto work** on, free builders take the orders as crews become available. To review just the skipped sites, place the order in the [Batch panel](../Graphics/Command/README.md#upgrade-several-buildings) and choose **Inspect** beside the skipped count.
 
@@ -48,7 +54,7 @@ In the research tree, click an age number or a technology card. The age beside *
 
 ### Display settings
 
-On a fresh Windows profile, 0.18.9 caps the game at 60 FPS and turns VSync off. If you have saved performance settings, the game uses your saved frame limit. Choose **60 FPS** under **Frame limit** to match the Windows tests.
+On a fresh Windows profile, 0.18.10 caps the game at 60 FPS and turns VSync off. If you have saved performance settings, the game uses your saved frame limit. Choose **60 FPS** under **Frame limit** to match the Windows tests.
 
 If you see screen tearing, close the game and add these lines to `override.cfg` next to `SOVEREIGN.exe`. If the file already contains a `[display]` section, add the setting there. Restart the game to apply it.
 

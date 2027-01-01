@@ -16,14 +16,15 @@ public sealed partial class Simulation
     // still needs its own collision, terrain, access and territory checks.
     private string? SiteProblem(int nation, BuildingKind kind, Point p, bool checkFunds, bool overseas, bool planning)
     {
-        var replacing = kind == BuildingKind.Gate ? WallAt(nation, p) : null;
+        var replacing = ReplacementWall(nation, kind, p);
+        if (replacing?.Improvement != null) return "Finish or cancel the wall work before replacing it";
         if (replacing is not null) p = replacing.Position;
         var rule = Rules.Buildings[kind];
         if (HasFood && Food.Reserves.Count != 0 && ReservedForOtherUse(nation, kind, p, rule.Radius))
             return "Reserved land. Change the designation in Agriculture first.";
         // Most late-game search points are already occupied. The planner
         // needs a yes/no answer. Keep normal feedback order for player previews.
-        if (planning && FootprintOccupied(kind, p, rule.Radius, replacing)) return "This footprint overlaps construction";
+        if (planning && FootprintProblem(kind, p, rule.Radius, replacing) is { } occupied) return occupied;
         if (MonumentProblem(nation, kind, p) is string monumentProblem) return monumentProblem;
         if (kind == BuildingKind.FreightStation && !HasLocalInventories) return "Rail freight needs local inventories";
         if (rule.Technology is string technology && !State.Nations[nation].Research.Completed.Contains(technology))
@@ -46,7 +47,7 @@ public sealed partial class Simulation
             return "Farms require fertile ground";
         if (rule.Deposit is DepositKind deposit && !(HasAges&&kind is BuildingKind.LumberCamp or BuildingKind.Quarry) && !Terrain.NearDeposit(p, deposit))
             return $"Build near a {deposit.ToString().ToLowerInvariant()} deposit";
-        if (!planning && FootprintOccupied(kind, p, rule.Radius, replacing)) return "This footprint overlaps construction";
+        if (!planning && FootprintProblem(kind, p, rule.Radius, replacing) is { } conflict) return conflict;
         return AccessProblem(kind, p, nation);
     }
 
@@ -59,20 +60,28 @@ public sealed partial class Simulation
         return false;
     }
 
-    private bool FootprintOccupied(BuildingKind kind, Point p, float radius, Building? replacing)
+    private string? FootprintProblem(BuildingKind kind, Point p, float radius, Building? replacing)
     {
-        foreach (var cell in _sites.NearbyCells(p, 15))
+        foreach (var cell in _sites.NearbyCells(p, 18))
         foreach (var site in cell)
         {
             if (site.Health <= 0 || site.Id == replacing?.Id)
                 continue;
-            float gap = kind == BuildingKind.Road && site.Kind == BuildingKind.Road ? 1.05f :
-                IsRampart(kind) && IsRampart(site.Kind) ? 1.18f :
-                (IsRampart(kind) && site.Kind == BuildingKind.Watchtower || kind == BuildingKind.Watchtower && IsRampart(site.Kind))
-                    ? 2.48f : radius + Rules.Buildings[site.Kind].Radius + 0.55f;
-            if (site.Position.DistanceTo(p) < gap) return true;
+            var other = site.Kind;
+            bool road = kind == BuildingKind.Road || other == BuildingKind.Road;
+            bool rampart = IsRampart(kind) || IsRampart(other);
+            float distance = (site.Position - p).LengthSquared;
+            float gap = kind == BuildingKind.Road && other == BuildingKind.Road ? 1.05f :
+                IsRampart(kind) && IsRampart(other) ? 1.18f :
+                rampart && CanJoinWall(kind) && CanJoinWall(other) ? WallSpacing - .12f :
+                radius + Rules.Buildings[other].Radius + .55f;
+            if (distance < gap * gap && (!road || rampart || kind == other))
+                return "This footprint overlaps construction";
+            if (rampart || road && kind == other || distance > (gap + 4) * (gap + 4)) continue;
+            if (!StreetFits(kind, p, other, site.Position))
+                return road ? "Move the road clear of the building" : "Leave room for a road between buildings";
         }
-        return false;
+        return null;
     }
 
     private readonly Dictionary<(Point, float), string?> _housingGround = [];
@@ -101,7 +110,7 @@ public sealed partial class Simulation
 
     public bool Place(int nation, BuildingKind kind, Point p, out string reason, bool autonomous = false)
     {
-        var replacing = kind == BuildingKind.Gate ? WallAt(nation, p) : null;
+        var replacing = ReplacementWall(nation, kind, p);
         if (replacing is not null) p = replacing.Position;
         reason = PlacementProblem(nation, kind, p) ?? "";
         if (reason.Length > 0)
@@ -117,9 +126,15 @@ public sealed partial class Simulation
         if (replacing is not null)
         {
             if (site.Complete) State.RoadRevision++;
+            else if (!HasLocalInventories)
+                foreach (var (resource, amount) in Rules.Buildings[site.Kind].Cost)
+                    RestoreMaterials(nation, resource, amount * (1 - site.Progress), BuildingEntrance(site));
+            // Delivered stone and outstanding trips to a foundation keep the
+            // same destination. Both conversions use more stone than a wall.
             site.Kind = kind;
             site.Progress = 0;
-            site.Health = Rules.Buildings[kind].Health;
+            site.Level = 1;
+            site.Health = MaxStructureHealth(site);
         }
         site.AutoStaffConstruction = autonomous || State.Nations[nation].Computer;
         // Direct placement at a lost wonder has the same claim as the ruin inspector.
@@ -132,7 +147,15 @@ public sealed partial class Simulation
         }
         if (autonomous)
             Tell(nation, kind==BuildingKind.House?"Residents started a new home.":$"Food programme · {Rules.Buildings[kind].Name} started.");
+        if (kind is BuildingKind.Gate or BuildingKind.Watchtower && CanAutoStaff(site))
+            DispatchIdleBuilders(State.Nations[nation], projects: [site]);
         return true;
+    }
+
+    public void StaffRoute(int nation, IEnumerable<Building> segments)
+    {
+        if (State.Nations[nation].StaffManualConstruction || State.Nations[nation].Administration.Towns.Count != 0)
+            DispatchIdleBuilders(State.Nations[nation], projects: segments);
     }
 
     public bool Cancel(int nation, int id)
@@ -149,12 +172,25 @@ public sealed partial class Simulation
             RefreshAssignments();
             return true;
         }
-        foreach (var (resource, cost) in Rules.Buildings[site.Kind].Cost)
-            RestoreMaterials(nation, resource, HasLocalInventories && resource != Resource.Gold ? ConstructionMaterials(site, resource) :
-                cost * (1 - site.Progress), BuildingEntrance(site));
-        site.Health = 0;
-        RemoveCasualties();
-        return true;
+        return CancelFoundations(nation, [id]) == 1;
+    }
+
+    public int CancelFoundations(int nation, IEnumerable<int> ids)
+    {
+        // Recheck ownership and progress when the player confirms. A finished
+        // building or its upgrade must never be removed by a site selection.
+        var sites = ids.Distinct().Order().Select(State.Buildings.GetValueOrDefault)
+            .OfType<Building>().Where(b => b.Nation == nation && b.Health > 0 && !b.Complete && b.Improvement == null).ToArray();
+        if (sites.Length == 0) return 0;
+        foreach (var site in sites)
+        {
+            foreach (var (resource, cost) in Rules.Buildings[site.Kind].Cost)
+                RestoreMaterials(nation, resource, HasLocalInventories && resource != Resource.Gold ? ConstructionMaterials(site, resource) :
+                    cost * (1 - site.Progress), BuildingEntrance(site));
+            site.Health = 0;
+        }
+        RemoveStructures(sites, demolished: false, cancelled: true);
+        return sites.Length;
     }
 
     public bool CanAutoStaff(Building building) =>

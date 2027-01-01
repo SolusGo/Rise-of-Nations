@@ -829,7 +829,17 @@ internal sealed partial class WorldView
                 var size = footprint.HalfExtents;
                 Point[] corners = [at - size, at + new Point(size.X, -size.Y), at + size, at + new Point(-size.X, size.Y)];
                 for (int i = 0; i < 4; i++)
-                    Land.Ribbon(mesh, corners[i], corners[(i + 1) % 4], .15f, .38f, new Color("#f6dda0"));
+                    Land.Ribbon(mesh, corners[i], corners[(i + 1) % 4], .15f, .38f, valid ? Ui.Gold : Ui.Red);
+                if (type != BuildingKind.Watchtower || _sim.WallAt(0, at) == null)
+                {
+                    // The outer guide marks the nearest centre line for a road.
+                    float lane = _sim.Rules.Buildings[BuildingKind.Road].Radius;
+                    for (int i = 0; i < 4; i++)
+                    {
+                        Point offset = Point.Polar((i - 1) * MathF.PI / 2, lane);
+                        Land.Ribbon(mesh, corners[i] + offset, corners[(i + 1) % 4] + offset, .08f, .32f, new Color("#80cbd4"));
+                    }
+                }
             }
             var rule = _sim.Rules.Buildings[type];
             if (rule.Range > 0)

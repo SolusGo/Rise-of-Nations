@@ -33,7 +33,7 @@ public sealed partial class Simulation
         {
             var kind=College(tier);
             var place=Enumerable.Range(0,24).Select(i=>n.Capital+Point.Polar(i*MathF.PI/12,12))
-                .First(p=>Terrain.Walkable(p)&&!FootprintOccupied(kind,p,Rules.Buildings[kind].Radius,null));
+                .First(p=>Terrain.Walkable(p)&&FootprintProblem(kind,p,Rules.Buildings[kind].Radius,null)==null);
             seat=AddBuilding(n.Id,kind,place,1);
         }
         if(k.Age>=4)n.Stock[(int)Resource.Iron]+=12;

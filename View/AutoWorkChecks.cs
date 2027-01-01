@@ -81,7 +81,7 @@ public sealed partial class Game
         {
             var world = Simulation.New(_rules, DefaultSeed, world: WorldSettings.Standard with { LocalStores = local });
             world.SetManualConstructionStaffing(0, true);
-            var at = world.State.Nations[0].Capital + new Point(-8, -6);
+            var at = world.State.Nations[0].Capital + new Point(-10, -6);
             if (!world.Place(0, BuildingKind.House, at, out string why)) throw new InvalidOperationException(why);
             var house = world.At(at)!;
             void RunUntil(Func<bool> done)
@@ -194,8 +194,8 @@ public sealed partial class Game
     private static void PlaceWorkQueue(Simulation world)
     {
         Point capital = world.State.Nations[0].Capital;
-        foreach (var (kind, offset) in new[] { (BuildingKind.House, new Point(-8,-6)),
-                     (BuildingKind.Farm, new Point(12,1)), (BuildingKind.Farmhouse, new Point(10,-8)) })
+        foreach (var (kind, offset) in new[] { (BuildingKind.House, new Point(-10,-6)),
+                     (BuildingKind.Farm, new Point(12,1)), (BuildingKind.Farmhouse, new Point(10,-9)) })
             if (!world.Place(0, kind, capital + offset, out string reason))
                 throw new InvalidOperationException(reason);
     }

@@ -5,7 +5,8 @@ public readonly record struct DefenseLink(Building A, Building B);
 public sealed partial class Simulation
 {
     public const float WallSpacing = 2.16f;
-    private const float TowerLinkDistance = 4.15f;
+    public const float TowerLinkDistance = 4.15f;
+    public const float WallLinkDistance = 2.62f;
     private readonly SpatialIndex<Barrier> _barriers;
     private int _fortificationRevision = -1;
     private int _barrierCount;
@@ -37,7 +38,7 @@ public sealed partial class Simulation
     {
         var neighbor = _sites.Around(at, TowerLinkDistance).Where(other => other.Nation == nation && other.Health > 0 &&
                 CanJoinWall(other.Kind) && at.DistanceTo(other.Position) >= 1.18f &&
-                at.DistanceTo(other.Position) <= (other.Kind == BuildingKind.Watchtower ? TowerLinkDistance : 2.62f) &&
+                at.DistanceTo(other.Position) <= (other.Kind == BuildingKind.Watchtower ? TowerLinkDistance : WallLinkDistance) &&
                 Navigation.Clear(at, other.Position))
             .OrderBy(other => at.DistanceTo(other.Position)).ThenBy(other => other.Id).FirstOrDefault();
         return neighbor is null ? null : neighbor.Position - at;
@@ -50,14 +51,17 @@ public sealed partial class Simulation
             if (!CanJoinWall(wall.Kind) || wall.Health <= 0) continue;
             foreach (var next in _sites.Around(wall.Position, 4.35f))
             {
-                if (next.Id <= wall.Id || next.Nation != wall.Nation || next.Health <= 0 || !CanJoinWall(next.Kind) ||
-                    (!IsRampart(wall.Kind) && !IsRampart(next.Kind)))
-                    continue;
-                float span = wall.Kind == BuildingKind.Watchtower || next.Kind == BuildingKind.Watchtower ? TowerLinkDistance : 2.62f;
-                if (wall.Position.DistanceTo(next.Position) <= span && Navigation.Clear(wall.Position, next.Position))
+                if (next.Id > wall.Id && next.Nation == wall.Nation && next.Health > 0 && LinkedDefences(wall, next))
                     yield return new DefenseLink(wall, next);
             }
         }
+    }
+
+    private bool LinkedDefences(Building wall, Building next)
+    {
+        if (!CanJoinWall(next.Kind) || !IsRampart(wall.Kind) && !IsRampart(next.Kind)) return false;
+        float span = wall.Kind == BuildingKind.Watchtower || next.Kind == BuildingKind.Watchtower ? TowerLinkDistance : WallLinkDistance;
+        return wall.Position.DistanceTo(next.Position) <= span && Navigation.Clear(wall.Position, next.Position);
     }
 
     public bool ToggleGate(int nation, int id)
@@ -73,6 +77,44 @@ public sealed partial class Simulation
     public Building? WallAt(int nation, Point p) => _sites.Around(p, 0.85f)
         .Where(w => w.Nation == nation && w.Kind == BuildingKind.Wall && w.Health > 0 && w.Position.DistanceTo(p) <= 0.85f)
         .MinBy(w => w.Position.DistanceTo(p));
+
+    public Building? ReplacementWall(int nation, BuildingKind kind, Point p) =>
+        kind is BuildingKind.Gate or BuildingKind.Watchtower ? WallAt(nation, p) : null;
+
+    // A wall has two work faces. The fixed south entrance may already be
+    // outside a closed perimeter or in the next section of a vertical line.
+    private static Point DefencePost(Building site, Point from, int turn)
+    {
+        Point delta = from - site.Position;
+        float angle = MathF.Atan2(delta.Y, delta.X) + turn * MathF.Tau / 8;
+        return site.Position + Point.Polar(angle, site.Kind == BuildingKind.Watchtower ? 2.15f : 1.55f);
+    }
+
+    private bool ClearPost(Building site, Point post) =>
+        Terrain.Walkable(post) && !BlocksMovement(site.Nation, post) &&
+        Navigation.Clear(post, site.Position, TravelBarrier(site.Nation));
+
+    private List<Point> BuilderRoute(Citizen worker, Building site, out Point target)
+    {
+        if (site.Complete || !CanJoinWall(site.Kind))
+        {
+            target = WorkPosition(site, worker);
+            return TravelRoute(worker.Position, target, worker.Nation);
+        }
+        target = site.Position;
+
+        // Only try alternatives on an obstructed trip. Never walk or deliver
+        // through a completed section, even if the other side is very close.
+        for (int i = 0; i < 8; i++)
+        {
+            int turn = (i + 1) / 2 * (i % 2 == 0 ? -1 : 1);
+            target = DefencePost(site, worker.Position, turn);
+            if (!ClearPost(site, target)) continue;
+            var route = TravelRoute(worker.Position, target, worker.Nation);
+            if (route.Count > 0) return route;
+        }
+        return [];
+    }
 
     public bool GateOpens(Building gate) => gate.Complete && !gate.GateClosed && _people.Around(gate.Position, 3)
         .Any(c => MayUseGate(c.Nation, gate.Nation) && c.Health > 0 && c.Position.DistanceTo(gate.Position) < 3);

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.10 · Campaign interface and construction
+
+* Click a resource to inspect its stock. **All items** now includes category tabs, quantities, search, sorting and an in-stock filter. Food still opens agriculture in campaigns with detailed food.
+* Review housing, food and military upkeep in the national overview. The new top bar, alerts, selection bars and collapsible Build and dispatch panels keep more of the map visible.
+* Read material costs, shortages and unlock requirements as you choose a design. Filter the construction catalogue by pinned or unlocked designs.
+* Double-click a foundation to select only unfinished sites in view. Set priorities, assign crews or review a batch cancellation. Use **Ctrl+B** for a nationwide selection.
+* Builders can follow connected wall projects and replace a friendly wall section with a watchtower. New building placements check road clearance and show where a road fits.
+* Updated the title screen, pause menu, nation designer and campaign panels. Save format 31 and the shared nation library carry over.
+
 ## 0.18.9 · Building upgrades
 
 * Select matching buildings and click **Upgrade all** in the inspector or Batch panel to order one level at each eligible site. Hover for the maximum cost.

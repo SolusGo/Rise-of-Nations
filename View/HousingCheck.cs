@@ -284,7 +284,17 @@ public sealed partial class Game
             GetTree().Quit(1);
         }
 
-        async Task NextFrame() => await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        async Task NextFrame()
+        {
+            // Map loading intentionally consumes input until all opening views
+            // have drawn. A fixed pair of frames can still be the load screen.
+            for (int i=0; i<60; i++)
+            {
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                if (!_prepareOpeningViews) return;
+            }
+            throw new InvalidOperationException("Map was not ready for housing input.");
+        }
         async Task ClickControl(string label)
         {
             var control = _hud!.Root.FindChildren("*", "Button", true, false).OfType<Button>()

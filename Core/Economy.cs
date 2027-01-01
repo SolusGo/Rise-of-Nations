@@ -249,6 +249,19 @@ public sealed partial class Simulation
 
     private bool ReachWork(Citizen worker, Building site)
     {
+        if (!site.Complete && CanJoinWall(site.Kind))
+        {
+            float reach = site.Kind == BuildingKind.Watchtower ? 2.7f : 2.1f;
+            if ((worker.Position - site.Position).LengthSquared <= reach * reach &&
+                (worker.Position - site.Position).LengthSquared >= 1 &&
+                BuildingFootprint(site.Kind, site.Position)?.Contains(worker.Position) != true &&
+                ClearPost(site, worker.Position)) return true;
+            worker.Activity = Activity.GoingToWork;
+            if (worker.RouteRoadRevision == State.RoadRevision && Tick < worker.RetryRouteAt) return false;
+            var route = BuilderRoute(worker, site, out Point post);
+            if (!Travel(worker, post, prepared: route)) worker.NextAction = Time + 2;
+            return false;
+        }
         Point work = WorkPosition(site, worker);
         if (worker.Position.DistanceTo(work) <= 0.7f)
             return true;

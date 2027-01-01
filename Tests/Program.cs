@@ -123,11 +123,12 @@ if (args is ["--seat-programmes" or "--seat" or "--seat-collections" or "--seat-
     return;
 }
 
-if(args is ["--field-soak" or "--field-balance" or "--demolition", ..])
+if(args is ["--field-soak" or "--field-balance" or "--demolition" or "--construction", ..])
 {
     var balance=Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"balance.json")),
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"nations.json")));
-    if(args[0]=="--demolition")Simulation.VerifyDemolition(balance);
+    if(args[0]=="--construction")ConstructionChecks.Run(balance);
+    else if(args[0]=="--demolition")Simulation.VerifyDemolition(balance);
     else if(args[0]=="--field-balance")Simulation.VerifyFieldBalance(balance);
     else Simulation.VerifyFieldSoak(balance,args.Length>1?int.Parse(args[1]):26);
     return;
@@ -716,7 +717,9 @@ Require(opening.Population(0) < beforeHunger, "Starvation reduces population");
 rules.StartingCitizens = 50;
 rules.StartingStock[Resource.Food] = 500;
 rules.Buildings[BuildingKind.TownHall].Housing = 32;
-var game = Simulation.New(rules, 2412);
+// The rival nations are building real armies. Keep the initial economy
+// and training assertions independent of the timing of their first raid.
+var game = Simulation.New(rules, 2412, world: WorldSettings.Standard with { Diplomacy = true });
 int playerStrikes = 0;
 var deliveries = new List<Point>();
 game.Sound += (cue, point, nation) => { if (cue == GameCue.Delivery && nation == 0) deliveries.Add(point); };
@@ -839,6 +842,7 @@ Run(game, 64);
 Require(recruit.Unit == UnitKind.Scout && !recruit.Reserved, "Training converts the same citizen");
 Require(game.State.History.Where(e => e.Nation == 0 && e.Kind == HistoricalEventKind.Enlistment)
     .Select(e => e.Cause).Distinct().Count() == 4, $"All four military units complete training ({barracks.Queue.Count} still in queue)");
+if (!game.MayFight(0, 1)) Require(game.DeclareWar(0, 1, "Border dispute", true) == null, "Begin the combat phase");
 var rival = game.State.Citizens.Values.First(c => c.Nation == 1 && c.Health > 0);
 Require(game.Command(0, [recruit.Id], Order.AttackMove, rival.Position, Formation.Wedge) == 1, "Military command accepted");
 Run(game, 49);
@@ -1018,7 +1022,7 @@ Building Finish(BuildingKind kind, Point point)
 var plot = Finish(BuildingKind.Farm, center + new Point(12, 1));
 float originalFoodStorage = works.Storage(0, Resource.Food);
 float originalWoodStorage = works.Storage(0, Resource.Wood);
-var farmhouse = Finish(BuildingKind.Farmhouse, center + new Point(17.8f, 8));
+var farmhouse = Finish(BuildingKind.Farmhouse, center + new Point(18.2f, 9));
 Run(works, 1);
 float addedStorage = smallRules.Buildings[BuildingKind.Farmhouse].FoodStorage * works.Policy(0).Factor(NationEffect.Storage);
 Require(Math.Abs(works.Storage(0, Resource.Food) - originalFoodStorage - addedStorage) < 0.01f &&
