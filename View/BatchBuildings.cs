@@ -135,6 +135,60 @@ public sealed partial class Game
         _hud?.Refresh(true);
     }
 
+    internal int SelectedBuildingCount => _sites.Count;
+
+    // The inspector can be focused on a busy or fully upgraded member of
+    // the selection. Check the whole group, including offscreen buildings.
+    internal Button? AddUpgradeAll(Node parent, Action submit)
+    {
+        if (Spectating || _sites.Count < 2 || !_sites.Any(id =>
+            Sim.State.Buildings.TryGetValue(id, out var b) && Sim.LevelOf(b, 1) != null)) return null;
+
+        const string hint = "Order one level per selected building in building number order.\n" +
+            "Only eligible buildings you can afford are charged. Auto work can send free builders.";
+        var button = Chip(parent, $"Upgrade all · {_sites.Count} selected", submit, hint, true);
+        // Only price the full selection on hover. Nearby stores can be
+        // shared, so the actual charge may be lower than this total.
+        button.MouseEntered += () =>
+        {
+            var total = new Dictionary<Sovereign.Core.Resource, float>();
+            foreach (var site in SelectedSites())
+            {
+                if (!site.Complete || site.Improvement != null || Sim.LevelOf(site, 1) == null) continue;
+                foreach (var (material, amount) in Sim.ProjectCost(site, ImprovementKind.Upgrade))
+                    total[material] = total.GetValueOrDefault(material) + amount;
+            }
+            button.TooltipText = total.Count == 0 ? hint : hint + "\nMaximum cost · " + Ui.Cost(total);
+        };
+        RefreshUpgradeAll(button);
+        return button;
+    }
+
+    internal void RefreshUpgradeAll(Button button)
+    {
+        button.Disabled = !_sites.Any(id => Sim.State.Buildings.TryGetValue(id, out var site) &&
+            site.Nation == 0 && site.Health > 0 && site.Complete && site.Improvement == null && Sim.LevelOf(site, 1) != null);
+    }
+
+    private (string Note, int[] Skipped) SubmitSiteOrders(Building anchor, int[] ids, BuildingCommand action,
+        int value = 0, string recipe = "")
+    {
+        var answers = Sim.CommandBuildings(0, ids, action, value, recipe);
+        var rejected = answers.Where(r => !r.Applied).ToArray();
+        var reasons = rejected.GroupBy(r => r.Problem).Select(g => $"{g.Count()} {g.Key}");
+        int accepted = answers.Count - rejected.Length;
+        string note = action == BuildingCommand.Upgrade ? $"Upgrades queued · {accepted}/{answers.Count}" :
+            $"{Words(action)} · {accepted}/{answers.Count} accepted";
+        if (rejected.Length > 0) note += " · " + string.Join(" · ", reasons);
+        var results = answers.Select(r => new OrderReceipt(r.Site,
+            Sim.State.Buildings.GetValueOrDefault(r.Site)?.Position ?? anchor.Position, r.Problem)).ToList();
+        RememberReport(new(++_serial, _clock, Sim.Date.ToString(), new(Words(action), anchor.Position),
+            results, note, Participants.Buildings));
+        _hud?.Refresh(true);
+        _hud?.Log(note);
+        return (note, rejected.Select(r => r.Site).ToArray());
+    }
+
     private void SiteOrders(string result = "", int page = 0, int[]? failures = null)
     {
         if (!_playing || Spectating) return;
@@ -160,18 +214,8 @@ public sealed partial class Game
         }
         void Submit(BuildingCommand action, int value = 0, string recipe = "")
         {
-            var answers = Sim.CommandBuildings(0,ids,action,value,recipe);
-            var rejected = answers.Where(r => !r.Applied).ToArray();
-            var reasons = rejected.GroupBy(r => r.Problem).Select(g => $"{g.Count()} {g.Key}");
-            string note = $"{Words(action)} · {answers.Count-rejected.Length}/{answers.Count} accepted";
-            if (rejected.Length > 0) note += " · " + string.Join(" · ",reasons);
-            var results=answers.Select(r=>new OrderReceipt(r.Site,
-                Sim.State.Buildings.GetValueOrDefault(r.Site)?.Position??anchor.Position,r.Problem)).ToList();
-            RememberReport(new(++_serial,_clock,Sim.Date.ToString(),new(Words(action),anchor.Position),
-                results,note,Participants.Buildings));
-            _hud?.Refresh(true);
-            _hud?.Log(note);
-            SiteOrders(note,page,rejected.Select(r => r.Site).ToArray());
+            var (note, skipped) = SubmitSiteOrders(anchor, ids, action, value, recipe);
+            SiteOrders(note, page, skipped);
         }
         void Confirm(string title, string info, Action execute)
         {
@@ -210,6 +254,7 @@ public sealed partial class Game
         Narrow("Projects",Simulation.NeedsConstruction,"Construction or improvements in progress.");
         Narrow("Damaged",Damaged,"Completed buildings below full integrity.");
 
+        AddUpgradeAll(body, () => Submit(BuildingCommand.Upgrade));
         Caption("Staffing and orders",true);
         var assign=Flow(body);
         Chip(assign,"Select crews",()=>

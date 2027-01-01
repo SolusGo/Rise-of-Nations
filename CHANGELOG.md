@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.9 · Building upgrades
+
+* Select matching buildings and click **Upgrade all** in the inspector or Batch panel to order one level at each eligible site. Hover for the maximum cost.
+* The game checks sites in building number order and only charges for accepted upgrades. When placing the order in the Batch panel, you can filter the selection to just the skipped buildings.
+* Auto work now assigns free builders to upgrades, including houses. It respects manual orders, crew locks, automation pauses and worker reserves.
+* Existing campaigns and shared nation designs carry over. Save format 31 is unchanged.
+
 ## 0.18.8 · Buildings and terrain
 
 * Tiles overlap along the roofline, thatch shows bands of reeds and windows catch the sky. Timber braces frame the gables. Scaffolds have plank walkways and ladders during construction and repairs.

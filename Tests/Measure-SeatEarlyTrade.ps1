@@ -2,7 +2,7 @@
 # player packing strategies. Use only the isolated Windows preview assembly.
 [CmdletBinding(DefaultParameterSetName='Summary')]
 param(
-    [ValidateSet('0.17.3','0.17.4','0.17.5','0.17.6','0.17.7','0.17.8','0.17.9','0.17.10','0.17.11','0.17.12','0.17.13','0.17.14','0.17.15','0.17.16','0.17.17','0.17.18','0.17.19','0.17.20','0.17.21','0.17.22','0.17.23','0.18.0','0.18.1','0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8')][string]$Build='0.17.3',
+    [ValidateSet('0.17.3','0.17.4','0.17.5','0.17.6','0.17.7','0.17.8','0.17.9','0.17.10','0.17.11','0.17.12','0.17.13','0.17.14','0.17.15','0.17.16','0.17.17','0.17.18','0.17.19','0.17.20','0.17.21','0.17.22','0.17.23','0.18.0','0.18.1','0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9')][string]$Build='0.17.3',
     [Parameter(ParameterSetName='Guild')][switch]$GuildLedger,
     [Parameter(ParameterSetName='Guild')][switch]$Daily,
     [Parameter(ParameterSetName='Guild')][switch]$CompareMarkets,

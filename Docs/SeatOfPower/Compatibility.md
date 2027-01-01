@@ -1,6 +1,8 @@
-# 0.18.8 Windows compatibility
+# 0.18.9 Windows compatibility
 
-The [official launcher](../../Play%20SOVEREIGN.cmd) opens `.tools/seat-0188-final` with the standard Windows campaign library and save format 31. The previous releases and development profiles remain in their own installation folders. See [Open a checkpoint](Playing.md#open-a-checkpoint) for continuing a preview campaign and [Shared designs](../NationPresets.md#shared-designs-on-windows) for personal nations.
+The [official launcher](../../Play%20SOVEREIGN.cmd) opens `.tools/seat-0189-final` with the standard Windows campaign library and save format 31. The previous releases and development profiles remain in their own installation folders. See [Open a checkpoint](Playing.md#open-a-checkpoint) for continuing a preview campaign and [Shared designs](../NationPresets.md#shared-designs-on-windows) for personal nations.
+
+The [0.18.9 release](Testing.md#0189-windows-release) adds [group upgrades](Playing.md#building-upgrades) and lets Auto work staff upgrade projects. Continue a 0.18.8 campaign from the same library. The [0.18.8 launcher](../../Play%20SOVEREIGN%200.18.8.cmd) still opens the previous installation.
 
 The [0.18.8 release](Testing.md#0188-windows-release) changes the appearance of [buildings and terrain](Playing.md#buildings-and-terrain). You can continue a 0.18.7 campaign with the same shared nation designs and graphics settings. The [0.18.7 launcher](../../Play%20SOVEREIGN%200.18.7.cmd) still opens the previous installation.
 

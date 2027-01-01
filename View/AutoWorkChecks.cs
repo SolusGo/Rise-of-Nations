@@ -125,6 +125,72 @@ public sealed partial class Game
         GD.Print("Upgrade crews passed house completion, local stores, reload, lock, pause, reserves and manual orders.");
     }
 
+    private void VerifySelectedUpgrades()
+    {
+        static void Require(bool pass, string reason)
+        {
+            if (!pass) throw new InvalidOperationException("Upgrade selection · " + reason);
+        }
+
+        Mount(Simulation.New(_rules, DefaultSeed), true);
+        SetSpeed(0);
+        var nation = Sim.State.Nations[0];
+        var hall = Sim.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+        var homes = new List<Building>();
+        for (int i = 0; i < 128 && homes.Count < 4; i++)
+        {
+            var p = nation.Capital + Point.Polar(i * Mathf.Pi / 16, 10 + i / 32 * 3);
+            if (!Sim.Place(0, BuildingKind.House, p, out _)) continue;
+            var home = Sim.State.Buildings.Values.Last();
+            home.Progress = 1;
+            home.Settlement = hall.Settlement;
+            homes.Add(home);
+        }
+        Require(homes.Count == 4, "Four homes needed");
+        var ids = homes.Select(b => b.Id).ToArray();
+        var wood = Sovereign.Core.Resource.Wood;
+        var stone = Sovereign.Core.Resource.Stone;
+        var price = Sim.ProjectCost(homes[1], ImprovementKind.Upgrade);
+
+        // A max-level anchor must not hide the action for the remaining houses.
+        homes[0].Level = _rules.BuildingLevels[BuildingKind.House].Length;
+        Sim.SetManualConstructionStaffing(0, true);
+        ChooseSites([ids[0], ids[2], ids[1], ids[1]]);
+        float timber = nation.Amount(wood), rock = nation.Amount(stone);
+        Press(_hud!.Root, "Upgrade all · 3 selected");
+        Require(_history[^1] is { Kind: Participants.Buildings, Accepted: 2, Rejected: 1 } &&
+            homes[0].Improvement == null && homes[3].Improvement == null && hall.Improvement == null &&
+            homes.Skip(1).Take(2).All(b => b.Improvement?.Kind == ImprovementKind.Upgrade && Sim.Builders(b) > 0),
+            "Wrong targets or builders. " + _history[^1].Message);
+        Require(nation.Amount(wood) == timber - 2 * price[wood] && nation.Amount(stone) == rock - 2 * price[stone],
+            "Incorrect material charge");
+
+        EquivalentSites(homes[0], false);
+        Require(_sites.SetEquals(ids), "Nationwide selection");
+        ShowSites();
+        Press(_overlay!, "Upgrade all · 4 selected");
+        Require(_history[^1] is { Accepted: 1, Rejected: 3 } && homes[3].Improvement?.Kind == ImprovementKind.Upgrade &&
+            nation.Amount(wood) == timber - 3 * price[wood], "Repeated click charged a busy site");
+        Press(_overlay!, "Inspect 3 skipped");
+        Require(_sites.SetEquals(ids.Take(3)), "Skipped sites filter");
+        CloseOverlay();
+        for (int i = 0; i < 90 * _rules.TickRate && homes.Skip(1).Any(b => b.Level != 2); i++) Sim.Advance();
+        Require(homes.Skip(1).All(b => b.Level == 2 && b.Improvement == null), "Auto work did not finish the group");
+
+        Sim.SetManualConstructionStaffing(0, false);
+        ChooseSites([hall.Id]);
+        Press(_hud.Root, "Upgrade");
+        Require(hall.Improvement?.Kind == ImprovementKind.Upgrade && Sim.Builders(hall) == 0, "Single site or manual policy");
+        foreach (var home in homes) home.Level = 1;
+        homes[3].Progress = .2f;
+        nation.Stock[(int)wood] = price[wood];
+        var orders = Sim.CommandBuildings(0, [ids[2], ids[1], ids[1], ids[3], -1], BuildingCommand.Upgrade);
+        Require(orders.Count == 4 && orders.Single(o => o.Applied).Site == ids[1] &&
+            nation.Amount(wood) == 0 && homes[2].Improvement == null && homes[3].Improvement == null,
+            "Insufficient resources, duplicates or invalid targets");
+        GD.Print("Selection upgrades passed inspector, nationwide batch, budget, skips, completion and single site.");
+    }
+
     private static void PlaceWorkQueue(Simulation world)
     {
         Point capital = world.State.Nations[0].Capital;

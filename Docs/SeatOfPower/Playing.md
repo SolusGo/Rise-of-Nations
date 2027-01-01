@@ -1,10 +1,16 @@
-# Playing The Seat of Power · 0.18.8
+# Playing The Seat of Power · 0.18.9
 
 Use [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) in the installed checkout. If you have the Windows archive, extract the entire folder before starting **SOVEREIGN.exe**.
 
+### Building upgrades
+
+[Play 0.18.9](../../Play%20SOVEREIGN%200.18.9.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
+
+With **Auto work** on, free builders take the orders as crews become available. To review just the skipped sites, place the order in the [Batch panel](../Graphics/Command/README.md#upgrade-several-buildings) and choose **Inspect** beside the skipped count.
+
 ### Buildings and terrain
 
-[Play 0.18.8](../../Play%20SOVEREIGN%200.18.8.cmd) and open an existing campaign. For the closest view, choose **High** or **Ultra** under **Performance → Buildings**. You can keep your current **Citizen detail** setting.
+For the closest view, choose **High** or **Ultra** under **Performance → Buildings**. You can keep your current **Citizen detail** setting.
 
 Zoom in on a market to see the uneven edges of the paving stones, rows of roof tiles and timber braces under the eaves. At night, lamps light the stall and nearby windows. Start an improvement to see the carpenters’ platform. Outside town, follow the grass up a rocky slope or look for a dark strip of wet sand where waves reach the shore.
 
@@ -42,7 +48,7 @@ In the research tree, click an age number or a technology card. The age beside *
 
 ### Display settings
 
-On a fresh Windows profile, 0.18.8 caps the game at 60 FPS and turns VSync off. If you have saved performance settings, the game uses your saved frame limit. Choose **60 FPS** under **Frame limit** to match the Windows tests.
+On a fresh Windows profile, 0.18.9 caps the game at 60 FPS and turns VSync off. If you have saved performance settings, the game uses your saved frame limit. Choose **60 FPS** under **Frame limit** to match the Windows tests.
 
 If you see screen tearing, close the game and add these lines to `override.cfg` next to `SOVEREIGN.exe`. If the file already contains a `[display]` section, add the setting there. Restart the game to apply it.
 

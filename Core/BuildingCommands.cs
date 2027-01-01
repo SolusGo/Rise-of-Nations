@@ -3,7 +3,7 @@ namespace Sovereign.Core;
 public enum BuildingCommand
 {
     Priority, Minimum, Maximum, CrewLock, FactoryPause, Retool, Recipe, AutoRecipe, SuspendRecipe,
-    Recruit, Repair, AssignIdle
+    Recruit, Repair, AssignIdle, Upgrade
 }
 
 public sealed record BuildingDecision(int Site, string? Problem)
@@ -43,6 +43,9 @@ public sealed partial class Simulation
         // Match the idle crew policy and keep the national free reserve.
         var idle = command == BuildingCommand.AssignIdle ? IdleWorkers(nation).Where(ReadyToBuild)
             .Skip(State.Nations[nation].Administration.FreeWorkers).Select(c => c.Id).ToList() : null;
+        // Each order spends from the balance left by the previous one. Dispatch
+        // builders once, after funding, even for a nationwide selection.
+        List<Building>? upgrades = null;
         foreach (int id in buildings.Distinct().Order())
         {
             var site = State.Buildings.GetValueOrDefault(id);
@@ -51,6 +54,8 @@ public sealed partial class Simulation
                 "Settlement occupied" : Apply(site);
             decisions.Add(new(id, problem));
         }
+        if (upgrades != null)
+            DispatchIdleBuilders(State.Nations[nation], projects: upgrades);
         if (command == BuildingCommand.CrewLock && value == 1 && decisions.Any(r => r.Applied))
             ReconcileWorkforce(nation);
         return decisions;
@@ -94,6 +99,10 @@ public sealed partial class Simulation
                 case BuildingCommand.Recruit:
                     if (!Enum.IsDefined((UnitKind)value) || !Rules.Units.ContainsKey((UnitKind)value)) return "Unknown unit";
                     return Recruit(nation, site.Id, (UnitKind)value);
+                case BuildingCommand.Upgrade:
+                    var issue = FundImprovement(nation, site, ImprovementKind.Upgrade);
+                    if (issue == null && CanAutoStaff(site)) (upgrades ??= []).Add(site);
+                    return issue;
                 case BuildingCommand.Repair:
                     return StartImprovement(nation, site.Id, ImprovementKind.Repair);
                 case BuildingCommand.AssignIdle:

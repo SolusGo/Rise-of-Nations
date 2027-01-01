@@ -1620,6 +1620,12 @@ public sealed partial class Game : Node
 
     internal void ImproveBuilding(Building site, ImprovementKind kind)
     {
+        if (!_playing || Spectating) return;
+        if (kind == ImprovementKind.Upgrade && _sites.Count > 1)
+        {
+            if (_sites.Contains(site.Id)) SubmitSiteOrders(site, _sites.ToArray(), BuildingCommand.Upgrade);
+            return;
+        }
         string? problem = Sim.StartImprovement(0, site.Id, kind);
         _hud?.Log(problem ?? (kind == ImprovementKind.Upgrade && Sim.CanAutoStaff(site)
             ? Sim.Builders(site) > 0 ? $"Upgrade started with {Sim.Builders(site)} assigned." : "Upgrade queued. Auto work is waiting for free builders."
@@ -1991,6 +1997,7 @@ public sealed partial class Game : Node
             if (OS.GetCmdlineUserArgs().Contains("--auto-work-check"))
             {
                 VerifyUpgradeCrews();
+                VerifySelectedUpgrades();
                 await DrainTestAudio();
                 GetTree().Quit();
                 return;

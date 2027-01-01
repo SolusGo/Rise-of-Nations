@@ -69,6 +69,28 @@ $report | Set-Content -Encoding utf8 Docs/SeatOfPower/Coverage.csv
 
 Use the Windows Desktop preset in the existing Godot .NET 4.4.1 editor. In an isolated staging directory include the same Core, View, Data, Audio, scenes and resource imports as the original project. Keep development packages in new versioned locations. Keep the original export template directory available to the editor. Run the resulting console executable with a disposable profile for `--headless --audio-driver Dummy -- --smoke`. Check its log for both a success message and errors. A package must include the console and graphical executables, pack, Sovereign.dll, GodotSharp.dll, coreclr.dll and runtime settings. Match exported input hashes against working sources. The C# compiler can fail while the exporter still produces a pack and executable. Do not rely on export exit status alone.
 
+## 0.18.9 Windows release
+
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.9](../../Play%20SOVEREIGN%200.18.9.cmd) open the standard campaign library. The game keeps save format 31.
+
+The Godot 4.4.1 .NET export used 1,814 verified project inputs. All 189 files in the local Windows x64 archive matched the export after extraction and installation in `.tools/seat-0189-final`. The pack contains 1,423 resources. The four standalone graphics shaders and the imported music sample matched their sources.
+
+| File | SHA-256 |
+| --- | --- |
+| SOVEREIGN-0.18.9-Windows-x64.zip | `8C78A24DB26E4D33E3F1E99E3915C22FEE4EF1D7A71D60C3CF64981C7601E3E6` |
+| SOVEREIGN.exe | `00B78800DEF67EFEBF60AA3CDFB52C9F8D2DF89E5AD6096E95D7F8AA8A06606F` |
+| SOVEREIGN.pck | `0915A59C3490013F0973E5CC8373616C02959499F0AFC4A9698307FD1AC0A4CF` |
+| Sovereign.dll | `5F9DAA55603AB98389A597DCA858EBA277CC03585251683F80BD2EA91B883B9E` |
+
+Targeted Windows checks ran in temporary profiles. The installed executable passed the following checks.
+
+* `--smoke --auto-work-check` covered the inspector, nationwide selection, limited resources, skips, repeated orders, completion and single buildings. The crew tests covered house upgrades, local stores, reload, locks, pause, reserves and manual orders.
+* `--render-check --command-check` exercised the command panels, batch staffing, rally placement, queues and inspection at 1440 × 900.
+* `--smoke --workplace-check` covered indoor work and age research. `--smoke --input-only` covered viewport input, spectator controls and formation buffers with 4,781 visible units.
+* `--smoke --scenery-check --architecture-check` covered all four detail settings and 2,280 models at both mesh detail levels.
+
+Migration from the locally patched 0.18.8 installation passed for 765 governments in 39 worlds. All 26,775 named adjustments matched. Carryover checks for #191–194 verified paid orders, stock, the next dawn and a fresh save. Shared nation checks passed for flags, conflicts, edits, deletions, isolated profiles and damaged files.
+
 ## 0.18.8 Windows release
 
 [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.8](../../Play%20SOVEREIGN%200.18.8.cmd) open the standard campaign library. The game keeps save format 31.

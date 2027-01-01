@@ -16,6 +16,14 @@ In this example two workers are building the house and three are preparing the f
 - **Auto housing** allows residents to plan and build homes. Use **Housing area** to choose where. You can leave this off while using Auto work.
 - If the idle count includes workers you ordered to hold, select them and choose **Release**. For a site that stays empty, check the crew lock, builder limit, free worker reserve, town rules, automation pause and access by land.
 
+## Upgrade several buildings
+
+Double-click a building to select matching buildings in view. By default, **Ctrl+B** selects matching buildings nationwide. You can also choose **Batch → Visible** or **Batch → Nationwide**. Check the selection count before spending.
+
+Click **Upgrade all** in the inspector or the Batch panel to order one level for each eligible building. Hover over the button for the maximum total cost. The game checks buildings in number order and charges only for orders it accepts. Buildings that are busy, at their highest level or short of resources are skipped. If you place the order in the Batch panel, you can then select just the skipped buildings.
+
+**Auto work** sends free builders to accepted projects. With Auto work off, you can still assign crews manually.
+
 ## Campaign setup
 
 ![The title screen with a live view of the town hall](welcome.jpg)

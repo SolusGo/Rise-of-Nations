@@ -96,6 +96,14 @@ public sealed partial class Simulation
     public string? StartImprovement(int nation, int building, ImprovementKind kind)
     {
         if (!State.Buildings.TryGetValue(building, out var site)) return "The building is gone";
+        var issue = FundImprovement(nation, site, kind);
+        if (issue == null && kind == ImprovementKind.Upgrade && !State.Nations[nation].Computer && CanAutoStaff(site))
+            DispatchIdleBuilders(State.Nations[nation], site.Id);
+        return issue;
+    }
+
+    private string? FundImprovement(int nation, Building site, ImprovementKind kind)
+    {
         if (ImprovementProblem(nation, site, kind) is string problem) return problem;
         var cost = ProjectCost(site, kind);
         foreach (var (material, amount) in cost) SpendNear(nation, material, amount, BuildingEntrance(site));
@@ -106,8 +114,6 @@ public sealed partial class Simulation
             Kind = kind, Cost = cost, Seconds = kind == ImprovementKind.Renovate?6+CurrentAge(nation):kind == ImprovementKind.Repair ? Math.Max(3, missing / 18) : LevelOf(site, 1)!.Seconds,
             RepairAmount = kind == ImprovementKind.Repair ? missing : 0
         };
-        if (kind == ImprovementKind.Upgrade && !State.Nations[nation].Computer && CanAutoStaff(site))
-            DispatchIdleBuilders(State.Nations[nation], site.Id);
         return null;
     }
 

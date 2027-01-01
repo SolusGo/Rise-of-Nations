@@ -206,7 +206,8 @@ public sealed partial class Simulation
         CanAutoStaff(site) && Builders(site) < ConstructionCrewLimit(site);
 
     // Dispatch on click and retry waiting projects during the normal job review.
-    private void DispatchIdleBuilders(Nation owner, int onlySite = 0, WorkforceReview.Roster? roster = null)
+    private void DispatchIdleBuilders(Nation owner, int onlySite = 0, WorkforceReview.Roster? roster = null,
+        IEnumerable<Building>? projects = null)
     {
         var admin = owner.Administration;
         if (owner.Computer || admin.Paused) return;
@@ -214,7 +215,7 @@ public sealed partial class Simulation
         var ready = people.Where(c => ReadyToBuild(c) && CanOrder(c, owner.Id)).ToList();
         if (ready.Count <= admin.FreeWorkers) return;
         if (roster is null) RefreshAssignments();
-        IEnumerable<Building> candidates = roster is null ? State.Buildings.Values : roster.Sites;
+        IEnumerable<Building> candidates = projects ?? (roster is null ? State.Buildings.Values : roster.Sites);
         var sites = candidates.Where(b => b.Nation == owner.Id && b.Health > 0 &&
                 (onlySite == 0 || b.Id == onlySite) && AutoBuildOpening(b))
             .OrderByDescending(b => admin.EmergencyFood && owner.MealCoverage < .99f && FoodWork(b))

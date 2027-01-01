@@ -52,7 +52,7 @@ internal sealed class Hud
     private readonly TextureRect _inspectedFlag;
     private readonly NationVisuals _visuals;
     private Label? _summary;
-    private Button? _upgrade, _repair;
+    private Button? _upgrade, _upgradeAll, _repair;
     private string _selection = "";
     internal BulletinStrip? Bulletins {get;}
     internal Control CivilDock {get;}
@@ -811,7 +811,7 @@ internal sealed class Hud
         sim.State.Citizens.TryGetValue(_game.Person, out var person);
         sim.State.Buildings.TryGetValue(_game.Site, out var site);
         string military = string.Join(",", _game.Soldiers.Order());
-        string key = $"{person?.Id}/{site?.Id}/{site?.Nation}/{_game.Spectating}/{site?.Kind}/{site?.Complete}/{site?.Level}/{site?.Improvement?.Kind}/{site?.GateClosed}/{site?.Priority}/{sim.State.Nations[0].ConstructionAutomation}/{sim.State.Nations[0].StaffManualConstruction}/{military}";
+        string key = $"{person?.Id}/{site?.Id}/{_game.SelectedBuildingCount}/{site?.Nation}/{_game.Spectating}/{site?.Kind}/{site?.Complete}/{site?.Level}/{site?.Improvement?.Kind}/{site?.GateClosed}/{site?.Priority}/{sim.State.Nations[0].ConstructionAutomation}/{sim.State.Nations[0].StaffManualConstruction}/{military}";
         _inspector.Visible = person is not null || site is not null || _game.Soldiers.Count > 0 || _game.Workers.Count > 0;
         if (!_inspector.Visible)
             return;
@@ -826,9 +826,11 @@ internal sealed class Hud
             }
             _recruit.Clear();
             _skipProvisions = null;
-            _upgrade = _repair = null;
+            _upgrade = _upgradeAll = _repair = null;
             _siteScroll = null;
             var controls = _details;
+            if (!_game.Spectating && site is { Nation: 0 } && _game.SelectedBuildingCount > 1)
+                _upgradeAll = _game.AddUpgradeAll(_details, () => _game.ImproveBuilding(site, ImprovementKind.Upgrade));
             if (!_game.Spectating && site is { Nation: 0, Complete: true })
             {
                 // Keep the site actions in reach even with long stock reports or training queues.
@@ -837,7 +839,7 @@ internal sealed class Hud
                     Ui.Button(row, "Cancel work", () => sim.Cancel(0, site.Id));
                 else
                 {
-                    if (sim.LevelOf(site, 1) is not null)
+                    if (_upgradeAll == null && sim.LevelOf(site, 1) is not null)
                         _upgrade = Ui.Button(row, "Upgrade", () => _game.ImproveBuilding(site, ImprovementKind.Upgrade));
                     _repair = Ui.Button(row, "Repair", () => _game.ImproveBuilding(site, ImprovementKind.Repair));
                 }
@@ -867,7 +869,7 @@ internal sealed class Hud
                 controls.AddChild(actions);
                 Ui.Button(actions, "Staffing", () => _game.ShowStaffing(site));
                 Ui.Button(actions, "Copy type", () => _game.ChooseBuild(site.Kind));
-                Ui.Button(actions,"Batch",_game.ShowSites,"Select matching buildings, change staffing or set rally points.");
+                Ui.Button(actions,"Batch",_game.ShowSites,"Select matching buildings, order upgrades, change staffing or set rally points.");
                 if(site.Design!=null)Ui.Button(actions,"Age",()=>_game.ShowDesign(site));
             }
             if (!_game.Spectating && site is { Nation: 0, Kind: BuildingKind.Barracks, Complete: true })
@@ -1060,6 +1062,7 @@ internal sealed class Hud
                     button.TooltipText = Muster.Description(sim, unit) + (issue == null ? "" : $"\n{issue}");
                 }
             }
+            if (_upgradeAll != null) _game.RefreshUpgradeAll(_upgradeAll);
             RefreshProject(_upgrade, sim, site, ImprovementKind.Upgrade);
             RefreshProject(_repair, sim, site, ImprovementKind.Repair);
         }
