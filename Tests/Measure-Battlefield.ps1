@@ -10,20 +10,20 @@ param(
     [switch]$PreviewG,
     [switch]$Pacing,
     [switch]$UseVSync,
-    [ValidateSet('0.15.3','0.15.4','0.15.5','0.15.6','0.16.0','0.16.1','0.16.2','0.16.3','0.16.4','0.16.5','0.16.6','0.16.7','0.16.8','0.16.9','0.17.0','0.17.1','0.17.2','0.17.3','0.17.4','0.17.5','0.17.6','0.17.7','0.17.8','0.17.9','0.17.10','0.17.11','0.17.12','0.17.13','0.17.14','0.17.15','0.17.16','0.17.17','0.17.18','0.17.19','0.17.20','0.17.21','0.17.22','0.17.23','0.18.0','0.18.1','0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10')][string]$Build = '0.15.6'
+    [ValidateSet('0.15.3','0.15.4','0.15.5','0.15.6','0.16.0','0.16.1','0.16.2','0.16.3','0.16.4','0.16.5','0.16.6','0.16.7','0.16.8','0.16.9','0.17.0','0.17.1','0.17.2','0.17.3','0.17.4','0.17.5','0.17.6','0.17.7','0.17.8','0.17.9','0.17.10','0.17.11','0.17.12','0.17.13','0.17.14','0.17.15','0.17.16','0.17.17','0.17.18','0.17.19','0.17.20','0.17.21','0.17.22','0.17.23','0.18.0','0.18.1','0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10','0.18.11')][string]$Build = '0.15.6'
 )
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'BenchmarkProfile.ps1')
-if ($FirstZoom -and ($Checkpoint -or $Pacing -or $DayTiming -or $LongCampaign -or $Build -notin '0.18.6','0.18.7','0.18.8','0.18.9','0.18.10')) {
-    throw 'Use -FirstZoom with -Build 0.18.6 through 0.18.10 on its own. It creates two synthetic worlds.'
+if ($FirstZoom -and ($Checkpoint -or $Pacing -or $DayTiming -or $LongCampaign -or $Build -notin '0.18.6','0.18.7','0.18.8','0.18.9','0.18.10','0.18.11')) {
+    throw 'Use -FirstZoom with -Build 0.18.6 through 0.18.11 on its own. It creates two synthetic worlds.'
 }
 if ($Pacing -and $LongCampaign) { throw 'Choose the pacing tests or the extended campaign.' }
 if (($PreviewG -and ($PreviewD -or $Previous0181)) -or ($PreviewD -and $Previous0181)) { throw 'Select one comparison build.' }
-if ($UseVSync -and $Build -in '0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10') { throw 'For VSync comparisons use the 0.18.2 preview H build.' }
+if ($UseVSync -and $Build -in '0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10','0.18.11') { throw 'For VSync comparisons use the 0.18.2 preview H build.' }
 if ($Pacing) { $DayTiming = $true }
 if ($LongCampaign -and !$DayTiming) { throw 'Use -LongCampaign with -DayTiming.' }
-if ($DayTiming -and $Build -notin '0.18.1','0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10') { throw 'Daily comparisons require 0.18.1 through 0.18.10.' }
+if ($DayTiming -and $Build -notin '0.18.1','0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10','0.18.11') { throw 'Daily comparisons require 0.18.1 through 0.18.11.' }
 if (($Previous0181 -or $PreviewD -or $PreviewG) -and $Build -ne '0.18.1') { throw 'The original patch comparisons require -Build 0.18.1.' }
 $root = Join-Path (Split-Path -Parent $PSScriptRoot) '.tools'
 $package = switch ($Build) {
@@ -74,6 +74,7 @@ $package = switch ($Build) {
     '0.18.8' { 'seat-0188-final' }
     '0.18.9' { 'seat-0189-final' }
     '0.18.10' { 'seat-01810-final' }
+    '0.18.11' { 'seat-01811-final' }
     # Preview H has the same game assembly and keeps VSync on by default.
     '0.18.2' { if ($UseVSync) { 'seat-0182h-dev' } else { 'seat-0182-final' } }
     '0.18.1' { if ($Previous0181) { 'seat-0181b-dev' } elseif ($PreviewD) { 'seat-0181d-dev' } elseif ($PreviewG) { 'seat-0181g-dev' } else { 'seat-0181-final' } }
@@ -93,9 +94,9 @@ if (!$FirstZoom) {
 $out = Join-Path $root ('battlefield-frames-' + [guid]::NewGuid().ToString('N'))
 $common = @('--windowed','--resolution','1440x900','--audio-driver','Dummy')
 if ($FirstZoom) { $common += @('--position','-7000,-4000') }
-$disableVSync = $Build -in '0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10' -and !$UseVSync
+$disableVSync = $Build -in '0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10','0.18.11' -and !$UseVSync
 if ($disableVSync) { $common += '--disable-vsync' }
-if ($DayTiming -or $Build -in '0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10') { $common += @('--max-fps','60') }
+if ($DayTiming -or $Build -in '0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10','0.18.11') { $common += @('--max-fps','60') }
 $common += @('--','--frame-benchmark','--benchmark-input','--benchmark-continuous','--benchmark-preset=2')
 if ($FirstZoom) {
     # Each trial starts with its own empty Godot shader cache.
@@ -174,7 +175,7 @@ try {
                 ($name -eq 'battle' -and $r.selectionSize -ne 300) -or
                 (!$Previous0181 -and $r.dayCommitTiming.samples -ne $r.dayBoundaryTicks.samples))) -or
             ($FirstZoom -and (!$r.cameraPath -or $r.phaseTiming.Count -ne 8 -or $r.phaseTiming[1].samples -lt 1 -or
-                ($Build -in '0.18.7','0.18.8','0.18.9','0.18.10' -and $r.openingViewMs -le 0) -or
+                ($Build -in '0.18.7','0.18.8','0.18.9','0.18.10','0.18.11' -and $r.openingViewMs -le 0) -or
                 ($name -eq 'battle' -and ($r.peakVisible -lt 5000 -or $r.autosaveCapture.samples -lt 1 -or $r.savesAtExit -gt 0)))) -or
             (!$DayTiming -and !$FirstZoom -and $name -eq 'campaign' -and (!$r.player -or
                 !(Test-Path -LiteralPath "$base.json.demolition-inspector.png") -or
@@ -182,7 +183,7 @@ try {
                 !(Select-String -LiteralPath "$base.log" -SimpleMatch 'HUD demolition checked' -Quiet)))) {
             throw "Unexpected workload or missing samples. Inspect $base.json"
         }
-        if ($Build -in '0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10' -and ($r.opening.Count -ne 4 -or $r.drawIntervals.samples -lt 1 -or
+        if ($Build -in '0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10','0.18.11' -and ($r.opening.Count -ne 4 -or $r.drawIntervals.samples -lt 1 -or
             $r.stalls.Count -ne [Math]::Min(12, [int]$r.above50) -or
             $r.slowest.Frame -ne $r.worstFrameIndex -or $r.slowest.DurationMs -ne $r.frameTiming.worstMs)) {
             throw "Missing frame timing breakdown in $base.json"

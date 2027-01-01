@@ -10,7 +10,7 @@ Open **Alerts** to see every outstanding issue. Urgent issues and approaching de
 
 Use the **Build** arrow beside your control groups to tuck away the construction panel. Click it again to restore your chosen category. Each design shows its first three materials. Red amounts exceed your current stock. A **+** count indicates more materials. Hover for the full cost, crew and build time. In Ages campaigns, **Later** shows future designs and their requirements.
 
-Open **Construction** to search by design or building type. **Pin** moves a favourite to the top. **Pinned only** and **Unlocked only** can be combined. An unlocked design still needs materials and a valid location.
+Open **Construction** to search by design or building type. **Pin** moves a favourite to the top. Right-click a tile in any construction tab to pin or unpin it. A gold stripe marks a pin. The **Pinned** tab collects these designs across categories and keeps them with the campaign. **Pinned only** and **Unlocked only** can be combined. An unlocked design still needs materials and a valid location.
 
 The narrow bar under a selection’s name shows health, integrity or construction progress. For a group of foundations, it shows average completion.
 
@@ -18,7 +18,7 @@ The narrow bar under a selection’s name shows health, integrity or constructio
 
 Place a building, then switch on **Auto work** beside **Idle workers** in the lower left. You can also turn it on before placing anything. The setting stays on until you change it. It uses the same campaign setting as **Auto work** in Administration and Housing.
 
-Open **Queue** to see how many workers are building, how many sites and upgrades need crews and how many workers you have reserved. Gold rows are waiting for a crew. Select a row to visit the site.
+Open **Queue** to see how many workers are building, how many sites and upgrades need crews and how many workers you have reserved. Gold rows are waiting for a crew. Choose **Waiting only** to hide staffed projects. A connected road or wall run counts as one project and stays hidden while it has builders. Select a row to visit the site.
 
 ![Five workers building a house and a farm while a farmhouse waits for a crew](command.jpg)
 

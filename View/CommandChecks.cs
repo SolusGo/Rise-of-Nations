@@ -157,6 +157,13 @@ public sealed partial class Game
 
             _options=new() { WarnFood=false };
             _visualOptions=_visualOptions with {Daylight=true};
+            if (args.Contains("--setup-check"))
+            {
+                await CheckCampaignSetup(Shot);
+                await DrainTestAudio();
+                GetTree().Quit(0);
+                return;
+            }
             if (args.Contains("--interface-check"))
             {
                 await CheckCampaignInterface(Shot);

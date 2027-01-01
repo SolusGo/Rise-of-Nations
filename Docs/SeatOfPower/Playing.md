@@ -1,8 +1,16 @@
-# Playing The Seat of Power · 0.18.10
+# Playing The Seat of Power · 0.18.11
 
 Use [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) in the installed checkout. If you have the Windows archive, extract the entire folder before starting **SOVEREIGN.exe**.
 
+### New campaign settings
+
+**New campaign** recalls your last seed, map, victory rules, simulation options, progression, food settings and nations. To try another map with the same rules, choose **Randomize**. Use **Shuffle rivals** to keep the first nation and draw new opponents.
+
+Choose **Defaults** to reset the rules and lineup or **Last setup** to undo edits. **Remember setup** updates the stored choices when a campaign starts. Uncheck it for a one-off game. **Back** leaves your previous setup intact.
+
 ### Campaign controls
+
+Right-click a construction tile to pin or unpin it. Open **Pinned** to build from the same favourites as the construction catalogue. **Queue → Waiting only** shows projects with no crew. A connected wall or road run counts as one project.
 
 Open **All items** to search national resources, food, livestock and supplies. Use the arrow beside **Chronicle** to fold dispatches. **Build** folds and restores the construction palette. [See the updated controls](../Graphics/Command/README.md#read-the-campaign-map).
 
@@ -10,7 +18,7 @@ Double-click a foundation to select unfinished sites in view. Choose **Assign cr
 
 ### Building upgrades
 
-[Play 0.18.10](../../Play%20SOVEREIGN%200.18.10.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
+[Play 0.18.11](../../Play%20SOVEREIGN%200.18.11.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
 
 With **Auto work** on, free builders take the orders as crews become available. To review just the skipped sites, place the order in the [Batch panel](../Graphics/Command/README.md#upgrade-several-buildings) and choose **Inspect** beside the skipped count.
 

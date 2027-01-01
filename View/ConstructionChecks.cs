@@ -48,6 +48,50 @@ public sealed partial class Game
         Check(before == Sim.Save(), "Viewing stock changed the campaign");
         GD.Print($"PASS all items · {entries.Count} rows, national stock, lots, herds, search and in-stock filter");
 
+        var houseTile = (Button)root.FindChild("DesignHouse", true, false);
+        var roadTile = (Button)root.FindChild("DesignRoad", true, false);
+        async Task RightClick(Button tile)
+        {
+            if (capture == null)
+            {
+                using var click = new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = true };
+                tile.EmitSignal(Control.SignalName.GuiInput, click);
+                return;
+            }
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            var at = tile.GetGlobalRect().GetCenter();
+            var viewport = GetViewport();
+            viewport.PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at }, true);
+            foreach (bool down in new[] { true, false })
+                viewport.PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at,
+                    ButtonIndex = MouseButton.Right, Pressed = down }, true);
+        }
+        Press(root, "Pinned");
+        Press(root, "Find designs to pin");
+        Press(_overlay!, "Return to campaign");
+        Press(root, "Civic");
+        await RightClick(houseTile);
+        Check(owner.FavouriteBuildings.SequenceEqual([BuildingKind.House]) && Placement == null, "House right-click");
+        Press(root, "Transport");
+        await RightClick(roadTile);
+        Press(root, "Road");
+        Press(root, "Pinned");
+        Check(Placement == BuildingKind.Road && houseTile.IsVisibleInTree() && roadTile.IsVisibleInTree(),
+            "Pinned designs across categories");
+        Check(Simulation.Load(_rules, Sim.Save()).State.Nations[0].FavouriteBuildings.SequenceEqual(owner.FavouriteBuildings),
+            "Pinned designs on reload");
+        if (capture != null) await capture("pinned");
+        await RightClick(roadTile);
+        Check(Placement == null && !roadTile.IsVisibleInTree() && houseTile.IsVisibleInTree(), "Unpin active design");
+        Press(root, "Construction");
+        Press(_overlay!, "Unpin");
+        Press(_overlay!, "Return to campaign");
+        Check(!houseTile.IsVisibleInTree() && owner.FavouriteBuildings.Count == 0, "Catalogue changes reach the palette");
+        Press(root, "Civic");
+        Check(before == Sim.Save(), "Pin and unpin changed other campaign data");
+        GD.Print("PASS pinned designs · right-click, placement, filtering, catalogue and reload");
+
         var start = centre + new Point(-7, 11);
         var end = start + new Point(11, 0);
         ChooseBuild(BuildingKind.Wall);
@@ -62,6 +106,27 @@ public sealed partial class Game
         Sim.SetManualConstructionStaffing(0, false);
         Check(Sim.Place(0, BuildingKind.House, centre + new Point(-11, 0), out var issue), issue);
         var house = Sim.State.Buildings.Values.Last();
+        // Disabling Auto work releases its crews. Give the wall a manual crew for the filter check.
+        var builder = Sim.State.Citizens.Values.First(c => Sim.CanOrder(c, 0));
+        Check(Sim.OrderConstruction(0, [builder.Id], pieces[0].Id) == 1 && Sim.Builders(house) == 0, "Mixed staffing");
+        _hud.Refresh();
+        var entriesBox = (VBoxContainer)root.FindChild("QueuedSites", true, false);
+        var waiting = root.FindChildren("*", "Button", true, false).OfType<Button>().Single(b => b.Text == "Waiting only");
+        void ToggleWaiting()
+        {
+            waiting.ButtonPressed = !waiting.ButtonPressed;
+            waiting.EmitSignal(BaseButton.SignalName.Pressed);
+        }
+        Press(root, "Queue (2)");
+        Check(entriesBox.GetChildCount() == 2, "Route and house queue");
+        ToggleWaiting();
+        Check(entriesBox.GetChildCount() == 1 && entriesBox.GetChild<Button>(0).Text.Contains($"#{house.Id}"),
+            "Waiting filter must hide the staffed wall route and keep the unstaffed house");
+        if (capture != null) await capture("waiting");
+        ToggleWaiting();
+        Check(entriesBox.GetChildCount() == 2, "Clearing the queue filter");
+        Press(root, "Queue (2)");
+        GD.Print("PASS waiting filter · grouped walls, house and clearing filter");
         var anchor = pieces[1];
         if (capture != null) await capture("route");
         using var click = new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left,

@@ -11,15 +11,19 @@ internal sealed class Hud
     private ProgressBar? _work;
     private bool _future;
     private readonly Button? _showFuture;
-    private readonly Dictionary<BuildTab,(Button Reveal,ScrollContainer Scroll)> _agePages = [];
+    private readonly ScrollContainer _designScroll;
+    private readonly Button _revealDesigns, _findPins, _manageHousing;
+    private BuildTab _selectedTab;
+    private readonly Button _waitingOnly;
+    private readonly Label _emptyQueue;
     private readonly ScrollContainer _queueList;
-    private enum BuildTab { Civic, Food, Economy, Defence, Transport, Industry, Monuments }
+    private enum BuildTab { Civic, Food, Economy, Defence, Transport, Industry, Monuments, Pinned }
 
     private readonly Game _game;
     private readonly Dictionary<Resource, Label> _stocks = [], _flows = [];
     private readonly Dictionary<Resource, Button> _ledgers = [];
     private readonly Dictionary<BuildingKind, DesignTile> _build = [];
-    private readonly Dictionary<BuildTab, (Button Tab, GridContainer Buildings)> _buildTabs = [];
+    private readonly Dictionary<BuildTab, Button> _buildTabs = [];
     private readonly Dictionary<UnitKind, Button> _recruit = [];
     private bool _levies = true;
     private Button? _skipProvisions;
@@ -260,12 +264,17 @@ internal sealed class Hud
         Heraldry.Mark(queueHeader,"queue",21);
         Ui.Text(queueHeader, "Construction queue", 18, Ui.Gold, true);
         Ui.Space(queueHeader);
+        _waitingOnly = Ui.Button(queueHeader, "Waiting only", RefreshQueue,
+            "Show sites and grouped routes with no assigned builders.");
+        Ui.Tab(_waitingOnly);
         Ui.Button(queueHeader, "Close", ToggleQueue);
         _crewStatus = Ui.Text(queueBody, "", 14, Ui.Green);
         _crewStatus.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _queueList = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         queueBody.AddChild(_queueList);
+        _emptyQueue = Ui.Text(queueBody, "", 14, Ui.Muted);
         _queueItems = Ui.Column(_queueList, 4);
+        _queueItems.Name = "QueuedSites";
         _queueItems.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _queue.Visible = false;
 
@@ -353,6 +362,7 @@ internal sealed class Hud
         var housing = Ui.Button(catalogHeader, "Housing", game.ShowHousing, "Manage housing zones and available beds");
         housing.MouseEntered += () => housing.TooltipText = $"Manage housing zones and available beds [{game.HousingShortcut}]";
         _queueButton = Ui.Button(catalogHeader, "Queue", ToggleQueue, "Show or hide your construction sites");
+        _queueButton.Name = "ConstructionQueue";
         _queueButton.ToggleMode = true;
         _queueButton.Icon = Heraldry.Icon("queue",16);
 
@@ -374,39 +384,44 @@ internal sealed class Hud
             {
                 BuildTab.Civic => "hall", BuildTab.Food => "Food", BuildTab.Economy => "Gold",
                 BuildTab.Defence => "shield", BuildTab.Transport => "ship", BuildTab.Industry => "factory",
-                _ => "temple"
+                BuildTab.Pinned => "crown", _ => "temple"
             }, 17);
-            var page = new GridContainer { Columns = 4, Visible = false,
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
-            page.AddThemeConstantOverride("h_separation", 5);
-            page.AddThemeConstantOverride("v_separation", 5);
-            var scroller = new ScrollContainer { CustomMinimumSize = new(0,101),
-                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, Visible = false };
-            catalogBody.AddChild(scroller);
-            scroller.AddChild(page);
-            if (game.Sim.HasAges)
-            {
-                var reveal = Ui.Button(page, "Show future designs", ToggleFuture,
-                    $"No {category.ToString().ToLowerInvariant()} designs have been unlocked yet. See future designs and their requirements.");
-                reveal.Visible = false;
-                reveal.CustomMinimumSize = new(180,48);
-                reveal.Icon = Heraldry.Icon("book",18);
-                reveal.AddThemeColorOverride("font_color",Ui.Gold);
-                _agePages.Add(category,(reveal,scroller));
-            }
-            _buildTabs.Add(category, (tab, page));
+            if (category == BuildTab.Pinned)
+                tab.TooltipText = "Right-click a design to pin or unpin it here. Shares your Construction catalogue pins.";
+            _buildTabs.Add(category, tab);
         }
+        // All tabs use the same controls so pins retain costs, research paths and placement state.
+        var page = new GridContainer { Columns = 4, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            MouseFilter = Control.MouseFilterEnum.Ignore };
+        page.AddThemeConstantOverride("h_separation", 5);
+        page.AddThemeConstantOverride("v_separation", 5);
+        _designScroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        catalogBody.AddChild(_designScroll);
+        _designScroll.AddChild(page);
+        _revealDesigns = Ui.Button(page, "Show future designs", ToggleFuture, "See future designs and their requirements.");
+        _revealDesigns.CustomMinimumSize = new(180,48);
+        _revealDesigns.Icon = Heraldry.Icon("book",18);
+        _revealDesigns.AddThemeColorOverride("font_color",Ui.Gold);
+        _findPins = Ui.Button(page, "Find designs to pin", () => game.ShowBuildingList(null),
+            "Pin designs in the catalogue or right-click a tile in another tab.");
+        _findPins.CustomMinimumSize = new(180,48);
+        _findPins.Icon = Heraldry.Icon("search",18);
         foreach (var kind in Enum.GetValues<BuildingKind>().Where(game.Sim.Rules.Buildings.ContainsKey))
         {
             var rule = game.Sim.Rules.Buildings[kind];
-            float time = rule.Seconds / game.Sim.Policy(0).Factor(NationEffect.Construction);
-            var button = Ui.Button(_buildTabs[CategoryOf(kind)].Buildings, rule.Name, () => game.ChooseBuild(kind),
-                $"{SiteDescription(kind,rule.Description)}\n{Ui.Cost(rule.Cost)} · {time:0.#}s with {rule.Builders} builders");
+            var button = Ui.Button(page, rule.Name, () => game.ChooseBuild(kind));
+            button.Name = "Design" + kind;
+            button.GuiInput += input =>
+            {
+                if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } || game.Spectating) return;
+                button.AcceptEvent();
+                game.ToggleDesignPin(kind);
+            };
             _build.Add(kind, new DesignTile(button,kind,rule.Cost));
         }
-        Ui.Button(_buildTabs[BuildTab.Civic].Buildings, "Manage housing", game.ShowHousing)
-            .Icon = Heraldry.Icon("crew",19);
-        OpenBuildTab(BuildTab.Civic);
+        _manageHousing = Ui.Button(page, "Manage housing", game.ShowHousing);
+        _manageHousing.Icon = Heraldry.Icon("crew",19);
+        _buildTabs[BuildTab.Civic].SetPressedNoSignal(true);
 
         var treasury = Ui.Card(Root, 1, 0, 1, 0, -309, 100, -18, 146);
         treasury.Name = "WageTax";
@@ -527,15 +542,58 @@ internal sealed class Hud
 
     private void OpenBuildTab(BuildTab selected)
     {
-        foreach (var (category, (tab, buildings)) in _buildTabs)
-        {
-            tab.SetPressedNoSignal(category == selected);
-            buildings.Visible = category == selected;
-            if(buildings.GetParent() is ScrollContainer scroll)scroll.Visible=buildings.Visible;
-        }
-
-        if (_game.Placement is BuildingKind placement && CategoryOf(placement) != selected)
+        _selectedTab = selected;
+        foreach (var (category, tab) in _buildTabs) tab.SetPressedNoSignal(category == selected);
+        _designScroll.ScrollVertical = 0;
+        RefreshDesigns();
+        if (_game.Placement is BuildingKind placement && !_build[placement].Button.Visible)
             _game.ChooseBuild(placement);
+    }
+
+    internal void DesignPinChanged(BuildingKind kind)
+    {
+        RefreshDesigns();
+        if (_selectedTab == BuildTab.Pinned && _game.Placement == kind && !_build[kind].Button.Visible)
+            _game.ChooseBuild(kind);
+    }
+
+    private void RefreshDesigns()
+    {
+        var sim = _game.Sim;
+        var nation = sim.State.Nations[Math.Max(0, sim.ObservationNation)];
+        bool pins = _selectedTab == BuildTab.Pinned;
+        _manageHousing.Visible = _selectedTab == BuildTab.Civic;
+        int visible = _manageHousing.Visible ? 1 : 0;
+        float constructionSpeed = sim.Policy(0).Factor(NationEffect.Construction);
+        foreach (var (type, tile) in _build)
+        {
+            var button = tile.Button;
+            bool pinned = nation.FavouriteBuildings.Contains(type);
+            if (pins ? !pinned : CategoryOf(type) != _selectedTab)
+            {
+                button.Visible = false;
+                continue;
+            }
+            string? research = sim.HasAges ? sim.BuildLock(nation.Id, type) : null;
+            button.Visible = pins || _future || research == null;
+            if (!button.Visible) continue;
+            visible++;
+            var rule = sim.Rules.Buildings[type];
+            string? reason = research ?? (type == BuildingKind.FreightStation && !sim.HasLocalInventories
+                ? "Requires local inventories" : rule.Technology is string topic && !nation.Research.Completed.Contains(topic)
+                    ? $"Requires {sim.Rules.Technologies[topic].Name}" : null);
+            button.SetPressedNoSignal(type == _game.Placement);
+            button.Disabled = reason != null && research == null;
+            button.Text = research != null ? "◇ " + rule.Name : sim.HasAges && !sim.Studies(nation.Id).PreserveDesigns
+                ? sim.DesignName(type, sim.CurrentAge(nation.Id)) : rule.Name;
+            tile.Update(nation, reason, pinned);
+            var heading = reason == null ? button.Text : $"{button.Text} · {reason}";
+            button.TooltipText = $"{heading}\n{SiteDescription(type,rule.Description)}\n{Ui.Cost(rule.Cost)} · {rule.Seconds / constructionSpeed:0.#}s with {rule.Builders} builders" +
+                (pinned ? "\nRight-click to unpin." : "\nRight-click to pin.");
+        }
+        _findPins.Visible = pins && visible == 0;
+        _revealDesigns.Visible = !pins && visible == 0 && sim.HasAges;
+        _designScroll.CustomMinimumSize = new(0, visible <= 4 ? 48 : 101);
     }
 
     public void Log(string message)
@@ -696,42 +754,7 @@ internal sealed class Hud
             _work.Value=knowledge.Commissioned?knowledge.Transition/sim.ProjectWork(nation.Id):
                 goal!=null?nation.Research.Progress.GetValueOrDefault(goal)/study!.Work:0;
         }
-        float constructionSpeed = sim.Policy(0).Factor(NationEffect.Construction);
-        Span<int> designs = stackalloc int[_buildTabs.Count];
-        designs.Clear();
-        designs[(int)BuildTab.Civic] = 1; // Manage housing
-        foreach (var (type, tile) in _build)
-        {
-            var button = tile.Button;
-            button.SetPressedNoSignal(type == _game.Placement);
-            string? requirement = sim.Rules.Buildings[type].Technology;
-            string? lockReason = type == BuildingKind.FreightStation && !sim.HasLocalInventories ? "Requires local inventories" :
-                requirement is not null && !nation.Research.Completed.Contains(requirement) ? $"Requires {sim.Rules.Technologies[requirement].Name}" : null;
-            if(sim.HasAges)
-            {
-                var reason=sim.BuildLock(nation.Id,type);
-                button.Visible=_future||reason==null;
-                if (button.Visible) designs[(int)CategoryOf(type)]++;
-                button.Text=(reason==null?"":"◇ ")+(reason==null&&!sim.Studies(nation.Id).PreserveDesigns?sim.DesignName(type,sim.CurrentAge(nation.Id)):sim.Rules.Buildings[type].Name);
-                lockReason=reason??lockReason;
-                button.Disabled=lockReason!=null&&reason==null;
-            }
-            else button.Disabled = lockReason is not null;
-            if (button.Visible) tile.Update(nation, lockReason);
-            if (sim.HasAges || requirement is not null || lockReason is not null)
-            {
-                var rule = sim.Rules.Buildings[type];
-                var heading = lockReason is null ? button.Text : $"{button.Text} · {lockReason}";
-                float seconds = rule.Seconds / constructionSpeed;
-                button.TooltipText = $"{heading}\n{SiteDescription(type,rule.Description)}\n{Ui.Cost(rule.Cost)} · {seconds:0.#}s with {rule.Builders} builders";
-            }
-        }
-        foreach (var (category, page) in _agePages)
-        {
-            int visible = designs[(int)category];
-            page.Reveal.Visible = visible == 0;
-            page.Scroll.CustomMinimumSize = new(0,visible <= 4 ? 48 : 101);
-        }
+        RefreshDesigns();
         _autoHousing.Text = nation.ConstructionAutomation ? "Auto housing: On" : "Auto housing: Off";
         _autoHousing.SetPressedNoSignal(nation.ConstructionAutomation);
         bool paused = nation.Administration.Paused;
@@ -873,21 +896,23 @@ internal sealed class Hud
         _queueButton.SetPressedNoSignal(_queue.Visible);
         if (!_queue.Visible) return;
         var home = sim.State.Nations[0];
-        _queueList.CustomMinimumSize = new(0,queued.Count == 0 ? 24 : Math.Min(3,queued.Count)*41);
         int active = sites.Sum(sim.Builders);
-        int waiting = sites.Count(b => sim.Builders(b) == 0);
+        int waiting = queued.Count(entry => entry.Waiting);
+        if (_waitingOnly.ButtonPressed) queued.RemoveAll(entry => !entry.Waiting);
+        _queueList.Visible = queued.Count > 0;
+        _emptyQueue.Visible = queued.Count == 0;
+        _emptyQueue.Text = sites.Length == 0 ? "No sites queued. Choose a design to start building." : "All projects have a crew.";
+        _queueList.CustomMinimumSize = new(0, Math.Min(3, queued.Count) * 41);
         _crewStatus.Visible = sites.Length > 0;
         _crewStatus.AddThemeColorOverride("font_color",waiting > 0 ? Ui.Gold : Ui.Green);
         _crewStatus.Text = $"{active} {(active == 1 ? "builder" : "builders")}  ·  {waiting} awaiting a crew  ·  {home.Administration.FreeWorkers} reserved";
         if (home.Administration.Paused) _crewStatus.Text += "\nAutomation paused in Overview.";
-        else if (!home.StaffManualConstruction && sites.Any(b => (!b.Complete || b.Improvement?.Kind == ImprovementKind.Upgrade) && sim.Builders(b) == 0))
+        else if (waiting > 0 && !home.StaffManualConstruction && sites.Any(b => (!b.Complete || b.Improvement?.Kind == ImprovementKind.Upgrade) && sim.Builders(b) == 0))
             _crewStatus.Text += "\nTurn on Auto work or send a crew to a site.";
-        if (!_queueEntries.Keys.SequenceEqual(queued.Select(entry => entry.Site)) || _queueItems.GetChildCount() == 0)
+        if (!_queueEntries.Keys.SequenceEqual(queued.Select(entry => entry.Site)))
         {
             Ui.Clear(_queueItems);
             _queueEntries.Clear();
-            if (sites.Length == 0)
-                Ui.Text(_queueItems, "No sites queued. Choose a design to start building.", 14, Ui.Muted);
             foreach (var entry in queued)
             {
                 var button = Ui.Button(_queueItems, "", () => _game.FocusSite(entry.Site));

@@ -12,6 +12,7 @@ internal sealed class DesignTile
     internal readonly Button Button;
     private readonly HBoxContainer _costs;
     private readonly Label _lock;
+    private readonly ColorRect _pin;
     private readonly TextureRect _art;
     private readonly List<(Resource Material, float Cost, Label Amount)> _prices = [];
     private bool? _locked;
@@ -67,10 +68,14 @@ internal sealed class DesignTile
         _lock.OffsetRight = -6;
         _lock.OffsetTop = 25;
         _lock.OffsetBottom = 44;
+        _pin = new ColorRect { Color = Ui.Gold, MouseFilter = Control.MouseFilterEnum.Ignore,
+            Position = new(2, 7), Size = new(3, 34), Visible = false };
+        button.AddChild(_pin);
     }
 
-    internal void Update(Nation nation, string? requirement)
+    internal void Update(Nation nation, string? requirement, bool pinned)
     {
+        _pin.Visible = pinned;
         bool locked = requirement != null;
         if (_locked != locked)
         {

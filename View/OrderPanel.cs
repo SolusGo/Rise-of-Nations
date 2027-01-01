@@ -38,6 +38,16 @@ public sealed partial class Game
         _hud?.Refresh();
     }
 
+    internal void ToggleDesignPin(BuildingKind kind)
+    {
+        if (Spectating) return;
+        var favourites = Sim.State.Nations[0].FavouriteBuildings;
+        bool removed = favourites.Remove(kind);
+        if (!removed) favourites.Add(kind);
+        _hud?.DesignPinChanged(kind);
+        _hud?.Log($"{Sim.Rules.Buildings[kind].Name} {(removed ? "unpinned" : "added to Pinned")}.");
+    }
+
     internal void ShowBuildingList(Rect2? area)
     {
         if (Spectating) return;
@@ -118,7 +128,7 @@ public sealed partial class Game
                 cost.VerticalAlignment = VerticalAlignment.Center;
                 var pin = MenuButton(row, favourites.Contains(kind) ? "Unpin" : "Pin", () =>
                 {
-                    if (!favourites.Remove(kind)) favourites.Add(kind);
+                    ToggleDesignPin(kind);
                     Refresh();
                 });
                 pin.CustomMinimumSize = new(65,31);

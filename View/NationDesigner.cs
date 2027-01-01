@@ -44,7 +44,6 @@ internal sealed partial class NationDesigner
     private readonly OptionButton _mapSize, _victory, _geography;
     private readonly SpinBox _nationCount, _endurance;
     private readonly CheckButton _charters, _legacy, _spectator, _stores, _fog, _diplomacy, _seasons, _calmWeather, _money, _communities;
-    private readonly Button _start;
     private int SeatCount => (int)_nationCount.Value;
     private static readonly WorldSettings[] MapChoices = (from expanded in new[] { true, false }
         from size in Enum.GetValues<MapSize>() select new WorldSettings(size, ExpandedMap: expanded)).ToArray();
@@ -68,9 +67,7 @@ internal sealed partial class NationDesigner
         _historicInstitutions = overrideFounderPresentation ? historicInstitutions : null;
         _host = overlay;
         LoadBookmarks(presetPath);
-        _drafts = catalog.CampaignProfiles(WorldSettings.MaximumNations, seed);
-        for(int i=0;i<_catalog.Defaults.Length;i++)
-            if(ReferenceEquals(_drafts[i],_catalog.Defaults[i])) _drafts[i]=_drafts[i] with {OriginId=AgeBook.Origins[i]};
+        _drafts = new NationProfile[WorldSettings.MaximumNations];
         _textures = new Texture2D[WorldSettings.MaximumNations];
         var centered = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         overlay.AddChild(centered);
@@ -91,7 +88,9 @@ internal sealed partial class NationDesigner
         Seed.CustomMinimumSize = new Vector2(160, 0);
         Seed.Text = seed.ToString();
         Ui.Button(header, "Randomize", () => Seed.Text = Random.Shared.Next(int.MinValue, int.MaxValue).ToString());
-        Ui.Button(header, "Shuffle presets", () => Randomize(false));
+        var shuffleRivals = Ui.Button(header, "Shuffle rivals", () => Randomize(false, rivalsOnly: true),
+            "Keep the first nation and all world settings. Draw new rivals from your saved and built-in nations.");
+        Ui.Button(header, "Shuffle presets", () => Randomize(false), "Replace all nations with a new mix of presets.");
         Ui.Button(header, "Generate nations", () => Randomize(true));
 
         var eraBar = Ui.Row(body, 8);
@@ -126,6 +125,7 @@ internal sealed partial class NationDesigner
         _victory.Select(0);
         _endurance = new SpinBox { MinValue = 30, MaxValue = 365000, Value = 365, Step = 1, Visible = false,
             TooltipText = "Campaign day on which scores decide the winner", Prefix = "Day" };
+        _endurance.CustomMinimumSize = new(145, 0);
         configuration.AddChild(_endurance);
         var limits = Ui.Text(configuration, "", 13, Ui.Muted);
         var simulationOptions = Ui.Row(body, 12);
@@ -318,18 +318,23 @@ internal sealed partial class NationDesigner
 
         var footer = Ui.Row(body, 10);
         Ui.Button(footer, "Back", back);
+        var setupFile = CampaignSetup.FileFor(presetPath);
+        var previous = CampaignSetup.Load(setupFile, catalog, out bool unavailable);
+        var setupActions = Ui.Row(footer, 7);
+        var remember = new CheckButton { Name = "RememberSetup", Text = "Remember setup", ButtonPressed = true,
+            TooltipText = "Remember this seed, the rules and every nation when you start. Uncheck to keep your previous setup for next time." };
+        footer.AddChild(remember);
         _notice = NationText.Paragraph(footer, "", 14);
         _notice.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _notice.CustomMinimumSize = new Vector2(0, 36);
-        _start = Ui.Button(footer, "Start campaign", () =>
+        var startButton = Ui.Button(footer, "Start campaign", () =>
         {
             try
             {
-                if (World.Problem is string problem) throw new InvalidDataException(problem);
-                var profiles = _drafts.Take(SeatCount).Select(profile => profile.Clean(_catalog)).ToArray();
-                if (profiles.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != profiles.Length)
-                    throw new InvalidDataException("Give each nation a distinct name.");
-                start(Seed.Text, profiles, World);
+                var setup = CaptureSetup();
+                bool save = remember.ButtonPressed;
+                start(setup.Seed, setup.Nations, World);
+                if (save) setup.Save(setupFile);
             }
             catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or ArgumentException)
             {
@@ -339,11 +344,22 @@ internal sealed partial class NationDesigner
         void UpdateConfiguration()
         {
             var problem = World.Problem;
-            _start.Disabled = problem is not null;
+            startButton.Disabled = problem is not null;
+            shuffleRivals.Disabled = SeatCount == 1;
             limits.Text = problem ?? (SeatCount == 1 ? "Peaceful sandbox" : $"Supports up to {World.MaxNations} nations");
             limits.AddThemeColorOverride("font_color", problem is null ? Ui.Muted : Ui.Red);
             Select(Math.Min(_seat, SeatCount - 1), clearNotice: false);
         }
+        void Restore(CampaignSetup? setup)
+        {
+            ApplySetup(setup, seed);
+            UpdateConfiguration();
+            Notice(setup is null ? "Default rules and a fresh lineup." : "Last setup restored. Randomize changes just the seed.");
+        }
+        Ui.Button(setupActions, "Last setup", () => Restore(previous),
+            "Undo edits and restore your last remembered seed, rules and nations.").Disabled = previous is null;
+        Ui.Button(setupActions, "Defaults", () => Restore(null),
+            "Reset all rules, the seed and every nation slot. Last setup can undo this until you start.");
         _mapSize.ItemSelected += _ => UpdateConfiguration();
         _nationCount.ValueChanged += _ => UpdateConfiguration();
         _victory.ItemSelected += index =>
@@ -388,8 +404,10 @@ internal sealed partial class NationDesigner
         {
             Notice($"Could not open saved nations. {ex.Message}", true);
         }
-        Randomize(false);
+        ApplySetup(previous, seed);
         UpdateConfiguration();
+        if (_canSave && previous is not null) Notice("Last setup restored. Randomize changes just the seed.");
+        if (_canSave && unavailable) Notice("Last setup couldn’t be read. Using defaults.", true);
         if (_library.SkippedLibraries > 0)
             Notice($"Could not read {_library.SkippedLibraries} older nation libraries. The original files are unchanged.", true);
     }
@@ -729,18 +747,27 @@ internal sealed partial class NationDesigner
         Select(_seat);
     }
 
-    private void Randomize(bool generate)
+    private void FillRoster(IEnumerable<NationProfile> preferred, int first, int count)
     {
         var generated = _catalog.CampaignProfiles(WorldSettings.MaximumNations, Random.Shared.Next(), foundings: false);
-        var profiles = (generate ? generated : _library.Shuffle(Random.Shared).Concat(generated))
-            .DistinctBy(profile => profile.Name, StringComparer.OrdinalIgnoreCase).Take(SeatCount).ToArray();
-        for (int i = 0; i < SeatCount; i++)
+        var names = new HashSet<string>(_drafts.Take(first).Select(p => p.Name.Trim()), StringComparer.OrdinalIgnoreCase);
+        foreach (var profile in preferred.Concat(generated))
         {
-            _drafts[i] = profiles[i];
-            _textures[i] = NationFlags.Texture(profiles[i]);
-            _boundPresets[i] = null;
+            if (!names.Add(profile.Name)) continue;
+            _drafts[first] = profile;
+            _textures[first] = null!;
+            _boundPresets[first] = null;
+            if (++first == count) break;
         }
-        Select(_seat, false);
+    }
+
+    private void Randomize(bool generate, bool rivalsOnly = false)
+    {
+        int first = rivalsOnly ? 1 : 0;
+        if (first >= SeatCount) return;
+        FillRoster(generate ? [] : _library.Shuffle(Random.Shared), first, SeatCount);
+        Select(_seat);
+        if (rivalsOnly) Notice("Rivals shuffled. Your first nation and world rules are unchanged.");
     }
 
     private void SavePreset(bool saveNew)

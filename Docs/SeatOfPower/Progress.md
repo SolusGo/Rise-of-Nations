@@ -1,6 +1,8 @@
-# The Seat of Power · 0.18.10
+# The Seat of Power · 0.18.11
 
-[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01810-windows-release)
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01811-windows-release)
+
+0.18.11 remembers [new campaign settings](Playing.md#new-campaign-settings) across launches. Players can shuffle rivals, pin building designs from the map and filter the queue to find unstaffed projects.
 
 0.18.10 adds [campaign controls](Playing.md#campaign-controls), searchable national stock, group commands for unfinished construction, road spacing and watchtower replacement. [Group upgrades](Playing.md#building-upgrades) and Auto work remain available. The latest [Windows performance measurements](Performance.md#0188-windows-release) cover 0.18.8. The [implementation directive](Directive.md) tracks individual acceptance criteria. The remaining economic, presentation and timing work is recorded here for follow-up patches. Earlier installations and preview campaigns stay separate.
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.11 · Campaign setup and construction shortcuts
+
+* **New campaign** remembers your last seed, map, world rules, progression, food settings and nations, including custom flags. Use **Defaults** for a fresh start or **Last setup** to undo edits. Uncheck **Remember setup** to play once without updating it.
+* **Shuffle rivals** replaces opponents while keeping the first nation and world settings.
+* Right-click a construction design to pin or unpin it. The **Pinned** tab and the construction catalogue share the same favourites in each campaign.
+* Choose **Queue → Waiting only** to see which sites, upgrades and routes have no builders. Connected roads and walls count as grouped projects.
+* Save format 31 is unchanged.
+
 ## 0.18.10 · Campaign interface and construction
 
 * Click a resource to inspect its stock. **All items** now includes category tabs, quantities, search, sorting and an in-stock filter. Food still opens agriculture in campaigns with detailed food.

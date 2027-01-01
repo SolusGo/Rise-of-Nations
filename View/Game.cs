@@ -2069,6 +2069,13 @@ public sealed partial class Game : Node
                 GetTree().Quit();
                 return;
             }
+            if (OS.GetCmdlineUserArgs().Contains("--setup-check"))
+            {
+                await CheckCampaignSetup();
+                await DrainTestAudio();
+                GetTree().Quit();
+                return;
+            }
             if (OS.GetCmdlineUserArgs().Contains("--construction-check"))
             {
                 await CheckConstructionControls();
@@ -2539,6 +2546,7 @@ public sealed partial class Game : Node
             File.Delete(imagePath);
             File.Delete(campaignPath);
             File.Delete(_presetPath);
+            File.Delete(CampaignSetup.FileFor(_presetPath));
             if (_shortcutFile != SpeedSettingsFile) File.Delete(ProjectSettings.GlobalizePath(_shortcutFile));
         }
     }

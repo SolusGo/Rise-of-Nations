@@ -69,6 +69,28 @@ $report | Set-Content -Encoding utf8 Docs/SeatOfPower/Coverage.csv
 
 Use the Windows Desktop preset in the existing Godot .NET 4.4.1 editor. In an isolated staging directory include the same Core, View, Data, Audio, scenes and resource imports as the original project. Keep development packages in new versioned locations. Keep the original export template directory available to the editor. Run the resulting console executable with a disposable profile for `--headless --audio-driver Dummy -- --smoke`. Check its log for both a success message and errors. A package must include the console and graphical executables, pack, Sovereign.dll, GodotSharp.dll, coreclr.dll and runtime settings. Match exported input hashes against working sources. The C# compiler can fail while the exporter still produces a pack and executable. Do not rely on export exit status alone.
 
+## 0.18.11 Windows release
+
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.11](../../Play%20SOVEREIGN%200.18.11.cmd) use the standard campaign library. The designer keeps one local setup independently of campaign saves and the shared nation library. Save format 31 is unchanged.
+
+The Godot 4.4.1 .NET Windows x64 export matched 1,819 source inputs. All 189 files matched the ZIP after extraction and installation in `.tools/seat-01811-final`. The pack contains 1,428 resources. All four shaders and the imported campaign theme matched their source files.
+
+| File | SHA-256 |
+| --- | --- |
+| SOVEREIGN-0.18.11-Windows-x64.zip | `08283C0C527F901E18EC2A501A26EFDEF798F77BACA75D179D58BD5EB88F2DEF` |
+| SOVEREIGN.exe | `00B78800DEF67EFEBF60AA3CDFB52C9F8D2DF89E5AD6096E95D7F8AA8A06606F` |
+| SOVEREIGN.pck | `E156CCA59BBC37DF267306E5F91CD9B0ADB1932DC63D6AFE493290C9EF2DAFF3` |
+| Sovereign.dll | `862D70F956B9D4A0F44EDD0C88F78CD8D79CF753BC674735B6B80EBEBFC2C42C` |
+
+Verification used temporary profiles and synthetic campaigns.
+
+* The full Godot `--smoke` run passed all 748 district registers, preset reuse, save and checkpoint operations, diplomacy, input and demolition checks.
+* `--smoke --setup-check` and `--render-check --command-check --setup-check` covered text seeds, imported flags, original and expanded maps, rivals, progression, food, spectator and victory settings. They also checked Defaults, Last setup, cancellation, rejected starts, one-off campaigns and damaged or incompatible settings.
+* A fresh Windows process read the setup from a separate test campaign. Opening the designer restored seed 42, Timeless progression, three nations and the custom flag. The setup file stayed byte-for-byte identical.
+* `--render-check --command-check --construction-check` verified right-click pinning, selection, catalogue synchronisation and save reload. A manually staffed wall run and a waiting house verified project counts and the waiting filter.
+* The campaign interface passed at 1440 × 900 and 1280 × 720, including 110% UI scale. Other checks covered command queues, overview reports, housing, viewport input, Auto work, upgrades, indoor work, research, scenery, construction, workplaces, command edges and demolition.
+* `Tests/Measure-NationLibrary.ps1 -Build 0.18.11` checked shared designs and flags. `Tests/Measure-SeatCarryover.ps1 -From 0.18.10 -To 0.18.11` verified four synthetic campaigns through the next day and a new save.
+
 ## 0.18.10 Windows release
 
 [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.10](../../Play%20SOVEREIGN%200.18.10.cmd) open the standard campaign library. Save format 31 is unchanged.

@@ -1,8 +1,10 @@
-# 0.18.10 Windows compatibility
+# 0.18.11 Windows compatibility
 
-The [official launcher](../../Play%20SOVEREIGN.cmd) opens `.tools/seat-01810-final` with the standard Windows campaign library and save format 31. The previous releases and development profiles remain in their own installation folders. See [Open a checkpoint](Playing.md#open-a-checkpoint) for continuing a preview campaign and [Shared designs](../NationPresets.md#shared-designs-on-windows) for personal nations.
+The [official launcher](../../Play%20SOVEREIGN.cmd) opens `.tools/seat-01811-final` with the standard Windows campaign library and save format 31. The previous releases and development profiles remain in their own installation folders. See [Open a checkpoint](Playing.md#open-a-checkpoint) for continuing a preview campaign and [Shared designs](../NationPresets.md#shared-designs-on-windows) for personal nations.
 
-The [0.18.10 release](Testing.md#01810-windows-release) adds [campaign controls](Playing.md#campaign-controls) and new construction tools. Continue a 0.18.9 campaign from the same library. The [0.18.9 launcher](../../Play%20SOVEREIGN%200.18.9.cmd) still opens the previous installation.
+The [0.18.11 release](Testing.md#01811-windows-release) keeps one new campaign setup in `user://nation-presets.setup.json` in the current profile. The first time you open the designer it uses defaults. Starting a game with **Remember setup** enabled saves a copy of the chosen settings and nation designs. Loading a save leaves that copy alone. An unreadable setup falls back to defaults.
+
+Continue a 0.18.10 campaign from the same library. Pins use the existing list of favourite buildings in that campaign. The [0.18.10 launcher](../../Play%20SOVEREIGN%200.18.10.cmd) still opens the previous installation.
 
 The [0.18.8 release](Testing.md#0188-windows-release) changes the appearance of [buildings and terrain](Playing.md#buildings-and-terrain). You can continue a 0.18.7 campaign with the same shared nation designs and graphics settings. The [0.18.7 launcher](../../Play%20SOVEREIGN%200.18.7.cmd) still opens the previous installation.
 
