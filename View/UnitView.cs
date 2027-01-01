@@ -64,6 +64,8 @@ internal sealed partial class UnitView
         }
 
         public Point Last = position, Next = position;
+        public Point? Entering;
+        public bool Leaving;
         public float Blend = 1, Bank, Brake;
         public Vector3? LeftPlant, RightPlant;
         public float StepAge = 1;
@@ -320,6 +322,10 @@ internal sealed partial class UnitView
         }
     }
 
+    // Hold only door positions for workers in view. Fully indoor workers no
+    // longer need a rig, a selection hitbox or an entry in the motion cache.
+    private Dictionary<int, Point> _inside = [], _previousInside = [];
+    internal readonly Dictionary<Building, int> Occupied = [];
     public Point At(Citizen citizen) => _motion.TryGetValue(citizen.Id, out var pose) ? pose.Position : citizen.Position;
     public bool TryPosition(int id, out Point position)
     {
@@ -380,6 +386,9 @@ internal sealed partial class UnitView
         // Adjacent draws usually visit the same ranks in the same order.
         // Keep the existing references in place until that order changes.
         int retained = _drawnCitizens.Count, accepted = 0;
+        (_inside, _previousInside) = (_previousInside, _inside);
+        _inside.Clear();
+        Occupied.Clear();
         _toolPositions.Clear();
         _frame++;
         _nearbyFlags.Clear();
@@ -433,6 +442,38 @@ internal sealed partial class UnitView
             else _motion.TryGetValue(citizen.Id, out pose);
             if (!InView(citizen.Position, pose, true) && (pose is null ||
                 pose.Position == citizen.Position || !InView(pose.Position, pose, false))) return;
+            if (citizen.Unit == null)
+            {
+                if (_sim.IndoorWorkplace(citizen) is { } job)
+                {
+                    if (!_sim.CanSeeBuilding(observer, job)) return;
+                    Occupied[job] = Occupied.GetValueOrDefault(job) + 1;
+                    var threshold = job.Position + new Point(0, _sim.Rules.Buildings[job.Kind].FootprintDepth * .5f - .6f);
+                    _inside[citizen.Id] = threshold;
+                    if (pose == null || ClothFlags.ReducedMotion || (pose.Position - threshold).LengthSquared < .01f)
+                        return;
+                    pose.Entering = threshold;
+                    pose.Leaving = false;
+                }
+                else if (speed > 0 && _previousInside.TryGetValue(citizen.Id, out var door) &&
+                         !ClothFlags.ReducedMotion && (citizen.Position - door).LengthSquared < 36)
+                {
+                    if (pose == null)
+                    {
+                        pose = CreateMotion(citizen);
+                        pose.Position = pose.Last = pose.Next = door;
+                    }
+                    pose.Entering = null;
+                    pose.Leaving = true;
+                }
+                else if (pose != null) pose.Entering = null;
+            }
+            else if (pose is { Entering: not null } or { Leaving: true })
+            {
+                // An enlistment can replace a civilian job between two draws.
+                pose.Entering = null;
+                pose.Leaving = false;
+            }
             if (accepted >= retained)
             {
                 _drawnCitizens.Add(citizen);
@@ -637,7 +678,17 @@ internal sealed partial class UnitView
         bool bow = rig==Rig.Articulated && UsingBow(citizen, state, wing);
         float stature = (citizen.Adult ? 1 : .72f) * (1 + citizen.Id % 9 * .013f);
         Point from = state.Position;
-        if (dt > 0)
+        if (state.Entering != null || state.Leaving)
+        {
+            var target = state.Entering ?? citizen.Position;
+            float distance = from.DistanceTo(target);
+            float step = 5.4f * blend.Interpolation / _sim.Rules.TickRate;
+            bool reached = distance <= step || distance > 6 || ClothFlags.ReducedMotion;
+            state.Position = state.Last = state.Next = reached ? target : Point.Lerp(from, target, step / distance);
+            state.Blend = 1;
+            if (reached) state.Leaving = false;
+        }
+        else if (dt > 0)
         {
             // Interpolate across the next simulation interval. Exponential
             // pursuit made the body brake and accelerate on every tick.

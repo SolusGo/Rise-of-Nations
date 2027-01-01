@@ -173,6 +173,7 @@ internal static partial class AgesChecks
     }
     private static void Research(Balance rules,int seed)
     {
+        CheckAgeOrders(rules,seed);
         var w=Era(rules,seed,1);
         var n=w.State.Nations[0];var k=w.Studies(0);
         Check(w.PlanStudy(0,"synthesis")&&k.Plan.Count>8,"Lost cross-age plan");
@@ -202,6 +203,65 @@ internal static partial class AgesChecks
             Console.WriteLine($"Cost {speed}x, first staffed review {work:0.###} / {world.Rules.Technologies[project].Work}");
         }
         Console.WriteLine("Paid progress, pause, research credit, plan cancellation, speed and resumption passed.");
+    }
+    private static void CheckAgeOrders(Balance rules,int seed)
+    {
+        var book=AgeBook.Current;
+        foreach(var era in book.Ages)
+        {
+            var w=Era(rules,seed,era.Number);
+            var r=w.State.Nations[0].Research;
+            var k=w.Studies(0);
+            var eligible=book.Technologies.Where(d=>d.Age==era.Number&&w.Eligible(0,d)&&!r.Completed.Contains(d.Id))
+                .Select(d=>d.Id).ToHashSet();
+            Check(eligible.Count>8 && w.PlanStudy(0,eligible.First()),"Opening order");
+            var prefix=r.Queue.Concat(k.Plan).ToArray();
+            w.PauseResearch(0,true);
+            var before=w.Save();
+            var preview=w.PlanAgeResearch(0,era.Number,true);
+            Check(preview.Technologies>0 && w.PlanAgeResearch(0,0).Problem!=null &&
+                w.PlanAgeResearch(0,era.Number+1).Problem!=null && before==w.Save(),"Preview or age lock changed a plan");
+            Check(w.PlanAgeResearch(0,era.Number)==preview && r.Paused && r.Queue.Count==8,"Eight active slots or pause lost");
+            var orders=r.Queue.Concat(k.Plan).ToArray();
+            Check(orders.Take(prefix.Length).SequenceEqual(prefix) && orders.Distinct().Count()==orders.Length &&
+                eligible.IsSubsetOf(orders),"Missing, duplicated or replaced orders");
+            var available=r.Completed.ToHashSet();
+            foreach(var key in orders)
+            {
+                var d=book.ById[key];
+                Check(d.Age<=era.Number && w.Eligible(0,d) && d.Requires.All(available.Contains) && available.Add(key),
+                    "Invalid order "+key);
+            }
+            string saved=w.Save();
+            Check(w.PlanAgeResearch(0,era.Number).Technologies==0 && saved==w.Save(),"Repeated order changed plan");
+            var restored=Simulation.Load(rules,saved);
+            Check(restored.State.Nations[0].Research.Queue.Concat(restored.Studies(0).Plan).SequenceEqual(orders),
+                "Age plan lost on reload");
+        }
+        var later=Era(rules,seed,2);
+        var studies=later.State.Nations[0].Research;
+        var missing=book.Technologies.Where(d=>d.Age==2 && d.Common)
+            .SelectMany(d=>d.Requires).First(studies.Completed.Contains);
+        studies.Completed.Remove(missing);
+        Check(later.PlanAgeResearch(0,2).Prerequisites==1 && studies.Queue.Concat(later.Studies(0).Plan).Contains(missing),
+            "Missed an earlier prerequisite");
+        later.CancelStudyPlan(0);
+        Check(later.PlanAgeResearch(0,1).Technologies>0 &&
+            studies.Queue.Concat(later.Studies(0).Plan).All(key=>book.ById[key].Age==1),"Older age included later work");
+        var game=Simulation.New(rules,seed,[rules.Nations.Defaults[0]],new(Nations:1,Ages:new(1,1,Cost:.1f)));
+        var nation=game.State.Nations[0];
+        Check(game.AppointLearner(0)==null,"No age scholar");
+        nation.Administration.ProduceFood=true;
+        Build(game,BuildingKind.GatheringCamp);
+        game.ResumeHeldWorkers(0,game.State.Citizens.Keys.ToArray());
+        var result=game.PlanAgeResearch(0,1);
+        var all=nation.Research.Queue.Concat(game.Studies(0).Plan).ToArray();
+        Check(result.Technologies>8 && nation.Research.Completed.Count==0 && nation.Research.Progress.Count==0,
+            "Instant learning");
+        Until(game,()=>all.All(nation.Research.Completed.Contains),60,"Age queue did not refill");
+        Check(all.All(nation.Research.Funded.Contains)&&nation.Research.Queue.Count==0&&game.Studies(0).Plan.Count==0,
+            "Unpaid or unfinished technology");
+        Console.WriteLine("All 16 age plans, eligibility, order, pause, save and paid completion passed.");
     }
     private static void Renovation(Balance rules,int seed)
     {

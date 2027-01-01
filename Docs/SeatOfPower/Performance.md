@@ -1,8 +1,21 @@
 # The Seat of Power • Windows verification
 
+## 0.18.3 Windows release
+
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) opens [0.18.3](Testing.md#0183-windows-release). It retains the 60 FPS default with VSync off. The [live Windows measurements below](#preview-h-on-windows) were taken on 0.18.2 preview H. The 0.18.3 replays check simulation and input handling headlessly. They do not measure display or mouse latency.
+
+The installed game completed 320 battle ticks with 5,000 soldiers and 960 ticks of the copied campaign at 4×. All 10 sampled dawn commands gave a receipt and completed. Repeating the campaign with a different pointer interval produced the same final state. The battle matched the earlier [4× reference](PlayerSpeeds0181.csv).
+
+The campaign changed from 0.18.2 because people walking past a workplace can now use the space where an indoor worker will reappear. Replacing only `Core/Movement.cs` with its 0.18.2 version in an isolated simulation build reproduced the old state. The release simulation build reproduced the new state. Both matched the corresponding Windows replays after 960 ticks.
+
+| Campaign | Final state SHA-256 |
+| --- | --- |
+| 0.18.2 | `EAB73548734DFEF799BDA38221BFA653121EFF7F28CD233FE46A78C79B2E4A23` |
+| 0.18.3 | `150D83E0BA011E85965713F70A1B2984A7A19A89B57F889296AFD40DDB0E06AA` |
+
 ## 0.18.2 Windows release
 
-[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) opens the [0.18.2 release](Testing.md#0182-windows-release) with the regular campaign library. The Windows executable defaults to the 60 FPS cap and VSync setting used in the tests below. Saved frame limits still apply. [Preview H](../../Play%20SOVEREIGN%200.18.2%20Dev.cmd) keeps a separate settings profile and uses the shared nation library.
+[Play 0.18.2](../../Play%20SOVEREIGN%200.18.2.cmd) opens the [0.18.2 release](Testing.md#0182-windows-release) with the regular campaign library. The Windows executable defaults to the 60 FPS cap and VSync setting used in the tests below. Saved frame limits still apply. [Preview H](../../Play%20SOVEREIGN%200.18.2%20Dev.cmd) keeps a separate settings profile and uses the shared nation library.
 
 ### Preview H on Windows
 

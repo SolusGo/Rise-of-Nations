@@ -29,6 +29,7 @@ internal sealed class SettlementLife(Node3D root)
             }
             """}});
     private float _time;
+    internal Point? FirstShiftLamp { get; private set; }
     public void Clear()=>_centres.Clear();
     public void Add(Vector3 at,int id,int age)=>_centres.Add((at,id,age));
 
@@ -46,11 +47,16 @@ internal sealed class SettlementLife(Node3D root)
     private static Transform3D At(Vector3 point,float w,float h) =>
         new(Basis.Identity.Scaled(new(w,h,w)),point);
 
-    public void Draw(Simulation sim,Landscape land,StrategyCamera camera,float dt,bool reduced)
+    public void Draw(Simulation sim,Landscape land,StrategyCamera camera,float dt,bool reduced,
+        Dictionary<Building,int> workplaces)
     {
         _fire.Begin();_motes.Begin();_glow.Begin();_birds.Begin();_wings.Begin();
         bool motion=!reduced&&!ClothFlags.ReducedMotion;
         if(motion)_time+=dt;
+        if(camera.Size<180)
+            foreach(var (site,crew) in workplaces)
+                ShiftLamp(sim,land,site,crew,motion,camera.Size<88);
+        FirstShiftLamp=_glow.Count==0?null:_glow.RankPosition(0);
         foreach(var (at,id,age) in _centres)
         {
             var centre=new Point(at.X,at.Z);
@@ -64,6 +70,46 @@ internal sealed class SettlementLife(Node3D root)
                 for(int i=0;i<42;i++) Drift(sim,land,at,t,i);
         }
         _fire.End();_motes.End();_glow.End();_birds.End();_wings.End();
+    }
+
+    // Reuse the hearth batches. One hanging lantern per occupied workplace
+    // makes a shift visible without a light, node or particle system per job.
+    private void ShiftLamp(Simulation sim,Landscape land,Building site,int crew,bool motion,bool near)
+    {
+        var door=sim.BuildingEntrance(site);
+        var basePoint=land.Ground(door+new Point(1.04f,.29f),.08f);
+        float t=motion?_time+site.Id*1.73f:0;
+        bool hot=site.Kind is BuildingKind.Forge or BuildingKind.Foundry or BuildingKind.Toolworks;
+        var brass=new Color(.56f,.35f,.15f);
+        var light=site.Kind switch
+        {
+            BuildingKind.Clinic or BuildingKind.Hospital=>new Color(.47f,1,.74f),
+            BuildingKind.School or BuildingKind.University or BuildingKind.ResearchInstitute or
+                BuildingKind.Observatory or BuildingKind.MeridianObservatory=>new Color(.52f,.87f,1),
+            _=>hot?new Color(1,.44f,.12f):new Color(1,.81f,.36f)
+        };
+        var hook=basePoint+new Vector3(-.38f,2.42f,0);
+        var swing=new Basis(Vector3.Back,.14f*MathF.Sin(t*2.7f));
+        var lamp=hook-swing.Y*.52f;
+        float pulse=1+.13f*MathF.Sin(t*(3+Math.Min(crew,4)*.25f));
+        _motes.Put(At(basePoint+Vector3.Up*1.24f,.1f,2.48f),new Color(.26f,.16f,.1f));
+        _motes.Put(new Transform3D(Basis.Identity.Scaled(new(.68f,.1f,.1f)),hook+Vector3.Right*.18f),brass);
+        _motes.Put(At(lamp,.36f,.44f),light);
+        if(near)
+        {
+            _motes.Put(new Transform3D(swing*Basis.Identity.Scaled(new(.05f,.35f,.05f)),hook-swing.Y*.16f),brass);
+            _motes.Put(At(lamp+Vector3.Up*.24f,.45f,.08f),brass);
+            _motes.Put(At(lamp-Vector3.Up*.24f,.4f,.08f),brass);
+        }
+        light.A=land.Night?.91f:.64f;
+        _glow.Put(At(lamp,2.36f*pulse,2.48f*pulse),light);
+        if(!motion||!near||!hot)return;
+        for(int i=0;i<4;i++)
+        {
+            float age=(t*1.28f+i*.26f)%1;
+            var ember=basePoint+new Vector3(-1+age*.54f*MathF.Sin(i*2+t),.38f+age*1.25f,.15f);
+            _motes.Put(At(ember,.044f,.13f*(1-age)),new Color(1,.62f,.16f));
+        }
     }
 
     private void Hearth(Vector3 bed,float t,bool night,bool motion)

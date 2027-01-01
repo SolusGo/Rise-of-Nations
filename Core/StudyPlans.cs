@@ -144,6 +144,41 @@ public sealed partial class Simulation
         }
         return steps.OrderBy(key=>book.ById[key].Age).ToList();
     }
+    // Use the same eight active slots and saved overflow as a single target.
+    // A player can revisit an older age without changing the current programme.
+    public (int Technologies, int Prerequisites, string? Problem) PlanAgeResearch(int id, int age, bool preview = false)
+    {
+        if (!HasAges || (uint)id >= State.Nations.Count || age < 1 || age > State.World.Ages!.Ceiling)
+            return (0, 0, "This age is outside the campaign.");
+        var n = State.Nations[id];
+        var k = Studies(id);
+        if (age > k.Age) return (0, 0, $"Enter the {AgeBook.Name(age)} Age first.");
+
+        var book = AgeBook.Current;
+        var known = n.Research.Completed.ToHashSet(StringComparer.Ordinal);
+        known.UnionWith(n.Research.Queue);
+        known.UnionWith(k.Plan);
+        List<string> steps = [];
+        int count = 0;
+        void Include(Discovery d)
+        {
+            if (!known.Add(d.Id)) return;
+            foreach (var key in d.Requires) Include(book.ById[key]);
+            if (d.Age == age) count++;
+            steps.Add(d.Id);
+        }
+        foreach (var idea in book.Technologies)
+            if (idea.Age == age && Eligible(id, idea)) Include(idea);
+        if (count == 0) return (0, 0, "All eligible technologies in this age are known or already planned.");
+        if (!preview)
+        {
+            k.Plan.AddRange(steps);
+            k.Goal = steps[^1];
+            FillStudyQueue(n);
+        }
+        return (count, steps.Count - count, null);
+    }
+
     public bool PlanStudy(int id,string target)
     {
         var k=Studies(id); var steps=StudyPath(id,target);

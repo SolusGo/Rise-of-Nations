@@ -156,7 +156,7 @@ public sealed partial class Game
         foreach (var c in Sim.State.Citizens.Values)
         {
             if (c.Health <= 0 || c.Embarked != 0 || (c.Position-Camera.FocusPoint).LengthSquared > radius*radius ||
-                !_view.VisiblePerson(c)) continue;
+                !_view.CanPickPerson(c)) continue;
             var p = _view.PersonPoint(c);
             if (Camera.IsPositionBehind(p)) continue;
             var screen = projection.Pixel(p);
@@ -168,7 +168,8 @@ public sealed partial class Game
     {
         VisibleUnits(force);
         foreach (var (id, screen) in _visibleUnits)
-            if (area.HasPoint(screen) && _memory.Eligible(id)) yield return id;
+            if (area.HasPoint(screen) && _memory.Eligible(id) &&
+                Sim.IndoorWorkplace(Sim.State.Citizens[id]) == null) yield return id;
     }
 
     private int[] BoxMembers(Rect2 area, string mode, bool force = false)

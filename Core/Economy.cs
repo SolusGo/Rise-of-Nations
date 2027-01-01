@@ -215,6 +215,38 @@ public sealed partial class Simulation
         Deliver(c);
     }
 
+    // The path endpoint stays on the walkable apron. Working is set only after
+    // ReachWork succeeds, so a shift needs no saved flag or extra path request.
+    public static bool IndoorJob(BuildingKind kind) => kind is
+        BuildingKind.TownHall or BuildingKind.MeetingHouse or BuildingKind.CivicOffice or
+        BuildingKind.Warehouse or BuildingKind.Granary or BuildingKind.Windmill or
+        BuildingKind.Barracks or BuildingKind.Watchtower or BuildingKind.School or
+        BuildingKind.University or BuildingKind.ResearchInstitute or BuildingKind.HallOfRecords or
+        BuildingKind.Observatory or BuildingKind.MeridianObservatory or BuildingKind.ComputingCentre or
+        BuildingKind.Clinic or BuildingKind.Hospital or BuildingKind.Bank or BuildingKind.PrintingHouse or
+        BuildingKind.Forge or BuildingKind.Foundry or BuildingKind.Toolworks or BuildingKind.TextileMill or
+        BuildingKind.PowerStation or BuildingKind.VehiclePlant or BuildingKind.RoboticsWorks;
+
+    public Building? IndoorWorkplace(Citizen worker)
+    {
+        if (worker.Activity != Activity.Working || worker.Moving || worker.Workplace == 0 ||
+            worker.Health <= 0 || worker.Unit != null || worker.Embarked != 0 || worker.Cargo > 0 ||
+            worker.StrikeUntilDay > Day || worker.WorkOrder is not (WorkerOrder.Automatic or WorkerOrder.Workplace) ||
+            !State.Buildings.TryGetValue(worker.Workplace, out var job) || worker.Nation != job.Nation ||
+            !IndoorJob(job.Kind) || !SiteOpen(job)) return null;
+        // Service slots are staggered on either side of the front door.
+        return (worker.Position - BuildingEntrance(job)).LengthSquared <= 4.5f * 4.5f ? job : null;
+    }
+
+    public int WorkingInside(Building site)
+    {
+        if (!site.Complete || !IndoorJob(site.Kind)) return 0;
+        int count = 0;
+        foreach (var worker in _people.Around(BuildingEntrance(site), 4.5f))
+            if (worker.Workplace == site.Id && IndoorWorkplace(worker) == site) count++;
+        return count;
+    }
+
     private bool ReachWork(Citizen worker, Building site)
     {
         Point work = WorkPosition(site, worker);

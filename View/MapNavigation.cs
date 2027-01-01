@@ -112,7 +112,7 @@ public sealed partial class Game
         {
             _followFormation = _followCompany = 0;
             if (Sim.State.Citizens.GetValueOrDefault(_followCitizen) is { Health: > 0 } tracked && _view.VisiblePerson(tracked))
-                target = tracked.Wild?.Boat ?? tracked.Position;
+                target = tracked.Wild?.Boat ?? Sim.IndoorWorkplace(tracked)?.Position ?? tracked.Position;
         }
         else if (_followFormation!=0 && Sim.FieldArmy.Wings.GetValueOrDefault(_followFormation) is {Nation:0} wing)
             target=wing.Centre;

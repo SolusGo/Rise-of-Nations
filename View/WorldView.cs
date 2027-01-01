@@ -45,6 +45,7 @@ internal sealed partial class WorldView
     internal PopulationDensityView Density { get; }
     internal int VisibleCitizens => _units.DrawnCount;
     internal UnitView Units => _units;
+    internal Point? FirstShiftLamp => _life.FirstShiftLamp;
 
     private sealed record SiteWorks(Node3D Root, Node3D Stakes, Node3D Foundation, Node3D Frame, Node3D Scaffolding, Node3D Damage);
 
@@ -181,6 +182,8 @@ internal sealed partial class WorldView
         _smoke.Render(_camera, _sim, speed, dt, !_wide && !reducedEffects && !ClothFlags.ReducedMotion, prepare);
         clock = Mark("Lighting", clock);
         _units.Render(dt, speed, _camera, unitDetail, profile, reducedEffects, animationRange, dynamicLod, person, soldiers);
+        _life.Draw(_sim, Land, _camera, speed > 0 ? dt * Math.Min(2, 1 + .32f * (speed - 1)) : 0,
+            _stillLife, _units.Occupied);
         clock = Mark("Citizens", clock);
         _overlays.Housing(housing, showHousing, selectedDistrict, housingBlocked);
         Land.ShowBorders(political);
@@ -209,7 +212,6 @@ internal sealed partial class WorldView
     {
         bool still = ClothFlags.ReducedMotion;
         float advance = dt * Math.Min(2, 1 + .32f * (speed - 1));
-        _life.Draw(_sim,Land,_camera,advance,_stillLife);
         if (_sim.HasFood)
         {
             RenderHusbandry(dt,speed);
@@ -350,7 +352,7 @@ internal sealed partial class WorldView
                 view.Target = _sim.GateOpens(site) ? 1 : 0;
             }
             else if (site.Kind == BuildingKind.Windmill)
-                view.Target = _sim.Workers(site.Id) > 0 ? 1 : 0;
+                view.Target = _sim.WorkingInside(site) > 0 ? 1 : 0;
             else if (site.Kind == BuildingKind.Pasture)
             {
                 if (view.Animals is null)

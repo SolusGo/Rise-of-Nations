@@ -33,8 +33,20 @@ public sealed partial class Game
         void P(string text,Color? colour=null,int font=14)=>NationText.Paragraph(col,text,font,colour);
         void Title(string text)=>P(text,Ui.Gold,19);
         int tab=0;string note="";
+        var ageLabel=Ui.Text(bar,"",14,Ui.Gold);
+        Button? researchAll=null;
         var search=new LineEdit{PlaceholderText="Find an idea or effect…",SizeFlagsHorizontal=Control.SizeFlags.ExpandFill,ClearButtonEnabled=true};
         var filter=new OptionButton();
+        researchAll=Act(bar,"Research all technology",()=>{
+            if(Spectating)return;
+            int age=diagram.Choice.Age;
+            var order=Sim.PlanAgeResearch(id,age);
+            tab=1;
+            Report(order.Problem??$"Added {order.Technologies} from the {AgeBook.Name(age)} Age"+
+                (order.Prerequisites>0?$" and {order.Prerequisites} earlier prerequisites.":".")+
+                (r.Paused?" Research is paused.":""));
+        },primary:true);
+        researchAll.Visible=ageLabel.Visible=!Spectating;
         filter.AddItem("All fields");foreach(var f in Enum.GetValues<ResearchField>())filter.AddItem(f.ToString());
         void Open(string key)
         {
@@ -50,6 +62,17 @@ public sealed partial class Game
         {
             summary.Text=Sim.StudySummary(id);
             summary.TooltipText=summary.Text;
+            if(!Spectating && researchAll!=null)
+            {
+                int age=diagram.Choice.Age;
+                var order=Sim.PlanAgeResearch(id,age,preview:true);
+                ageLabel.Text=$"Age {age:D2} · {AgeBook.Name(age)}"+(order.Technologies>0?$"  +{order.Technologies}":"");
+                researchAll.Disabled=order.Problem!=null;
+                researchAll.TooltipText=order.Problem??
+                    $"Add {order.Technologies} eligible technologies from all fields in this age"+
+                    (order.Prerequisites>0?$" and {order.Prerequisites} earlier prerequisites.":".")+
+                    " Keeps existing orders. Scholars research them in sequence at normal cost.";
+            }
             foreach(var child in col.GetChildren()){col.RemoveChild(child);child.QueueFree();}
             scroll.ScrollVertical=0;diagram.QueueRedraw();
             if(note!="")P(note,Ui.Gold);

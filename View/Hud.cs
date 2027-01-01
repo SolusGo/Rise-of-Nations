@@ -901,7 +901,7 @@ internal sealed class Hud
             string workplace = sim.State.Buildings.TryGetValue(person.Workplace, out var work) ? sim.Rules.Buildings[work.Kind].Name : "Unassigned";
             string home = sim.State.Buildings.TryGetValue(person.Home, out var house) ? $"{sim.Rules.Buildings[house.Kind].Name} #{house.Id}" : "Unhoused";
             _summary.Text = $"{sim.State.Nations[person.Nation].Name} · Citizen #{person.Id}\n\n" +
-                $"{sim.Occupation(person)} · {ActivityText(person.Activity)}\nAge {person.Age:0.0}    Health {person.Health:0}\n" +
+                $"{sim.Occupation(person)} · {(sim.IndoorWorkplace(person) != null ? "Working inside" : ActivityText(person.Activity))}\nAge {person.Age:0.0}    Health {person.Health:0}\n" +
                 $"Happiness {person.Happiness:0}%    Hunger {person.Hunger:0}%\nHome  {home}\nWorkplace  {workplace}\n" +
                 $"Wealth  {person.Wealth:0.0} gold" + (person.Cargo > 0 ? $"\n{(person.CartInUse ? "Horse cart" : "Carrying")}  {person.Cargo:0.0} {person.CargoKind}" : "");
             if (person.Freight is FreightOrder route)
@@ -942,6 +942,8 @@ internal sealed class Hud
             string work = site.Complete && rule.DropOff is Resource material
                 ? $"Worker drop-off  ·  {material}" : site.Complete ? $"{sim.Workers(site.Id)} / {sim.StaffingCapacity(site)} jobs filled" :
                 $"{site.Progress:P0} built · {sim.Workers(site.Id)} / {rule.Builders} builders";
+            if (site.Complete && Simulation.IndoorJob(site.Kind) && (site.Nation == sim.ObservationNation || sim.ObservationNation < 0))
+                work += $" · {sim.WorkingInside(site)} inside";
             if (site is { Nation: 0, Complete: false } && sim.Workers(site.Id) == 0 && !sim.CanAutoStaff(site))
                 work += "\nSelect workers and right-click this site.";
             if (site.Kind == BuildingKind.Road)

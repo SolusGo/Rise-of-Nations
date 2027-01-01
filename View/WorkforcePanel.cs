@@ -114,6 +114,7 @@ public sealed partial class Game
                     person.Activity switch
                     {
                         Activity.GoingHome => "Going home", Activity.GoingToWork => "Going to work",
+                        Activity.Working when Sim.IndoorWorkplace(person) != null => "Working inside",
                         Activity.Idle when person.Reserved => "Reserved", _ => person.Activity.ToString()
                     };
                 var row = Ui.Row(results, 8);

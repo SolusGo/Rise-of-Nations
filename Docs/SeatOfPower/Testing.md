@@ -69,6 +69,44 @@ $report | Set-Content -Encoding utf8 Docs/SeatOfPower/Coverage.csv
 
 Use the Windows Desktop preset in the existing Godot .NET 4.4.1 editor. In an isolated staging directory include the same Core, View, Data, Audio, scenes and resource imports as the original project. Keep development packages in new versioned locations. Keep the original export template directory available to the editor. Run the resulting console executable with a disposable profile for `--headless --audio-driver Dummy -- --smoke`. Check its log for both a success message and errors. A package must include the console and graphical executables, pack, Sovereign.dll, GodotSharp.dll, coreclr.dll and runtime settings. Match exported input hashes against working sources. The C# compiler can fail while the exporter still produces a pack and executable. Do not rely on export exit status alone.
 
+## 0.18.3 Windows release
+
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.3](../../Play%20SOVEREIGN%200.18.3.cmd) open `.tools/seat-0183-final` with the standard Windows profile. The [development launcher](../../Play%20SOVEREIGN%200.18.3%20Dev.cmd) keeps separate campaigns and settings. Save format 31 is unchanged. The ZIP stays local.
+
+The Godot 4.4.1 .NET Windows x64 export used 1,797 verified project inputs. All 189 files matched after ZIP extraction and installation. The game assembly matches the 0.18.3 preview.
+
+| File | SHA-256 |
+| --- | --- |
+| SOVEREIGN-0.18.3-Windows-x64.zip | `D8EB6EB857BF7A2DE4FA3A6782E310489304A2D34C087BF2A991ED0100533BAF` |
+| Sovereign.dll | `0C7C02ECFF769AE4FF52E65099D88D1B8BDE342BF4856659DF74F8600B13FB24` |
+
+The installed executable passed the indoor worker and research tree check. It selects a locked age, orders and cancels a full age, follows a worker to the town hall and checks the lamp in the drawing buffer. It also checks pause, reduced motion, selection and leaving work. The extracted game passed the input, spectator and formation checks. These tests run headlessly.
+
+The full installed smoke test passed all 765 government cards and 748 district registers, campaign recovery, worker and combat animations, diplomacy, formation input and demolition. The [4× replays](Performance.md#0183-windows-release) also passed with the new movement rules.
+
+The simulation checks covered all 16 ages and 281 discoveries, normal paid progression, saved queues, reloading a shift and walking past an occupied workplace. The packaged assembly contained all 154,951 bytes of the released Ages catalogue.
+
+The upgrade test loaded 39 generated worlds from 0.18.2 covering 765 governments and 1,530 traits. All 26,775 named adjustments matched. Every world advanced one day and loaded again. Paid orders and stock for governments 191–194 survived the next dawn and another save. Shared nation tests covered flags, conflicts, edits, deletions and damaged files.
+
+Run these commands in a disposable profile. The campaign replay uses a single copied trial checkpoint in `.tools/pacing` or a copy supplied with `-Checkpoint`.
+
+```powershell
+$game = '.tools/seat-0183-final'
+& "$game/SOVEREIGN.console.exe" --headless --audio-driver Dummy -- --smoke
+& "$game/SOVEREIGN.console.exe" --headless --audio-driver Dummy -- --smoke --workplace-check
+& "$game/SOVEREIGN.console.exe" --headless --audio-driver Dummy -- --smoke --input-only
+dotnet $runner --workplaces
+dotnet $runner --ages-research
+dotnet $runner --ages-catalog
+dotnet $runner --ages-package "$game/data_Sovereign_windows_x86_64/Sovereign.dll"
+./Tests/Measure-SeatMigration.ps1 -From 0.18.2 -To 0.18.3
+./Tests/Measure-SeatCarryover.ps1 -From 0.18.2 -To 0.18.3
+./Tests/Measure-NationLibrary.ps1 -Build 0.18.3
+./Tests/Measure-SeatReplay.ps1 -Build 0.18.3 -Trial campaign -Speed 4
+./Tests/Measure-SeatReplay.ps1 -Build 0.18.3 -Trial campaign -Speed 4 -Spread
+./Tests/Measure-SeatReplay.ps1 -Build 0.18.3 -Trial battle -Speed 4
+```
+
 ## 0.18.2 Windows release
 
 [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and the [0.18.2 launcher](../../Play%20SOVEREIGN%200.18.2.cmd) open `.tools/seat-0182-final`. The release uses the regular Windows campaign library and save format 31. The preview still has its own settings and campaigns. Git tracks the launchers, source, assets, tests and reports. The ZIP stays local.

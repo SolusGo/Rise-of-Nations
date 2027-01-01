@@ -145,6 +145,10 @@ internal sealed partial class WorldView
         ? crew.Nation==_sim.ObservationNation || _sim.VisibilityAt(_sim.ObservationNation,boat)==Sight.Visible
         : _sim.CanSeeCitizen(_sim.ObservationNation,crew);
 
+    // Keep the inspector and follow camera on staff who step indoors, but
+    // allow clicks and drag selections to pass through to the building.
+    internal bool CanPickPerson(Citizen crew) => VisiblePerson(crew) && _sim.IndoorWorkplace(crew) == null;
+
     private bool TryPersonPosition(int id,out Point position)
     {
         if(_sim.State.Citizens.TryGetValue(id,out var crew) && crew.Wild?.Boat!=null &&

@@ -97,7 +97,10 @@ public sealed partial class Simulation
             }
             if (person.Id % batch == current) _civilianSlice.Add(person);
             if (person.Health <= 0 || person.Embarked != 0) continue;
-            _steps.Add(person);
+            // While indoors the stored coordinate is an exit, not a body in
+            // the street. Keep the worker in the civilian job and pay cycle.
+            if (person.Activity != Activity.Working || IndoorWorkplace(person) == null)
+                _steps.Add(person);
             if (person.Field is { } service && service.Recoil != default) _impacts.Add(person);
             if (!person.Moving)
             {

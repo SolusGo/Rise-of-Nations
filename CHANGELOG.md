@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.3 · Indoor workplaces and age research
+
+* Workers enter enclosed workplaces when their shifts begin. A lantern swings beside the entrance until the last worker leaves. Select a building to see how many people are inside.
+* In the Ages research tree, select a reached age and press **Research all technology**. The plan keeps your existing orders, adds eligible discoveries and includes any missing earlier prerequisites. Normal research time, staffing and costs still apply.
+
 ## 0.18.2 · The Seat of Power performance patch
 
 * The Windows executable defaults to a 60 FPS cap with VSync off. Existing frame limit preferences take precedence. See [display settings](Docs/SeatOfPower/Playing.md#display-settings) to enable VSync. [Performance measurements](Docs/SeatOfPower/Performance.md) cover 4× campaigns and battles with 5,000 soldiers.

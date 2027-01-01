@@ -14,14 +14,15 @@ public sealed partial class Simulation
             string Row(Discovery d) => string.Join('\t', d.Age.ToString(), fields[(int)d.Field], d.Id, d.Name,
                 d.Requires.Length == 0 ? "-" : string.Join(',', d.Requires), d.Foundation ? "yes" : "no",
                 d.Eligibility, d.Outcome);
-            // SHA-256 of the original 281 TSV data rows with LF separators,
-            // excluding the header and the final newline. No brief needed at runtime.
-            const string source = "F24D1D57BEB6DD836986DF5E379F2CC7FE5D248FFE949E272C841A2C53B5E00A";
+            // Ordered TSV rows from v0.18.2, LF separators, no header or trailing LF.
+            // 87fb554 revised the descriptions of drill, horsemanship, regimental
+            // command, staff college and digital command after the original brief.
+            const string source = "AD5E6EB4F4C7AAB98D1F90A889776F0094E64B848467F1A45270C2A841BBDA41";
             var sourceRows = AgeBook.Current.Technologies.Select(Row).ToArray();
             var bytes = Encoding.UTF8.GetBytes(string.Join('\n',sourceRows));
             if (Convert.ToHexString(SHA256.HashData(bytes)) != source)
                 throw new InvalidDataException("The packaged catalogue differs from the 281 authored rows.");
-            Console.WriteLine("All 2,248 source values match the Ages brief in order.");
+            Console.WriteLine("All 2,248 source values match the released Ages catalogue in order.");
         }
 
         private readonly Simulation w;

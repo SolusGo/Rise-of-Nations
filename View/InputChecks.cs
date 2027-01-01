@@ -5,6 +5,68 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
+    private void VerifyIndoorShifts()
+    {
+        static void Require(bool ok,string message)
+        {
+            if(!ok)throw new InvalidOperationException("Indoor work check · "+message);
+        }
+        Mount(Simulation.New(_rules,42,world:new(MapSize.Small,1,Ages:new())),true);
+        Sim.CancelStudyPlan(0);
+        ShowAges("stone-tools");
+        var ui=_overlay!;
+        var diagram=ui.FindChildren("*","Control",true,false).OfType<DiscoveryMap>().Single();
+        var button=ui.FindChildren("*","Button",true,false).OfType<Button>()
+            .Single(b=>b.Text=="Research all technology");
+        diagram.SelectCard(AgeBook.Current.Technologies.First(t=>t.Age==2));
+        Require(button.Disabled,"Locked age offered an order");
+        diagram.SelectCard(AgeBook.Current.ById["stone-tools"]);
+        Press(ui,"Research all technology");
+        var programme=Sim.State.Nations[0].Research;
+        Require(button.Disabled && programme.Queue.Count==8 && Sim.Studies(0).Plan.Count>0 &&
+            programme.Queue.Concat(Sim.Studies(0).Plan).All(key=>AgeBook.Current.ById[key].Age==1),
+            "Wrong age or duplicate order");
+        Press(ui,"Cancel plan");
+        Require(!button.Disabled,"Cancel failed to restore the age order");
+        CloseOverlay();
+        var hall=Sim.State.Buildings.Values.First(b=>b.Nation==0&&b.Kind==BuildingKind.TownHall);
+        Require(Sim.AppointLearner(0,building:hall.Id)==null,"No hearth appointment");
+        var person=Sim.State.Citizens[Sim.Studies(0).Lead];
+        Camera.Focus(hall.Position,true);
+        void Draw(float seconds,int speed=1)=>_view.Render(seconds,speed,false,Soldiers,Workers,0,hall.Id,null,null,true,null);
+        Draw(.016f);
+        Require(_view.CanPickPerson(person) && _view.Units.TryPosition(person.Id,out _),"Commuter missing");
+        for(int i=0;i<360 && Sim.IndoorWorkplace(person)==null;i++)Sim.Advance();
+        Require(Sim.IndoorWorkplace(person)==hall,"Worker never arrived");
+        var before=Sim.Save();
+        Draw(.1f);
+        Draw(1.2f);
+        Draw(.016f);
+        Require(!_view.Units.TryPosition(person.Id,out _) && !_view.CanPickPerson(person) &&
+            _view.Units.Occupied.GetValueOrDefault(hall)==1 && Sim.WorkingInside(hall)==1,"Indoor pose or lamp");
+        var lamp=_view.FirstShiftLamp;
+        Require(lamp.HasValue,"No lamp in the draw buffer");
+        Draw(.15f,0);
+        Require(lamp==_view.FirstShiftLamp,"A paused shift animated");
+        Draw(.15f);
+        Require(lamp!=_view.FirstShiftLamp,"Lantern did not swing");
+        ClothFlags.SetReducedMotion(true);
+        try
+        {
+            Draw(.15f);
+            lamp=_view.FirstShiftLamp;
+            Draw(.15f);
+            Require(lamp.HasValue && lamp==_view.FirstShiftLamp,"Reduced motion removed the cue or kept swinging");
+        }
+        finally { ClothFlags.SetReducedMotion(false); }
+        Require(Sim.Save()==before,"Drawing changed the simulation");
+        Sim.ReleaseWorkers(0,[person.Id]);
+        Draw(.016f);
+        Require(_view.Units.TryPosition(person.Id,out _) && _view.CanPickPerson(person) &&
+            !_view.Units.Occupied.ContainsKey(hall) && _view.FirstShiftLamp==null,"Released worker or stale light");
+        GD.Print("Indoor work and age research passed · tree, queue, commute, shift, pause, picking and release.");
+    }
+
     // Runs on the smoke-test viewport only. No OS input injection, timeouts
     // based on the host frame rate, or access to a player's campaign.
     private void VerifyResponsiveInput()

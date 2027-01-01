@@ -2,6 +2,9 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
+    internal bool CanWalkThroughPost(Citizen worker) =>
+        RoomToStep(new Citizen { Id=-1, Nation=worker.Nation, Position=worker.Position+new Point(1,0) }, worker.Position);
+
     // Use actual sites, entrances, job slots and work loops. Only the fixture
     // construction and unlock steps are accelerated.
     internal Building WorkFixture(BuildingKind kind, int direction = 0, bool open = true)
@@ -40,6 +43,21 @@ internal static class WorkplaceChecks
 
     internal static void Run(Balance rules)
     {
+        // Exercise saves with a legitimate opening post. WorkFixture below
+        // grants later-age technologies early to test the individual jobs.
+        var opening=Start(rules);
+        var hall=opening.State.Buildings.Values.First(b=>b.Kind==BuildingKind.TownHall);
+        Check(opening.AppointLearner(0,building:hall.Id)==null,"No scholar at opening");
+        int scholar=opening.Studies(0).Lead;
+        Wait(opening,()=>opening.WorkingInside(hall)==1,"Opening scholar did not report for work");
+        var loaded=Simulation.Load(rules,opening.Save());
+        Check(loaded.IndoorWorkplace(loaded.State.Citizens[scholar])?.Id==hall.Id,"Lost indoor shift on load");
+        var teacher=opening.State.Citizens[scholar];
+        opening.Advance();
+        Check(opening.CanWalkThroughPost(teacher),"Indoor staff blocked the street");
+        opening.ReleaseWorkers(0,[scholar]);
+        opening.Advance();
+        Check(!opening.CanWalkThroughPost(teacher),"Worker failed to return to the street");
         foreach (bool local in new[]{false,true})
         {
             var s = Start(rules,local);
@@ -99,10 +117,33 @@ internal static class WorkplaceChecks
             Check(result.Accepted==1 && (kind==BuildingKind.House ? free.Home==site.Id && s.Residents(site.Id)==1 :
                 free.Workplace==site.Id && free.WorkOrder==WorkerOrder.Workplace && free.Moving),result.Summary);
             if (kind==BuildingKind.Barracks) Check(!free.Reserved && site.Queue.Count==0,"Trainer was enlisted");
+            Check(s.IndoorWorkplace(free)==null && s.WorkingInside(site)==0,"Entered before arrival");
+            if (Simulation.IndoorJob(kind))
+            {
+                Wait(s,()=>s.IndoorWorkplace(free)==site,"Worker failed to enter "+kind);
+                Check(s.WorkingInside(site)==1 && !free.Moving,"Indoor attendance "+kind);
+                var health=site.Health;
+                site.Health=0;
+                Check(s.IndoorWorkplace(free)==null,"Ruined workplace retained staff");
+                site.Health=health;
+                free.Activity=Activity.GoingHome;
+                Check(s.IndoorWorkplace(free)==null,"Homeward worker remained indoors");
+                free.Activity=Activity.Working;
+            }
             if (s.TeachingTier(site)>0)
             {
                 Wait(s,()=>s.ResearchStaff(0,1)>0,"Research appointment never reached the classroom");
                 Check(s.Studies(0).Lead==free.Id && s.Studies(0).Site==site.Id,"Lost scholar appointment");
+            }
+            if (kind==BuildingKind.Marketplace)
+            {
+                Wait(s,()=>free.Activity==Activity.Working,"No merchant");
+                Check(s.IndoorWorkplace(free)==null,"Outdoor merchant disappeared");
+            }
+            if (Simulation.IndoorJob(kind))
+            {
+                s.ReleaseWorkers(0,[free.Id]);
+                Check(s.IndoorWorkplace(free)==null && s.WorkingInside(site)==0,"Released worker left a lit workplace");
             }
         }
 

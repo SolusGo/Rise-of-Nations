@@ -1310,7 +1310,7 @@ public sealed partial class Game : Node
         foreach (var (id, at) in _visibleUnits)
         {
             float distance = at.DistanceSquaredTo(screen);
-            if (distance > closest || !Sim.State.Citizens.TryGetValue(id,out var person) || !_view.VisiblePerson(person)) continue;
+            if (distance > closest || !Sim.State.Citizens.TryGetValue(id,out var person) || !_view.CanPickPerson(person)) continue;
             closest = distance;
             result = person;
         }
@@ -1965,6 +1965,13 @@ public sealed partial class Game : Node
         string campaignPath = ProjectSettings.GlobalizePath($"user://campaign-smoke-{Guid.NewGuid():N}.json");
         try
         {
+            if (OS.GetCmdlineUserArgs().Contains("--workplace-check"))
+            {
+                VerifyIndoorShifts();
+                await DrainTestAudio();
+                GetTree().Quit();
+                return;
+            }
             if (OS.GetCmdlineUserArgs().Contains("--input-only"))
             {
                 VerifyResponsiveInput();

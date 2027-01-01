@@ -454,6 +454,8 @@ public sealed partial class Game
         var body = AdministrationRows(panel);
         int limit = Sim.StaffingCapacity(site);
         Ui.Text(body, $"{Sim.Workers(site.Id)} assigned · {limit} positions · limits apply to new assignments", 14, Ui.Muted);
+        if (site.Complete && Simulation.IndoorJob(site.Kind))
+            Ui.Text(body, $"{Sim.WorkingInside(site)} working inside · the entrance lantern marks an active shift", 14, Ui.Gold);
         MenuButton(body, "View assigned workers", () => ShowWorkforce(worksite: site.Id));
         if (limit > 0)
         {

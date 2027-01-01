@@ -2,7 +2,7 @@
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [ValidateSet('campaign','battle')][string]$Trial = 'battle',
-    [ValidateSet('0.15.6','0.16.0','0.16.1','0.16.2','0.16.3','0.16.4','0.16.5','0.16.6','0.16.7','0.16.8','0.16.9','0.17.0','0.17.1','0.17.2','0.17.3','0.17.4','0.17.5','0.17.6','0.17.7','0.17.8','0.17.9','0.17.10','0.17.11','0.17.12','0.17.13','0.17.14','0.17.15','0.17.16','0.17.17','0.17.18','0.17.19','0.17.20','0.17.21','0.17.22','0.17.23','0.18.0','0.18.1','0.18.2')][string]$Build = '0.18.0',
+    [ValidateSet('0.15.6','0.16.0','0.16.1','0.16.2','0.16.3','0.16.4','0.16.5','0.16.6','0.16.7','0.16.8','0.16.9','0.17.0','0.17.1','0.17.2','0.17.3','0.17.4','0.17.5','0.17.6','0.17.7','0.17.8','0.17.9','0.17.10','0.17.11','0.17.12','0.17.13','0.17.14','0.17.15','0.17.16','0.17.17','0.17.18','0.17.19','0.17.20','0.17.21','0.17.22','0.17.23','0.18.0','0.18.1','0.18.2','0.18.3')][string]$Build = '0.18.0',
     [ValidateSet(40,41)][int]$BattleHz = 40,
     [switch]$Spread,
     [switch]$Original0181,
@@ -16,6 +16,7 @@ $root = Get-Item -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) '.to
 if ($root.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked tools directory' }
 $package = if ($Build -eq '0.15.6') { 'war-0156-final' } elseif ($Build -eq '0.18.0') { 'seat-0180-final' } else { "seat-$($Build.Replace('.', ''))-dev" }
 if ($Build -eq '0.18.2') { $package = 'seat-0182-final' }
+if ($Build -eq '0.18.3') { $package = 'seat-0183-final' }
 if ($Original0181 -and $Build -ne '0.18.1') { throw 'The original patch comparison requires -Build 0.18.1.' }
 if ($Build -eq '0.18.1' -and !$Original0181) { $package = 'seat-0181-final' }
 if ([version]$Build -ge [version]'0.17.0') {
