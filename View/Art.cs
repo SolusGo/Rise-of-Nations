@@ -70,6 +70,8 @@ internal static partial class Art
         {
             "box" => new BoxMesh { Size = size },
             "dressed" => DressedBlock(size),
+            "cooperage" => Cooperage(),
+            "trailing" => TrailingLeaves(size),
             "pantiles" => Pantiles(size),
             "turned" => new CylinderMesh { BottomRadius = size.X, TopRadius = size.Y, Height = size.Z,
                 RadialSegments = size.X > .65f ? 32 : 16, Rings = 0 },

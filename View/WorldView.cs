@@ -202,7 +202,8 @@ internal sealed partial class WorldView
         var viewport = _camera.GetViewport();
         var samples = buildingDetail >= 3 ? Viewport.Msaa.Msaa4X : buildingDetail >= 2 ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled;
         if (viewport.Msaa3D != samples) viewport.Msaa3D = samples;
-        Land.SetTreeScale(metresPerPixel, _closeArchitecture);
+        Land.SetLighting(buildingDetail);
+        Land.SetTreeScale(metresPerPixel, _closeArchitecture, prepareScenery);
         Land.Meadow(_camera,buildingDetail,prepareScenery);
         Land.SetShadows(shadows, shadowQuality);
         clock = Mark("ShadowSettings", clock);
@@ -213,6 +214,7 @@ internal sealed partial class WorldView
         if(_sim.HasAges){RenderFlights();RenderArmour();RenderSurface();}
         clock = Mark("Terrain", clock);
         RenderWindows();
+        CastWindowLight(buildingDetail);
         var prepare = PrepareMaterials();
         _smoke.Render(_camera, _sim, speed, dt, !_wide && !reducedEffects && !ClothFlags.ReducedMotion, prepare);
         clock = Mark("Lighting", clock);
@@ -845,6 +847,8 @@ internal sealed partial class WorldView
         long second = _sim.Tick / _sim.Rules.TickRate;
         if (!_windows.Visible || _lastLights == second) return;
         _lastLights = second;
+        _litOpenings.Clear();
+        _lightsChanged = true;
         using var windows = new SurfaceTool();
         windows.Begin(Mesh.PrimitiveType.Triangles);
         foreach (var site in _sim.State.Buildings.Values)
@@ -887,6 +891,8 @@ internal sealed partial class WorldView
             {
                 if (side == 1 && site.Kind is BuildingKind.House or BuildingKind.Farmhouse) continue;
                 var at = origin + new Vector3(side * x, y, z);
+                if (site.Kind is BuildingKind.House or BuildingKind.Farmhouse or BuildingKind.TownHall)
+                    _litOpenings.Add((at + Vector3.Back*.49f,false));
                 float size = site.Kind == BuildingKind.TownHall ? 1.51f : 1;
                 Quad(at, Vector3.Right * .235f * size, Vector3.Up * .294f * size, 0);
                 Quad(at + Vector3.Back * .09f, Vector3.Right * size, Vector3.Up * size, 1);
@@ -897,6 +903,7 @@ internal sealed partial class WorldView
         void Lamp(Transform3D placement, Vector3 local, int side)
         {
             var at = placement * (local * new Vector3(side, 1, 1));
+            _litOpenings.Add((at + Vector3.Back*.12f,true));
             Quad(at, Vector3.Right * 1.55f, Vector3.Up * 1.55f, 3);
             Pool(new Point(at.X, at.Z), 2.65f);
         }

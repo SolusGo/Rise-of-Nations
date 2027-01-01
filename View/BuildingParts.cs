@@ -14,6 +14,7 @@ internal sealed partial class BuildingParts : Node3D
     private MeshInstance3D? _shell;
     private ArrayMesh? _standard;
     private bool _close;
+    private BuildingParts? _field;
     // One deferred close mesh per shared design. Zoom never replaces the scene
     // node, so moving parts, flags and construction state survive a detail change.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ArrayMesh, Lazy<ArrayMesh>> CloseMeshes = new();
@@ -27,8 +28,9 @@ internal sealed partial class BuildingParts : Node3D
 
     internal bool PrepareClose()
     {
+        bool preparedField = _field?.PrepareClose() == true;
         if (_standard == null || !CloseMeshes.TryGetValue(_standard, out var fine) || fine.IsValueCreated)
-            return false;
+            return preparedField;
         _ = fine.Value;
         return true;
     }
@@ -37,6 +39,7 @@ internal sealed partial class BuildingParts : Node3D
     {
         if (_close == value || _standard == null || _shell == null) return;
         _close = value;
+        _field?.SetClose(value);
         _shell.Mesh = value && CloseMeshes.TryGetValue(_standard, out var fine) ? fine.Value : _standard;
     }
 
@@ -61,9 +64,24 @@ internal sealed partial class BuildingParts : Node3D
             var parts = _parts.ToArray();
             mesh = Bake(parts, false);
             cache.Add(key, mesh);
-            if (!key.Crops) CloseMeshes.Add(mesh, new Lazy<ArrayMesh>(() => Bake(parts, true)));
+            if (key.Crops) CloseMeshes.Add(mesh, new Lazy<ArrayMesh>(() => Art.Wheat(true)));
+            else CloseMeshes.Add(mesh, new Lazy<ArrayMesh>(() =>
+            {
+                if (key.Era != 0 || key.Kind is not (BuildingKind.House or BuildingKind.TownHall or
+                    BuildingKind.Marketplace or BuildingKind.Warehouse or BuildingKind.Farmhouse))
+                    return Bake(parts, true);
+
+                var trim = new BuildingParts();
+                try
+                {
+                    Art.Joinery(trim,key);
+                    return Bake([..parts,..trim._parts],true);
+                }
+                finally { trim.Free(); }
+            }));
         }
         _parts.Clear();
+        if (!key.Crops && key.Kind == BuildingKind.Farm) _field = GetNodeOrNull<BuildingParts>("Crops");
         Install(mesh, key.Crops);
     }
 

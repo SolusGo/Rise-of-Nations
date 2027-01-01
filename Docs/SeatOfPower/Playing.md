@@ -1,6 +1,12 @@
-# Playing The Seat of Power · 0.18.4
+# Playing The Seat of Power · 0.18.5
 
 Use [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) in the installed checkout. If you have the Windows archive, extract the entire folder before starting **SOVEREIGN.exe**.
+
+### Lighting and materials
+
+[Play 0.18.5](../../Play%20SOVEREIGN%200.18.5.cmd) with your regular campaign library and settings. If you started a campaign in the [0.18.5 preview](../../Play%20SOVEREIGN%200.18.5%20Dev.cmd), use [Open checkpoint](#open-a-checkpoint) to continue a copy. Both versions share your nation designs.
+
+Choose **Performance → Buildings → High** or **Ultra**. Zoom in at a marketplace for brick, wood and ivy detail, at a harbour for wave reflections, or at a farm for moving wheat. At night, turn on window lights to see lanterns light the ground and nearby walls. Ultra adds more shadow and reflection samples. If you need a lighter GPU load, set **Buildings** to **Medium**.
 
 ### Sound and scenery
 
@@ -18,7 +24,7 @@ In the research tree, click an age number or a technology card. The age beside *
 
 ### Display settings
 
-On a fresh Windows profile, 0.18.4 caps the game at 60 FPS and turns VSync off. If you have saved performance settings, the game uses your saved frame limit. Choose **60 FPS** under **Frame limit** to match the Windows tests.
+On a fresh Windows profile, 0.18.5 caps the game at 60 FPS and turns VSync off. If you have saved performance settings, the game uses your saved frame limit. Choose **60 FPS** under **Frame limit** to match the Windows tests.
 
 If you see screen tearing, close the game and add these lines to `override.cfg` next to `SOVEREIGN.exe`. If the file already contains a `[display]` section, add the setting there. Restart the game to apply it.
 
@@ -33,7 +39,7 @@ Remove that setting to restore the release default. The separate **0.18.2 Dev** 
 
 The official build uses the regular Windows campaign library under `%APPDATA%\Godot\app_userdata\SOVEREIGN\campaigns`. Keep copies of older saves before writing in format 31. Earlier builds may be unable to read an upgraded campaign.
 
-To continue a preview world, use **Open checkpoint** in the campaign library. Choose a copy of the saved JSON or compressed JSON file. For the 0.18.4 development build, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0184\Godot\app_userdata\SOVEREIGN\campaigns`. For 0.18.3, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0183\Godot\app_userdata\SOVEREIGN\campaigns`. For 0.18.2, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0182\Godot\app_userdata\SOVEREIGN\campaigns`. For 0.18.1, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0181\Godot\app_userdata\SOVEREIGN\campaigns`. For 0.17.23, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-01723\Godot\app_userdata\SOVEREIGN\campaigns`. The checkpoint opens paused as a separate campaign. [Personal nation designs](../NationPresets.md) already use the shared library.
+To continue a preview world, use **Open checkpoint** in the campaign library. Choose a copy of the saved JSON or compressed JSON file. For the 0.18.5 preview, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0185\Godot\app_userdata\SOVEREIGN\campaigns`. For the 0.18.4 development build, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0184\Godot\app_userdata\SOVEREIGN\campaigns`. For 0.18.3, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0183\Godot\app_userdata\SOVEREIGN\campaigns`. For 0.18.2, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0182\Godot\app_userdata\SOVEREIGN\campaigns`. For 0.18.1, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-0181\Godot\app_userdata\SOVEREIGN\campaigns`. For 0.17.23, look under `%LOCALAPPDATA%\SOVEREIGN\SeatOfPower-01723\Godot\app_userdata\SOVEREIGN\campaigns`. The checkpoint opens paused as a separate campaign. [Personal nation designs](../NationPresets.md) already use the shared library.
 
 ### Find the next available decision
 

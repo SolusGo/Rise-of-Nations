@@ -22,6 +22,7 @@ internal sealed class RoadView
             shader_type spatial;
             render_mode cull_disabled;
             uniform sampler2D strokes : repeat_enable, filter_linear_mipmap;
+            uniform sampler2D surface_relief : repeat_enable, filter_linear_mipmap;
             varying vec2 ground;
             void vertex() { ground = (MODEL_MATRIX * vec4(VERTEX, 1.)).xz; }
             float stone(vec2 p) {
@@ -60,11 +61,25 @@ internal sealed class RoadView
                     float chip = smoothstep(.80,.98,coarse) * (1. - smoothstep(.12,.46,length(fract(p) - .5)));
                     shade *= 1. + near_fade * (.13*(coarse-.5) + .26*(grit-.5) + chip*.52);
                 }
+                // Worn paving has bevelled edges. Small stones are shared
+                // with the terrain so unfinished surfaces blend at junctions.
+                vec4 chip_field = texture(surface_relief,ground/8. + .0021*sand.rg);
+                vec2 grit_slope = (chip_field.rg-.5)*near_fade;
+                if (UV.x > 2.5) {
+                    vec2 mid = fract(course) - .5;
+                    vec2 bevel = sign(mid) * smoothstep(vec2(.28),vec2(.46),abs(mid));
+                    grit_slope = (grit_slope*.27+.21*bevel)*(1.-smoothstep(.32,.78,length(pixel)));
+                    shade *= .97 + .12*(sand.r-.5);
+                } else {
+                    shade *= 1. + (chip_field.b-.15)*.53*near_fade;
+                }
+                NORMAL = normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(grit_slope.x,0.,grit_slope.y));
                 ALBEDO = COLOR.rgb * shade;
                 ROUGHNESS = UV.x > 3.5 ? .78 : .96;
             }
             """ } };
         material.SetShaderParameter("strokes", SurfaceDetail.Tile);
+        material.SetShaderParameter("surface_relief", GroundRelief.Texture);
         return material;
     }
 

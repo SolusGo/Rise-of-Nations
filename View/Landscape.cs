@@ -202,13 +202,14 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
                 BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color("#183e50"),
                 AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color("#c2dfdb"),
                 AmbientLightEnergy = 0.60f, ReflectedLightSource = Godot.Environment.ReflectionSource.Disabled,
-                FogEnabled = true, FogLightColor = new Color("#91abac"), FogDensity = 0.00034f,
+                FogEnabled = true, FogLightColor = new Color("#91abac"), FogDensity = 0.00020f,
                 FogSunScatter = 0.18f
             };
         root.AddChild(new WorldEnvironment { Environment = _sky });
         BuildTerrain();
         BuildWater();
         BuildVegetation();
+        CreateDaylight();
         _outlines.Mesh = _borderMesh;
         _political.Mesh = _fillMesh;
         root.AddChild(_political);
@@ -224,14 +225,15 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
         float height = MathF.Sin((time - .25f) * MathF.Tau);
         float day = Mathf.SmoothStep(-.20f, .28f, height);
         Night = day < .46f;
-        _sun.RotationDegrees = new Vector3(-17 - Math.Max(0, height) * 25, -147 + time * 215, 0);
+        _sun.RotationDegrees = new Vector3(-16 - Math.Max(0, height) * 23, -147 + time * 215, 0);
         Art.BuildingFinish.SetShaderParameter("window_night",1-day);
-        _sun.LightEnergy = Mathf.Lerp(.39f, 1.18f, day);
+        _sun.LightEnergy = Mathf.Lerp(.35f, 1.10f, day);
         float sunset = day * (1 - Mathf.SmoothStep(.06f, .56f, height));
-        _sun.LightColor = new Color("#b6cceb").Lerp(new Color("#ffedcd"), day).Lerp(new Color("#ffa267"), sunset);
+        _sun.LightColor = new Color("#b6cceb").Lerp(new Color("#fff0db"), day).Lerp(new Color("#ffa267"), sunset);
         _sky.FogLightColor = new Color("#41517c").Lerp(new Color("#a4c2cb"), day).Lerp(new Color("#efb48d"), sunset);
-        _sky.AmbientLightColor = new Color("#9abff2").Lerp(new Color("#c0d6f1"), day);
-        _sky.AmbientLightEnergy = Mathf.Lerp(.73f, .49f, day);
+        _sky.AmbientLightColor = new Color("#a2c7fb").Lerp(new Color("#c5d6f2"), day);
+        _sky.AmbientLightEnergy = Mathf.Lerp(.78f, .57f, day);
+        SetSkyLight(day, sunset);
         _sky.BackgroundColor = new Color("#122632").Lerp(new Color("#183e50"), day);
     }
 
@@ -279,77 +281,13 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
                 mesh.AddIndex(b); mesh.AddIndex(c); mesh.AddIndex(d);
             }
         }
-        var surface = new Shader
-        {
-            Code = """
-                shader_type spatial;
-                uniform sampler2D strokes : repeat_enable, filter_linear_mipmap;
-                uniform sampler2D plots : repeat_disable, filter_linear;
-                uniform float span;
-                uniform float season_time;
-                varying vec3 ground;
-                uniform vec3 season_mix;
-                varying float slope;
-                void vertex() {
-                    ground = VERTEX;
-                    slope = NORMAL.y;
-                }
-                void fragment() {
-                    vec2 p = ground.xz;
-                    vec4 hill = texture(strokes, p * .0052);
-                    vec4 patch = texture(strokes, p * .027 + .16);
-                    vec4 leaf = texture(strokes, p * .079 + .031 * hill.rg);
-                    vec4 grain = texture(strokes, p * vec2(.183,.161));
-                    vec2 wear = texture(plots, p/span + .5).rg;
-                    float straw = smoothstep(.24,.77, hill.r * .53 + patch.r * .30 + leaf.g * .17);
-                    float blade = leaf.b + grain.b * .54 - .63;
-                    float dry = patch.g * .57 + leaf.r * .43;
-                    vec3 grass = COLOR.rgb * mix(vec3(.54,.81,.76), vec3(1.29,1.075,.85), straw);
-                    grass += vec3(.035,.034,.002) * smoothstep(.52,.81,dry);
-                    grass *= .845 + .27 * leaf.g + .17 * (patch.g-.5) + blade * .38;
-                    float gold = smoothstep(.27,.72,patch.g*.46+leaf.g*.54);
-                    grass = mix(grass,grass*vec3(1.4,1.07,.78),season_mix.x*(.36+.58*gold));
-                    grass = mix(grass,vec3(.35,.224,.078)*(.54+.79*leaf.g),season_mix.y*(.42+.48*gold));
-                    float grit = .75 + .30 * grain.g + .14 * leaf.g + .13 * (grain.a-.5);
-                    vec3 soil = mix(vec3(.235,.144,.072),vec3(.55,.382,.202), dry) * grit;
-                    vec4 litter = texture(strokes, p*.26 + .051*leaf.rg);
-                    float fine = 1.-smoothstep(.022,.185,length(fwidth(p)));
-                    float moss = smoothstep(.34,.74,leaf.r*.52+grain.r*.29+patch.g*.19);
-                    grass *= mix(vec3(.75,.86,.89),vec3(1.21,1.12,.96),moss);
-                    float clump = smoothstep(.49,.72,.46*leaf.g+.35*litter.g+.19*grain.b);
-                    grass += vec3(.072,.066,.023)*clump;
-                    grass *= .98+fine*(.52*(litter.b-.45)+.32*(litter.g-.5));
-                    float gravel = smoothstep(.65,.84,litter.g*.42+grain.g*.35+litter.a*.23);
-                    soil = mix(soil*.82,vec3(.55,.478,.387),gravel*fine);
-                    soil *= 1.+(grain.g-.5)*.37+fine*(litter.a-.5)*.21;
-                    float path = smoothstep(.16,.91,wear.r + .52*(leaf.g-.5) + .45*(patch.g-.5) + .27*blade);
-                    float rock = smoothstep(.72,.9,1.52-slope + (leaf.r-.5)*.23);
-                    vec3 land = mix(grass, soil, path);
-                    land = mix(land, vec3(.33,.316,.28)*grit, rock * .72);
-                    float beach = 1.-smoothstep(1.55,3.55,ground.y + .61 * patch.g + leaf.r * .64);
-                    vec3 sand = mix(vec3(.25,.21,.144),vec3(.76,.567,.34), smoothstep(.02,1.27,ground.y + grain.r*.2));
-                    float wet = 1.-smoothstep(.09,.62,ground.y + .32*(grain.g-.5));
-                    land = mix(land,sand * grit*(1.-wet*.29),beach);
-                    float snow = smoothstep(.32,.78,season_mix.z+.4*(patch.g-.5)+.33*(hill.g-.5)-.45*path-.62*beach-.26*rock);
-                    land = mix(land,vec3(.531,.625,.699)*(.81+.24*grain.g),snow);
-                    float slope_detail = 1. - smoothstep(.045,.28,length(fwidth(p)));
-                    vec2 bump = (grain.rg-.50)*.23 + (leaf.ga-.5)*.085;
-                    // The terrain has no UV tangent frame. Add world-space
-                    // microrelief in view space, fading it beyond pixel scale.
-                    vec2 detail = (bump*1.53 + (litter.gb-.49)*.178)*slope_detail*(1.-.70*snow);
-                    NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX)*vec3(detail.x,0.,detail.y));
-                    float light = texture(strokes, p * .0037 + season_time * vec2(.003,.0016)).r;
-                    ALBEDO = land * mix(.61,1.14,smoothstep(.24,.73,light + .065*hill.g)) * (1. - .79 * wear.g);
-                    ROUGHNESS = mix(.94,.38,wet);
-                    SPECULAR = .16 + wet*.28;
-                }
-                """
-        };
+        var surface = GD.Load<Shader>("res://View/Shaders/Terrain.gdshader");
         using var mask = Image.CreateFromData(MaskSize, MaskSize, false, Image.Format.Rg8, _wear);
         _plots = ImageTexture.CreateFromImage(mask);
-        var turf = new ShaderMaterial { Shader = surface };
+        var turf = _ground = new ShaderMaterial { Shader = surface };
         turf.SetShaderParameter("strokes", SurfaceDetail.Tile);
         turf.SetShaderParameter("plots", _plots);
+        turf.SetShaderParameter("surface_relief", GroundRelief.Texture);
         turf.SetShaderParameter("span", Terrain.Half * 2);
         _weather.Add(turf);
         _seasonal.Add(turf);
@@ -377,74 +315,7 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
 
     private void BuildWater()
     {
-        var shader = new Shader
-        {
-            Code = """
-                shader_type spatial;
-                render_mode cull_disabled, specular_schlick_ggx;
-                uniform float season_time;
-                uniform sampler2D depth_field : filter_linear, repeat_disable;
-                uniform sampler2D strokes : filter_linear_mipmap, repeat_enable;
-                uniform float span;
-                varying vec2 water_position;
-                void vertex() {
-                    water_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
-                }
-                void fragment() {
-                    vec2 p = water_position;
-                    float t = season_time;
-                    float wave = sin(p.x * .19 + p.y * .30 + t * .68) +
-                        sin(p.x * .31 - p.y * .20 - t * .41) * .58 +
-                        sin(p.x * .57 + p.y * .08 - t * .46) * .29;
-                    float ripple = sin(p.x * 1.8 + p.y * .44 + t * 1.43) *
-                        sin(p.y * 1.1 - p.x * .71 - t * .88);
-                    vec4 swell = texture(strokes, p * vec2(.012,.034) + vec2(.0017,-.0042)*t);
-                    vec4 wind = texture(strokes, p * vec2(.029,.092) + vec2(.0031,.025)*t + .016*swell.g);
-                    vec4 froth = texture(strokes, p * .10 + vec2(-.011,.017)*t + .018*swell.r);
-                    float depth = texture(depth_field, p / span + .5).r * 12. - 2.;
-                    float shallows = 1.0 - smoothstep(.3, 6.6, depth + .17 * wave);
-                    float bar = 1. - smoothstep(.0,1.75,depth + .43*swell.g);
-                    // Broken crests follow the seabed. A fine band of receding foam stays near wet sand.
-                    float surge = depth + .14*wave + .29*(swell.r-.5) + .31*(froth.r-.5);
-                    float breaker = .5 + .5 * cos(surge * 7.3 + t * 2.18 + .56*ripple);
-                    float lace = smoothstep(.26,.7,.59*froth.g + .41*wind.g);
-                    float foam = (1. - smoothstep(.1,1.8,depth)) *
-                        smoothstep(.65,1.,breaker + .33*(froth.g-.5)) * (.23 + .63*lace);
-                    foam += (1.-smoothstep(-.14,.33,surge))*(.13 + lace*.54);
-                    foam *= .44+.57*smoothstep(.24,.75,froth.g*.72+wind.g*.28);
-                    vec4 chop = texture(strokes,p*vec2(.028,.116)-vec2(.019,.016)*t+.027*wind.rg);
-                    float sparkle = smoothstep(.73, .90, chop.g*.52 + wind.g*.24 + swell.g*.24 + .082*wave);
-                    vec3 sea = mix(vec3(.013,.062,.108),vec3(.036,.211,.213),shallows);
-                    sea = mix(sea,vec3(.235,.39,.313),bar);
-                    sea *= .68 + .28 * swell.r + .24 * wind.r + .17 * wind.g;
-                    float lattice = smoothstep(.77,.98,abs(sin(5.1*wind.g + 6.8*froth.r + ripple*.28)));
-                    sea += vec3(.032,.061,.054)*lattice*shallows;
-                    vec3 water = sea + vec3(.009,.015,.019)*wave + vec3(.54,.74,.83)*sparkle*.47;
-                    // Refracted light breaks into crossing filaments on the sand shelf.
-                    vec2 caustic = p*.78 + vec2(sin(t*.44+p.y*.67),cos(t*.43+p.x*.52))*.51;
-                    float lace_a=abs(sin(caustic.x+2.83*wind.r)+sin(caustic.y+2.2*froth.g));
-                    float lace_b=abs(sin(caustic.x*1.66+t*.34)+cos(caustic.y*1.29+3.1*wind.g));
-                    float filament = 1.-smoothstep(.02,.29,min(lace_a,lace_b));
-                    float fine = 1.-smoothstep(.09,.43,length(fwidth(p)));
-                    water += vec3(.054,.142,.116)*filament*shallows*fine*(1.-bar);
-                    float comb=smoothstep(.56,.82, wind.g*.63+swell.r*.37+.12*ripple);
-                    water += vec3(.21,.37,.44)*comb*comb*fine;
-                    vec2 d = vec2(.097*sin(p.x*.62+p.y*.43+t)+.126*(wind.g-.5),
-                        .077*ripple+.21*(swell.g-.5)) + (chop.gb-.5)*fine*.33;
-                    NORMAL = normalize(mat3(VIEW_MATRIX)*vec3(d.x,1.,d.y));
-                    float fresnel = .025+.92*pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),4.);
-                    vec3 reflection = vec3(.30,.54,.69)*(.77+.45*swell.r);
-                    water = mix(water,reflection,fresnel);
-                    water = mix(water,vec3(.22,.251,.179)*(.75+.38*froth.g),
-                        .68*(1.-smoothstep(-.16,.43,depth)));
-                    float streak = smoothstep(.67,.91,.53*wind.g+.35*chop.r+.26*froth.g);
-                    water += vec3(.12,.19,.21)*streak*fine;
-                    ALBEDO = mix(water,vec3(.52,.69,.66),min(.71,foam));
-                    ROUGHNESS = .19 + .16*swell.r + .28*foam;
-                    SPECULAR = .58;
-                }
-                """
-        };
+        var shader = GD.Load<Shader>("res://View/Shaders/Sea.gdshader");
         // Sample the actual coastline once. No screen-depth copy or per-frame terrain queries.
         const int resolution = 512;
         var depth = new byte[resolution * resolution];
@@ -455,7 +326,7 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
             Point point = new(((x + .5f) / resolution - .5f) * span, ((y + .5f) / resolution - .5f) * span);
             depth[y * resolution + x] = (byte)Math.Clamp((2.08f - Terrain.Height(point)) * (255 / 12f), 0, 255);
         }
-        var water = new ShaderMaterial { Shader = shader };
+        var water = _sea = new ShaderMaterial { Shader = shader };
         water.SetShaderParameter("depth_field", ImageTexture.CreateFromImage(Image.CreateFromData(resolution, resolution, false, Image.Format.R8, depth)));
         water.SetShaderParameter("span", span);
         water.SetShaderParameter("strokes", SurfaceDetail.Tile);
@@ -785,8 +656,13 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
     private readonly List<(Groves Group, Mesh Full, Mesh Far, Lazy<Mesh>? Near)> _foliageLod = [];
     private int _treeScale = 1;
 
-    public void SetTreeScale(float metresPerPixel, bool close)
+    public void SetTreeScale(float metresPerPixel, bool close, bool prepare)
     {
+        // Only the shared prototypes need to be built now. Leave the grove
+        // instances on their ordinary meshes until they are large enough.
+        if (prepare && !close && _coverPercent > 0)
+            foreach (var entry in _foliageLod)
+                if (entry.Near != null) _ = entry.Near.Value;
         int scale = metresPerPixel > (_treeScale==0 ? .125f : .142f) ? 0 : close ? 2 : 1;
         if (scale == _treeScale) return;
         _treeScale = scale;

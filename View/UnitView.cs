@@ -283,23 +283,27 @@ internal sealed partial class UnitView
         _nations = nations;
         _root = root;
         PrepareRankBodies(root);
-        Batch Portrait(Func<bool,Mesh> create)
+        var steel = Art.VertexPaint();
+        steel.Metallic = .36f;
+        steel.MetallicSpecular = .56f;
+        steel.Roughness = .36f;
+        Batch Portrait(Func<bool,Mesh> create, Material? finish = null)
         {
             var normal = create(false);
-            var layer = new Batch(root,normal);
+            var layer = new Batch(root,normal,material:finish);
             _portraitModels.Add((layer,normal,new Lazy<Mesh>(() => create(true))));
             return layer;
         }
         _body = Portrait(UnitModels.Tunic); _head = Portrait(UnitModels.Head); _cap = Portrait(UnitModels.Cap);
         _hair = Portrait(UnitModels.Hair);
-        _helmet = Portrait(UnitModels.Helmet); _hood = Portrait(UnitModels.Hood); _vest = Portrait(UnitModels.Vest);
+        _helmet = Portrait(UnitModels.Helmet,steel); _hood = Portrait(UnitModels.Hood); _vest = Portrait(UnitModels.Vest,steel);
         _belt = new(root, UnitModels.Belt()); _apron = new(root, UnitModels.Apron()); _cloak = new(root, UnitModels.Mantle(), material: _mantle);
         _sunHat = Portrait(UnitModels.SunHat);
         _foot = Portrait(UnitModels.Footwear);
         _gaiter = Portrait(UnitModels.Gaiter);
         _sleeve = Portrait(UnitModels.Sleeve);
         _vambrace = new(root, UnitModels.Bracer());
-        _pauldron = new(root, UnitModels.Pauldron());
+        _pauldron = new(root, UnitModels.Pauldron(), material:steel);
         _shade = new(root, new PlaneMesh { Size = new(1.32f, 1.14f) }, true, UnitModels.ContactShadow());
         var dust = UnitModels.Dust();
         dust.SetShaderParameter("grain", SurfaceDetail.Tile);
@@ -307,7 +311,8 @@ internal sealed partial class UnitView
         _limb = new(root, new CylinderMesh { TopRadius = .43f, BottomRadius = .5f, Height = 1, RadialSegments = 7, Rings = 0 });
         _hand = new(root, new SphereMesh { Radius = .5f, Height = 1, RadialSegments = 7, Rings = 3 });
         _boot = new(root, new BoxMesh { Size = Vector3.One });
-        _shield = new(root, UnitModels.Shield()); _sword = new(root, UnitModels.Blade(false)); _knife = new(root, UnitModels.Blade(true));
+        _shield = new(root, UnitModels.Shield()); _sword = new(root, UnitModels.Blade(false), material:steel);
+        _knife = new(root, UnitModels.Blade(true), material:steel);
         _bow = new(root, UnitModels.Bow()); _quiver = new(root, UnitModels.Quiver()); _axe = new(root, UnitModels.Tool(false, false));
         _pick = new(root, UnitModels.Tool(true, false)); _hammer = new(root, UnitModels.Tool(false, true));
         _sickle = new(root, UnitModels.Sickle()); _bundle = new(root, UnitModels.Bundle());
@@ -604,6 +609,19 @@ internal sealed partial class UnitView
         {
             PoseMilliseconds = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             start = System.Diagnostics.Stopwatch.GetTimestamp();
+        }
+        if (_frame == 1 && detail >= 2 && DisplayServer.GetName() != "headless")
+        {
+            // The opening camera usually shows ranks. Prepare the shared close
+            // shapes and submit missing material variants before the first zoom.
+            // Begin clears these zero-area instances on the following draw.
+            foreach (var part in _portraitModels) _ = part.Close.Value;
+            var below = _land.Ground(camera.FocusPoint) + Vector3.Down * 4;
+            _body.PrepareMaterial(below);
+            _helmet.PrepareMaterial(below);
+            _shade.PrepareMaterial(below);
+            _cloak.PrepareMaterial(below);
+            if (!reducedEffects && !ClothFlags.ReducedMotion) _dust.PrepareMaterial(below);
         }
         foreach (var batch in _rankBodies) batch.End();
         foreach (var batch in _single) batch.End();

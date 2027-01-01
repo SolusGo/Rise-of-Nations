@@ -1,8 +1,23 @@
 # The Seat of Power • Windows verification
 
+## 0.18.5 Windows release
+
+[Play 0.18.5](../../Play%20SOVEREIGN%200.18.5.cmd) to use the [new lighting and materials](Playing.md#lighting-and-materials). The opening draw now prepares shared tree and character models and the materials for armour, cloth and ground shadows. The game still selects the visible models by distance.
+
+The final preview used the same game assembly and rendering assets as the [Windows release](Testing.md#0185-windows-release). Each 14-second run followed a moving camera through a staged battle in a 1,000-citizen world. The tests used an AMD Radeon RX 5700 XT at 1280×800, 1× speed, a 60 FPS cap, muted audio and synthetic pointer events.
+
+| Preset | Mean FPS | 95th percentile frame | Longest frame | Frames over 50 ms |
+| --- | ---: | ---: | ---: | ---: |
+| High | 60.0 | 16.72 ms | 31.2 ms | 0 |
+| Ultra | 60.0 | 16.68 ms | 29.4 ms | 0 |
+
+An earlier build stalled for 469 ms on High and 927 ms on Ultra during the first zoom. Repeating the test before the loading change brought those peaks down to 60 ms and 64 ms. The final tests used an existing graphics cache. A fresh driver cache, other resolutions and sustained large battles may give different results.
+
+The installed executable passed three headless 4× replays. The battle reached 5,003 visible people and reproduced the [320-tick result](PlayerSpeeds0181.csv). Both campaign replays reached the same [960-tick result](#0183-windows-release), including the run with a different pointer interval. All 19 sampled dawn commands received a response and completed. These replay checks cover simulation and command handling. Display and physical mouse latency remain unmeasured.
+
 ## 0.18.4 Windows release
 
-[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) opens [0.18.4](Testing.md#0184-windows-release). Nearby buildings and the instanced grass shader are prepared on the opening draw to reduce the first zoom delay. The game prepares at most 12 nearby building designs during this step.
+[Play 0.18.4](../../Play%20SOVEREIGN%200.18.4.cmd) opens [0.18.4](Testing.md#0184-windows-release). Nearby buildings and the instanced grass shader are prepared on the opening draw to reduce the first zoom delay. The game prepares at most 12 nearby building designs during this step.
 
 The final preview ran a 14-second camera path on Windows with an AMD Radeon RX 5700 XT at 1280×800. The tests used 1,000 citizens, a staged battle, 1× speed, a 60 FPS cap, muted audio and synthetic pointer events. The release has the same game assembly and rendering assets.
 

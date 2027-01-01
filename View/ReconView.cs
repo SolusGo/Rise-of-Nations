@@ -49,9 +49,15 @@ internal sealed class ReconView
                         vec3 concealed = vec3(.026, .043, .062);
                         vec3 remembered = mix(vec3(dot(color, vec3(.30, .59, .11))), color, .38) * .45 + vec3(.024, .032, .041);
                         if (depth <= .0001 || map.x < 0.0 || map.y < 0.0 || map.x > 1.0 || map.y > 1.0) sight = 0.0;
-                        ALBEDO = sight > .78 ? mix(concealed, color, smoothstep(.49, .86, edge)) :
-                            sight > .1 ? mix(concealed, remembered, smoothstep(.23, .46, edge)) : concealed;
-                        ALPHA = 1.0;
+                        // Leave visible pixels intact. The opaque colour copy
+                        // predates the lighting pass and transparent markers.
+                        if (sight > .78) {
+                            ALBEDO = concealed;
+                            ALPHA = 1. - smoothstep(.49,.86,edge);
+                        } else {
+                            ALBEDO = sight > .1 ? mix(concealed, remembered, smoothstep(.23,.46,edge)) : concealed;
+                            ALPHA = 1.;
+                        }
                     }
                     """
             }

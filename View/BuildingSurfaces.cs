@@ -36,105 +36,7 @@ internal static partial class Art
         """ } };
 
     private static ShaderMaterial? _masonry, _harvest;
-    public static ShaderMaterial BuildingFinish => _masonry ??= Surface("""
-        shader_type spatial;
-        uniform sampler2D strokes : repeat_enable, filter_linear_mipmap;
-        uniform float window_night = 0.;
-        uniform float snowpack = 0.;
-        varying float slope_up;
-        varying vec3 local;
-        varying vec3 side;
-        void vertex() {
-            local = VERTEX;
-            side = abs(NORMAL);
-            slope_up = NORMAL.y;
-        }
-        // Fade seams before individual courses become subpixel.
-        float seam(vec2 coord, float width, vec2 pixel) {
-            vec2 d = abs(fract(coord + .5)-.5);
-            vec2 aa = smoothstep(vec2(width), vec2(width)+min(pixel,vec2(.28)), d);
-            return (1.-aa.x*aa.y) * (1.-smoothstep(.22,.72,max(pixel.x,pixel.y)));
-        }
-        void fragment() {
-            vec2 face = vec2(mix(local.z,local.x,step(side.x,side.z)),local.y);
-            vec2 wall = mix(face,local.xz,step(.97,side.y));
-            vec2 tile = vec2(face.x*3.85,local.y * 5.7);
-            vec2 course = wall * vec2(1.65,3.85);
-            vec2 plank = wall * vec2(.52,4.5);
-            vec2 tile_px = fwidth(tile), row_px = fwidth(course), board_px = fwidth(plank);
-            vec4 wear = texture(strokes, (wall + MODEL_MATRIX[3].xz)*.134);
-            vec3 base = COLOR.rgb;
-            float shade = (.83 + wear.g*.24 + wear.a*.10) * mix(.64,1.,smoothstep(0.,.68,local.y));
-            float sheen = 0.;
-            vec3 glow = vec3(0.);
-            if (UV.x > 6.5) {
-                // Awnings have a fine, sun-bleached weave.
-                vec4 linen = texture(strokes,local.xz*vec2(.31,.17));
-                shade = (.74+.18*linen.g+.09*linen.b)*(.91+.09*wear.r);
-                base = mix(base,vec3(.41,.29,.18),.08);
-            } else if (UV.x > 5.5) {
-                // The high-detail roof already has geometric joints. Temper
-                // the clay with fine grit, pale flecks and rain-darkened bands.
-                vec4 dust = texture(strokes,local.xz*.087+local.y*vec2(.037,.019));
-                float age = smoothstep(.23,.68,dust.r*.59+wear.g*.41);
-                base *= mix(vec3(.84,.86,.89),vec3(1.24,1.16,1.09),age);
-                shade *= .88+.18*dust.g+.085*(dust.a-.5);
-                sheen = .16+.12*dust.g;
-            } else if (UV.x > 4.5) {
-                vec2 panes = wall * vec2(1.44,.91);
-                float pane = fract(sin(dot(floor(panes)+MODEL_MATRIX[3].xz, vec2(74.51,38.31))) * 2841.);
-                float mullion = seam(panes,.025,fwidth(panes));
-                float sky = smoothstep(.12,.91,abs(dot(NORMAL,VIEW)));
-                shade = (.72+.53*pane+.46*sky)*(1.-.83*mullion);
-                float glint = pow(1.-clamp(abs(dot(NORMAL,VIEW)),0.,1.),3.);
-                base = mix(base,vec3(.28,.445,.535),(.11+.25*glint+.055*pane)*(1.-window_night)*(1.-mullion));
-                sheen = .86;
-                glow = vec3(1.,.52,.165)*window_night*step(.53,pane)*(1.-mullion)*(.27+.56*pane);
-            } else if (UV.x > 3.5) {
-                float angle = atan(local.z,local.x);
-                float straw = texture(strokes,vec2(angle*1.27324,local.y*.042)).g;
-                float cords = sin(angle*97.+wear.r*.63);
-                float lod = 1.-smoothstep(.07,.42,max(tile_px.x,tile_px.y));
-                shade = (.61+straw*.65+wear.g*.18+cords*.094*lod)*(.88+.17*wear.r);
-                base *= vec3(1.18,1.06,.81);
-            } else if (UV.x > 2.5) {
-                // Lime mortar, in staggered courses on the plinths and walls.
-                course.x += .5 * mod(floor(course.y),2.);
-                float brick = fract(47.613 * fract(dot(floor(course),vec2(.0671,.0537))));
-                float joint = seam(course,.017,row_px);
-                float edge = seam(course,.05,row_px)-joint;
-                vec2 relief = fract(course);
-                float inset = smoothstep(.03,.09,relief.y)*(1.-smoothstep(.90,.98,relief.y));
-                float fine = 1.-smoothstep(.17,.56,max(row_px.x,row_px.y));
-                shade *= .86 + .23*brick - .34*joint + edge*(relief.y-.5)*.40 + fine*.09*inset;
-                base *= mix(vec3(1.03,.97,.92),vec3(.90,.978,1.08),brick);
-                base *= 1.-.13*(1.-smoothstep(.36,1.37,local.y+.31*wear.r));
-            } else if (UV.x > 1.5) {
-                // Curved fired tiles, overlapping the row below.
-                if (side.y > .18) {
-                    tile.x += .5 * mod(floor(tile.y),2.);
-                    float roll = sin(fract(tile.x)*3.14159);
-                    float tone = fract(35.71 * fract(dot(floor(tile),vec2(.0733,.0613))));
-                    float relief = 1.-smoothstep(.20,.75,max(tile_px.x,tile_px.y));
-                    shade *= 1. + (.22 * roll + .24 * tone - .14 - .23*fract(tile.y))*relief;
-                    shade *= 1. - .39 * seam(tile,.008,tile_px);
-                } else {
-                    shade *= .86;
-                }
-            } else if (UV.x > .5) {
-                float grain = texture(strokes, wall*vec2(.033,.54)+.023*wear.r).g;
-                shade *= .78 + .24*wear.r + .22*grain - .34*seam(plank,.021,board_px);
-            }
-            // Snow collects on upward-facing surfaces above the foundations.
-            float roof = smoothstep(.34,.89,slope_up) * smoothstep(.77,1.65,local.y);
-            float cap = roof * smoothstep(.28,.96,snowpack + .51*(wear.r-.48));
-            sheen *= 1.-cap;
-            ALBEDO = mix(base * shade, vec3(.57,.656,.745)*(.80+.29*wear.g),cap*.92);
-            EMISSION = glow;
-            ROUGHNESS = mix(.84,.21,sheen);
-            SPECULAR = mix(.2,.76,sheen);
-        }
-        """);
+    public static ShaderMaterial BuildingFinish => _masonry ??= Surface(GD.Load<Shader>("res://View/Shaders/Building.gdshader"));
 
     public static ShaderMaterial Harvest => _harvest ??= Surface("""
         shader_type spatial;
@@ -161,19 +63,27 @@ internal static partial class Art
 
     public static void WindInFields(float seconds) => _harvest?.SetShaderParameter("season_time", seconds);
 
-    private static ShaderMaterial Surface(string code)
+    private static ShaderMaterial Surface(string code) => Surface(new Shader { Code = code });
+
+    private static ShaderMaterial Surface(Shader source)
     {
-        var shader = new ShaderMaterial { Shader = new Shader { Code = code } };
+        var shader = new ShaderMaterial { Shader = source };
         shader.SetShaderParameter("strokes", SurfaceDetail.Tile);
         return shader;
     }
 
     // Each stalk has a tapered green leaf and a thicker golden ear. The
     // parent scales with the real crop stock and stays a single draw call.
-    public static Mesh Wheat()
+    public static ArrayMesh Wheat(bool close = false)
     {
         using var s = new SurfaceTool();
         s.Begin(Mesh.PrimitiveType.Triangles);
+        if (close)
+        {
+            WheatRows(s);
+            s.Index();
+            return s.Commit();
+        }
         var rng = new Random(616);
         for (int i = -3; i <= 3; i++)
         for (int j = 0; j < 26; j++)
@@ -194,5 +104,45 @@ internal static partial class Art
             Triangle(s, tip, neck - other, neck + other, wheat.Darkened(.09f));
         }
         return s.Commit();
+    }
+
+    private static void WheatRows(SurfaceTool s)
+    {
+        // One shared field, even when each plot has a different harvest height.
+        // Cross the ears so the grain keeps its silhouette as the camera turns.
+        var rng = new Random(616);
+        Color straw = new("#cca249"), leaf = new("#928444"), light = new("#ffebaa");
+        for (int i = -3; i <= 3; i++)
+        for (int j = 0; j < 32; j++)
+        for (int k = 0; k < 4; k++)
+        {
+            var foot = new Vector3(i*.83f + (k-1.5f)*.13f + (rng.NextSingle()-.5f)*.104f,
+                -.04f, (j-15.5f)*.135f + (rng.NextSingle()-.5f)*.125f);
+            float a = rng.NextSingle()*Mathf.Tau;
+            var across = new Vector3(MathF.Cos(a),0,MathF.Sin(a));
+            var bend = across.Cross(Vector3.Up);
+            var growth = Vector3.Up*(.65f + .27f*rng.NextSingle()) + bend*(.045f + .125f*rng.NextSingle());
+            var neck = foot + growth*.76f;
+            var tip = foot + growth + bend*.044f;
+            var stem = leaf.Lerp(straw,rng.NextSingle());
+            var grain = straw.Lerp(light,.18f + rng.NextSingle()*.77f);
+            var edge = across*.019f;
+            Triangle(s,foot-edge,foot+edge,neck+edge*.55f,stem);
+            Triangle(s,foot-edge,neck+edge*.55f,neck-edge*.55f,stem);
+            for (int d = -1; d <= 1; d += 2)
+            {
+                var baseLeaf = foot + growth*(.37f + d*.123f);
+                var shoulder = baseLeaf + bend*(.103f*d) + Vector3.Up*.162f;
+                var point = shoulder + bend*(.141f*d) + Vector3.Up*(rng.NextSingle()*.132f-.065f);
+                Triangle(s,baseLeaf,shoulder-edge*2,shoulder+edge*2,stem.Darkened(.1f));
+                Triangle(s,point,shoulder+edge*2,shoulder-edge*2,stem.Lightened(.12f));
+
+                var width = (d<0 ? across : bend)*.052f;
+                var centre = neck.Lerp(tip,.44f);
+                var tint = d<0 ? grain : grain.Darkened(.08f);
+                Triangle(s,neck,centre-width,centre+width,tint);
+                Triangle(s,tip,centre+width,centre-width,tint.Lightened(.12f));
+            }
+        }
     }
 }

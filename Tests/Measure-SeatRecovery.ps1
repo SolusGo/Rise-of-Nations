@@ -3,7 +3,7 @@
 # new build, verify the placements and cash against its own annual audit.
 [CmdletBinding()]
 param(
-    [ValidateSet('0.17.21','0.17.22','0.17.23','0.18.0','0.18.1','0.18.2','0.18.3','0.18.4')][string]$Build='0.18.0',
+    [ValidateSet('0.17.21','0.17.22','0.17.23','0.18.0','0.18.1','0.18.2','0.18.3','0.18.4','0.18.5')][string]$Build='0.18.0',
     [string]$Audit=(Join-Path $PSScriptRoot '../Docs/SeatOfPower/CampaignAudit.csv')
 )
 $ErrorActionPreference='Stop'
@@ -13,7 +13,7 @@ if($opening.Count -ne 765 -or ($opening|Group-Object Government).Count -ne 765){
 $seeds=@($opening|Where-Object {[int]$_.PayShortfallDays -gt 0}|ForEach-Object {[int]$_.Seed}|Sort-Object -Unique)
 if(!$seeds){return}
 $expected=@{}
-if($Build -in '0.18.1','0.18.2','0.18.3','0.18.4'){
+if($Build -in '0.18.1','0.18.2','0.18.3','0.18.4','0.18.5'){
     $current=@(Import-Csv -LiteralPath (Join-Path $PSScriptRoot '../Docs/SeatOfPower/CampaignAudit0181.csv'))
     if($current.Count -ne 765 -or ($current|Group-Object Government).Count -ne 765){throw 'Expected the full 0.18.1 audit.'}
     $opening=$current
@@ -101,7 +101,7 @@ Invoke-SeatPreviewCheck -Source $source -Versions $Build -Run {
         if(!$refRow -or $entry.Seed -ne [int]$refRow.Seed -or $entry.Nation -ne [int]$refRow.Nation -or $entry.Build -ne $Build){
             throw "Different world for $id."
         }
-        if($Build -in '0.17.22','0.17.23','0.18.0','0.18.1','0.18.2','0.18.3','0.18.4' -and ($entry.FirstYear -ne [int]$refRow.PayShortfallDays -or $entry.OpeningMeals -ne [int]$refRow.MealShortfallDays -or
+        if($Build -in '0.17.22','0.17.23','0.18.0','0.18.1','0.18.2','0.18.3','0.18.4','0.18.5' -and ($entry.FirstYear -ne [int]$refRow.PayShortfallDays -or $entry.OpeningMeals -ne [int]$refRow.MealShortfallDays -or
            [math]::Abs($entry.OpeningGold-[double]$refRow.ClosingGold) -gt .011)){throw "Year one differs for $id."}
         $expected.Remove($id)
         $entry

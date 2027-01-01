@@ -37,13 +37,14 @@ public sealed partial class Game
         Mount(Simulation.New(_rules,42,world:new(MapSize.Small,1,Ages:new())),true);
         var saved=Sim.Save();
         Dictionary<StructureKey,ArrayMesh> designs=[];
-        foreach (var (kind,era) in new[] { (BuildingKind.TownHall,0), (BuildingKind.House,0), (BuildingKind.Marketplace,0),
+        foreach (var (kind,era) in new[] { (BuildingKind.TownHall,0), (BuildingKind.House,0), (BuildingKind.Marketplace,0), (BuildingKind.Warehouse,0), (BuildingKind.Farmhouse,0), (BuildingKind.Farm,0),
                      (BuildingKind.TownHall,1), (BuildingKind.House,2), (BuildingKind.House,10), (BuildingKind.TownHall,16) })
         {
             BuildingParts Model() => (BuildingParts)Art.BuildingModel(kind,_view.Nations.Color(0),_view.Nations.Flag(0),
                 1,ArchitectureTheme.Mediterranean,designs,era);
-            static MeshInstance3D Body(BuildingParts m) => m.GetChildren().OfType<MeshInstance3D>()
-                .Single(n=>n.MaterialOverride==Art.BuildingFinish);
+            MeshInstance3D Body(BuildingParts m) => kind == BuildingKind.Farm
+                ? m.GetNode<BuildingParts>("Crops").GetChildren().OfType<MeshInstance3D>().Single(n=>n.MaterialOverride==Art.Harvest)
+                : m.GetChildren().OfType<MeshInstance3D>().Single(n=>n.MaterialOverride==Art.BuildingFinish);
             var first=Model();
             var second=Model();
             try

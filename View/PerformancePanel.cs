@@ -68,7 +68,7 @@ public sealed partial class Game
         var detail = FreightPicker(body, "Citizen detail");
         var structures = FreightPicker(body, "Buildings");
         detail.TooltipText = "High and Ultra add smoother faces, clothing, hats and armour at close range.";
-        structures.TooltipText = "High and Ultra add shaped roof tiles, bevelled masonry and detailed trees nearby. Ultra also uses 4× multisample anti-aliasing.";
+        structures.TooltipText = "High and Ultra add fine architecture, field and tree detail, contact shadows, lamplight and coastal reflections. Ultra uses more lighting samples and 4× multisample anti-aliasing.";
         foreach (string label in new[] { "Low", "Medium", "High", "Ultra" })
         {
             detail.AddItem(label);

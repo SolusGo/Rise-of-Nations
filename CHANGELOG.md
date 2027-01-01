@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.5 · Lighting and materials
+
+* On **High** and **Ultra**, soft contact shadows ground buildings and people, cloud shadows drift across the landscape, and nearby lanterns and occupied windows light the street after dark.
+* Look closely for individual bricks and timber grain, weathered tiles, ivy, shutters, braced crates and barrels. Wheat bends in the wind with distinct stems, leaves and ears. Armour and blades pick up highlights.
+* Pebbles and ruts catch the light on paths, wet sand darkens by the surf and waves break in the shallows. Water reflects nearby ships and scenery while they are in view.
+* The game prepares close-up tree and character models, armour, cloth and shadow materials during map loading to reduce delays the first time you zoom in.
+
 ## 0.18.4 · Sound and scenery
 
 * **Still Harbour** is a two-minute, ten-second campaign loop with felt piano, nylon-string guitar and a soft brushed beat. The existing music controls work on the title screen and in play.
