@@ -5,6 +5,35 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
+    // Face the same group toward the lens in every render check. Use the
+    // actual citizen and soldier rigs, terrain, animation and camera limits.
+    private void StagePortraitDetail()
+    {
+        var crew=StageWorkers();
+        var centre=Camera.FocusPoint;
+        UnitKind?[] role=[UnitKind.Archer,UnitKind.Infantry,UnitKind.Militia,null,null];
+        for(int i=0;i<crew.Length;i++)
+        {
+            var c=crew[i];
+            c.Position=centre+new Point((i-2)*1.72f,1.04f-(i-2)*.48f+.49f*(i%2));
+            c.Unit=role[i];
+            c.GatherTarget=null;
+            c.Cargo=0;
+            if(c.Unit!=null)
+            {
+                c.Activity=Activity.Fighting;
+                c.CombatAim=c.Position+new Point(1.02f-i*.36f,2.3f);
+            }
+            else
+            {
+                c.Activity=Activity.Gathering;
+                c.GatherTarget=new GatherSource(i==3?Sovereign.Core.Resource.Wood:Sovereign.Core.Resource.Food,
+                    c.Position+new Point(i==3?-.35f:.65f,2),1);
+            }
+        }
+        for(int i=0;i<16;i++) CombatFrame(1/30f);
+    }
+
     private void VerifyScenery()
     {
         static int Triangles(Mesh mesh)
@@ -77,6 +106,20 @@ public sealed partial class Game
         Check("Head",UnitModels.Head(),UnitModels.Head(true));
         Check("Tunic",UnitModels.Tunic(),UnitModels.Tunic(true));
         Check("Helmet",UnitModels.Helmet(),UnitModels.Helmet(true));
+        Check("Hair",UnitModels.Hair(),UnitModels.Hair(true));
+        Check("Cap",UnitModels.Cap(),UnitModels.Cap(true));
+        Check("Sun hat",UnitModels.SunHat(),UnitModels.SunHat(true));
+        Check("Hood",UnitModels.Hood(),UnitModels.Hood(true));
+        Check("Cuirass",UnitModels.Vest(),UnitModels.Vest(true));
+        Check("Sleeve",UnitModels.Sleeve(),UnitModels.Sleeve(true));
+        Check("Gaiter",UnitModels.Gaiter(),UnitModels.Gaiter(true));
+        Check("Boot",UnitModels.Footwear(),UnitModels.Footwear(true));
+        foreach(var part in new[] { UnitModels.Hand(),UnitModels.Apron(),UnitModels.Belt(),UnitModels.Pauldron(),
+            UnitModels.Bracer(),UnitModels.Mantle(),UnitModels.FieldBag(),UnitModels.HonourSash(),
+            UnitModels.Plume(),UnitModels.ScoutRoll(),UnitModels.Shield(),UnitModels.Blade(false),
+            UnitModels.Tool(false,false),UnitModels.Tool(true,false),UnitModels.Tool(false,true),
+            UnitModels.Sickle(),UnitModels.Bow(),UnitModels.Timber(),UnitModels.Basket() })
+            using(part) _=Triangles(part);
         Landscape.CheckCanopies(Check);
         foreach (var kind in Enum.GetValues<VesselKind>())
         {

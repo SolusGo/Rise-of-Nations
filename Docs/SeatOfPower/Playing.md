@@ -1,6 +1,12 @@
-# Playing The Seat of Power · 0.18.5
+# Playing The Seat of Power · 0.18.6
 
 Use [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) in the installed checkout. If you have the Windows archive, extract the entire folder before starting **SOVEREIGN.exe**.
+
+### Citizens and soldiers
+
+[Play 0.18.6](../../Play%20SOVEREIGN%200.18.6.cmd) and open a saved campaign or start a new one. In **Performance**, set **Citizen detail** to **High** or **Ultra**. Zoom in on a woodcutter or a soldier to see faces, fingers around a tool, folds in sleeves and overlapping armour. Try a farm during harvest for straw hats, curved sickles and baskets of produce.
+
+As you pull the camera back, the game switches to simpler models for large groups. You can adjust **Citizen detail** independently of **Buildings**.
 
 ### Lighting and materials
 
@@ -24,7 +30,7 @@ In the research tree, click an age number or a technology card. The age beside *
 
 ### Display settings
 
-On a fresh Windows profile, 0.18.5 caps the game at 60 FPS and turns VSync off. If you have saved performance settings, the game uses your saved frame limit. Choose **60 FPS** under **Frame limit** to match the Windows tests.
+On a fresh Windows profile, 0.18.6 caps the game at 60 FPS and turns VSync off. If you have saved performance settings, the game uses your saved frame limit. Choose **60 FPS** under **Frame limit** to match the Windows tests.
 
 If you see screen tearing, close the game and add these lines to `override.cfg` next to `SOVEREIGN.exe`. If the file already contains a `[display]` section, add the setting there. Restart the game to apply it.
 

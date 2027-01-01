@@ -150,6 +150,9 @@ internal static partial class UnitModels
             float guard = INSTANCE_CUSTOM.w;
             float joint = UV.x;
             if (abs(joint)==1.0) {
+                // Transform the smooth normal with the moving joint. The
+                // fragment no longer needs screen derivatives for each pixel.
+                NORMAL.y = (NORMAL.y+.33*step_length*joint*NORMAL.z)/(1.-.10*max(0.,step_length*joint));
                 VERTEX.z += step_length * joint * .33 * clamp(1.0 - VERTEX.y,0.0,1.0);
                 VERTEX.y += max(0.0,step_length*joint)*.10*max(0.0,1.0-VERTEX.y);
             } else if (joint==2.0) {
@@ -157,6 +160,7 @@ internal static partial class UnitModels
                 VERTEX.x += .14 * guard;
                 VERTEX.z += .15 * guard;
             } else if (joint==3.0) {
+                NORMAL.y -= .43*aim*NORMAL.z;
                 VERTEX.z += .33*strike+.43*aim*(VERTEX.y-.97);
                 VERTEX.y += .15*aim-.31*strike;
                 VERTEX.x -= .33*strike;
@@ -164,6 +168,7 @@ internal static partial class UnitModels
                 float angle = 1.18 * aim + .22 * strike;
                 float co = cos(angle);
                 float si = sin(angle);
+                NORMAL.yz = vec2(NORMAL.y*co-NORMAL.z*si,NORMAL.y*si+NORMAL.z*co);
                 vec2 h = VERTEX.yz-vec2(1.02,.25);
                 VERTEX.yz = vec2(h.x*co-h.y*si,h.x*si+h.y*co)+vec2(1.02,.25+.36*strike);
             } else if (joint==5.0) {
@@ -173,13 +178,6 @@ internal static partial class UnitModels
             if (UV.y>=0.0) COLOR.rgb=vec3(UV2,UV.y);
         }
         void fragment() {
-            // Derive the actual face after the stride and weapon animation.
-            // One joint vertex can now serve all faces meeting at a corner.
-            vec3 n = cross(dFdx(VERTEX), dFdy(VERTEX));
-            float len2 = dot(n, n);
-            if (len2 > 1e-18) {
-                NORMAL = n * ((dot(n, VIEW) < 0.0 ? -1.0 : 1.0) * inversesqrt(len2));
-            }
             ALBEDO=COLOR.rgb;
             ROUGHNESS=1.0;
         }
@@ -214,16 +212,16 @@ internal static partial class UnitModels
                 Part(-side,new Color("#514337"));
                 Bar(mesh,new(side*.25f,.07f,.57f),new(side*.25f,.85f,.54f),.17f,white);
             }
-            else Bar(mesh,new(side*.15f,.08f,0),new(side*.12f,.85f,0),.23f,white);
+            else Bar(mesh,new(side*.135f,.068f,0),new(side*.115f,.85f,0),.192f,white);
             Part(0);
-            Bar(mesh,new(side*.26f,1.29f+seat,.01f),new(side*.31f,.99f+seat,.26f),.19f,white);
+            Bar(mesh,new(side*.225f,1.295f+seat,.01f),new(side*.284f,.99f+seat,.26f),.162f,white);
         }
         Part(0);
-        Loft(mesh,[(.64f+seat,.33f,.22f),(.95f+seat,.26f,.23f),(1.38f+seat,.37f,.25f)],white,facets:5);
+        Loft(mesh,[(.65f+seat,.284f,.198f),(.956f+seat,.221f,.177f),(1.415f+seat,.297f,.189f)],white,facets:5);
         Part(0,new Color("#c68e66"));
-        Loft(mesh,[(1.4f+seat,.13f,.14f),(1.59f+seat,.20f,.18f),(1.72f+seat,.18f,.15f)],white,facets:5);
+        Loft(mesh,[(1.403f+seat,.079f,.081f),(1.546f+seat,.127f,.138f),(1.703f+seat,.127f,.139f)],white,facets:5);
         Part(0,rig is UnitView.Rig.Bow or UnitView.Rig.Rider?null:Steel);
-        Loft(mesh,[(1.64f+seat,.22f,.23f),(1.85f+seat,.135f,.14f)],white,facets:5);
+        Loft(mesh,[(1.64f+seat,.177f,.198f),(1.835f+seat,.097f,.112f)],white,facets:5);
         switch(rig)
         {
             case UnitView.Rig.Spear:

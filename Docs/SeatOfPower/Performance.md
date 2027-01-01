@@ -1,5 +1,48 @@
 # The Seat of Power • Windows verification
 
+## 0.18.6 Windows release
+
+[Citizens and soldiers](Playing.md#citizens-and-soldiers) use shared, indexed meshes for close views. The lighting follows the motion of distant soldiers using normals attached to their joints. The four crowd meshes still use 452 vertices and 632 triangles in total. The existing distance thresholds and level of detail settings stay in effect.
+
+### Matched graphics runs
+
+The Windows x64 builds ran in alternating order on a Radeon RX 5700 XT at 1280×800 with a 60 FPS cap, muted audio and synthetic pointer events. Each run lasted 14 seconds and used a moving camera, a staged battle and an existing graphics cache. The same headless release check ran in the background for both builds. The last two rows used 2,500 troops on each side, reached 5,005 visible people and sustained 3.99× simulation speed.
+
+| Scene | Version | Mean FPS | 95th percentile frame | Longest frame | Frames over 50 ms | 95th percentile input to committed draw |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1,000 citizens, High, 1× | 0.18.5 | 59.73 | 16.69 ms | 52.31 ms | 1 | 4.07 ms |
+| 1,000 citizens, High, 1× | 0.18.6 | 59.74 | 16.69 ms | 48.77 ms | 0 | 4.53 ms |
+| 1,000 citizens, Ultra, 1× | 0.18.5 | 59.64 | 16.69 ms | 50.55 ms | 1 | 4.18 ms |
+| 1,000 citizens, Ultra, 1× | 0.18.6 | 59.58 | 16.69 ms | 51.99 ms | 2 | 4.00 ms |
+| 5,000 troops, High, 4× | 0.18.5 | 56.91 | 23.27 ms | 94.37 ms | 4 | 31.04 ms |
+| 5,000 troops, High, 4× | 0.18.6 | 58.26 | 21.97 ms | 82.33 ms | 3 | 22.32 ms |
+
+The results show similar steady frame times on this machine. A single pair of short runs cannot establish a speedup. The input measurement covers the game's response through draw submission. Physical mouse latency, monitor refresh and GPU execution time remain unmeasured.
+
+The first camera passes showed stalls. High peaked at 648 ms on 0.18.5 and 1,172 ms on 0.18.6. Ultra peaked at 487 ms and 810 ms respectively. The 0.18.6 first runs overlapped other tests, including compilation, so those peaks do not isolate the effect of the new models. Neither game maintained a constant 60 FPS in the 4× battle.
+
+### Final runs without other game tests
+
+The installed 0.18.6 build repeated the same camera paths after the other checks finished. The 1× runs had no frames over 50 ms. The first 4× run had three, including a 76.51 ms frame.
+
+| Scene | Mean FPS | 95th percentile frame | Longest frame | Frames over 50 ms | 95th percentile input to committed draw |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1,000 citizens, High, 1× | 59.74 | 16.71 ms | 47.07 ms | 0 | 3.61 ms |
+| 1,000 citizens, Ultra, 1× | 59.77 | 16.71 ms | 49.96 ms | 0 | 4.34 ms |
+| 5,000 troops, High, 4×, first repeat | 58.59 | 21.19 ms | 76.51 ms | 3 | 16.42 ms |
+| 5,000 troops, High, 4×, second repeat | 58.72 | 21.77 ms | 48.87 ms | 0 | 19.46 ms |
+
+### Reproducing the scene
+
+Use a disposable Windows profile. For the Ultra pass, change the preset to 3. For the large battle, use preset 2, replace `--speed=1 --citizens=1000` with `--speed=4 --citizens=5000 --field-size=2500` and choose a separate output file.
+
+```powershell
+$game = '.tools/seat-0186-final/SOVEREIGN.console.exe'
+& $game --windowed --resolution 1280x800 --audio-driver Dummy -- --frame-benchmark --benchmark-camera-path --benchmark-continuous --seconds=14 --speed=1 --citizens=1000 --benchmark-battle --benchmark-input --benchmark-preset=2 "--output=$PWD/high.json"
+```
+
+The [4× headless replays](Testing.md#0186-windows-release) reproduced the prior version’s [320-tick battle](PlayerSpeeds0181.csv) and [960-tick campaign](#0183-windows-release) results. The battle reached 5,003 visible people. Both campaign runs reached the same final state with pointer intervals of 10 and 11 frames.
+
 ## 0.18.5 Windows release
 
 [Play 0.18.5](../../Play%20SOVEREIGN%200.18.5.cmd) to use the [new lighting and materials](Playing.md#lighting-and-materials). The opening draw now prepares shared tree and character models and the materials for armour, cloth and ground shadows. The game still selects the visible models by distance.

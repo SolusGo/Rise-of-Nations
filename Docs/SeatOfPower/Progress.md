@@ -1,8 +1,8 @@
-# The Seat of Power · 0.18.5
+# The Seat of Power · 0.18.6
 
-[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#0185-windows-release)
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#0186-windows-release)
 
-0.18.5 improves [lighting and materials](Playing.md#lighting-and-materials). The [implementation directive](Directive.md) tracks individual acceptance criteria. The remaining economic, presentation and timing work is recorded here for follow-up patches. Earlier installations and preview campaigns stay separate.
+0.18.6 updates [citizens and soldiers](Playing.md#citizens-and-soldiers) and keeps the [lighting and materials](Playing.md#lighting-and-materials) from 0.18.5. See the [Windows measurements](Performance.md#0186-windows-release). The [implementation directive](Directive.md) tracks individual acceptance criteria. The remaining economic, presentation and timing work is recorded here for follow-up patches. Earlier installations and preview campaigns stay separate.
 
 ## G0 baseline
 

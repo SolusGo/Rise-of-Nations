@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.6 · Citizens and soldiers
+
+* Citizens have more natural proportions, shaped faces, hair, hands and boots. Cloth gathers at the waist and follows the shape of the shoulders and arms.
+* Workers wear creased caps, broad straw hats, fitted aprons and leather bags. Axes have flared edges, picks taper to a point and sickles curve around the grain.
+* Soldiers wear lined hoods, crested helmets and overlapping shoulder plates. Look for a curved rim and raised boss on the shield.
+* Distant ranks use the same geometry budget as before. As soldiers move, the light follows their stride, aim and weapon swings. Set **Performance → Citizen detail** to **High** or **Ultra** for the closest view.
+
 ## 0.18.5 · Lighting and materials
 
 * On **High** and **Ultra**, soft contact shadows ground buildings and people, cloud shadows drift across the landscape, and nearby lanterns and occupied windows light the street after dark.

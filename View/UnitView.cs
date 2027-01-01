@@ -244,11 +244,11 @@ internal sealed partial class UnitView
     private readonly Batch _plume, _bag, _cartridges, _bedroll, _sash;
     private readonly Batch[] _single;
     private static readonly Color Boot = new("#433631"), Trouser = new("#58524a"), String = new("#c8bb9b");
-    private static readonly Color[] WorkerCloth = [new("#b9a383"), new("#72847a"), new("#a17e68"), new("#77879a"), new("#c8b78b")];
+    private static readonly Color[] WorkerCloth = [new("#c8b89d"), new("#739286"), new("#a55f48"), new("#718596"), new("#b68f60")];
     private static readonly Color Uniform = new("#3b4650"), CapTrim = new("#d0ad71");
     private static readonly Color AshWood = new("#ae7546"), Hide = new("#75472f"), Flint = new("#c3c9bf");
     private static readonly Color[] Skin = Enumerable.Range(0, 7)
-        .Select(i => new Color("#e7c39c").Lerp(new Color("#8c593c"), i / 8f)).ToArray();
+        .Select(i => new Color("#efc7a6").Lerp(new Color("#985c43"), i / 8f)).ToArray();
     private static readonly Color[] Hair = Enumerable.Range(0, 6)
         .Select(i => new Color("#422e26").Lerp(new Color("#bd8758"), i / 6f)).ToArray();
     private float _time;
@@ -309,7 +309,7 @@ internal sealed partial class UnitView
         dust.SetShaderParameter("grain", SurfaceDetail.Tile);
         _dust = new(root, new QuadMesh { Size = Vector2.One }, true, dust);
         _limb = new(root, new CylinderMesh { TopRadius = .43f, BottomRadius = .5f, Height = 1, RadialSegments = 7, Rings = 0 });
-        _hand = new(root, new SphereMesh { Radius = .5f, Height = 1, RadialSegments = 7, Rings = 3 });
+        _hand = new(root, UnitModels.Hand());
         _boot = new(root, new BoxMesh { Size = Vector3.One });
         _shield = new(root, UnitModels.Shield()); _sword = new(root, UnitModels.Blade(false), material:steel);
         _knife = new(root, UnitModels.Blade(true), material:steel);
@@ -924,7 +924,7 @@ internal sealed partial class UnitView
             new Vector3(shift, 1.03f + bob, .075f * contact - .08f * cut + lunge));
 
         Color banner = _nations.Color(citizen.Nation);
-        Color cloth = citizen.Unit is null ? banner.Lerp(WorkerCloth[citizen.Id % WorkerCloth.Length], .35f + citizen.Id % 3 * .11f)
+        Color cloth = citizen.Unit is null ? banner.Lerp(WorkerCloth[citizen.Id % WorkerCloth.Length], .54f + citizen.Id % 3 * .12f)
             : banner.Lerp(Uniform, .22f + citizen.Id % 5 * .09f);
         Color skin = Skin[citizen.Id % Skin.Length];
         _body.Put(chest, cloth);
@@ -933,9 +933,9 @@ internal sealed partial class UnitView
         {
             _head.Put(chest * Offset(0, .59f, .015f), skin);
             var strideOffset = twist * .24f;
-            _limb.Put(root * new Transform3D(Basis.Identity.Scaled(new Vector3(.22f, .88f, .23f)),
+            _limb.Put(root * new Transform3D(Basis.Identity.Scaled(new Vector3(.183f, .88f, .185f)),
                 new Vector3(-.14f, .47f, strideOffset)), Trouser);
-            _limb.Put(root * new Transform3D(Basis.Identity.Scaled(new Vector3(.22f, .88f, .23f)),
+            _limb.Put(root * new Transform3D(Basis.Identity.Scaled(new Vector3(.183f, .88f, .185f)),
                 new Vector3(.14f, .47f, -strideOffset)), Trouser);
             if (citizen.Field is {Captor:>=0} || state.Loader>.08f) return;
             if(FieldGun(citizen))
@@ -1004,8 +1004,8 @@ internal sealed partial class UnitView
         else if (citizen.Unit is UnitKind.Militia or UnitKind.Clubman)
         {
             _hair.Put(head, Hair[citizen.Id % Hair.Length]);
-            if (citizen.Unit == UnitKind.Militia) _cap.Put(head * Offset(0, .20f, 0), banner);
-            else Segment(head, new(0,.072f,0), new(0,.121f,0), .434f, banner.Lightened(.14f));
+            if (citizen.Unit == UnitKind.Militia) _cap.Put(head * Offset(0, .125f, 0), banner);
+            else Segment(head, new(0,.06f,0), new(0,.086f,0), .288f, banner.Lightened(.14f));
         }
         else if (scout || citizen.Unit is UnitKind.Archer or UnitKind.FlagBearer or UnitKind.Slinger)
         {
@@ -1022,9 +1022,9 @@ internal sealed partial class UnitView
         {
             _hair.Put(head, Hair[citizen.Id % Hair.Length]);
             if (citizen.Adult && (product == Resource.Food || carrying && citizen.CargoKind == Resource.Food))
-                _sunHat.Put(head * Offset(0,.20f,0), Colors.White);
+                _sunHat.Put(head * Offset(0,.125f,0), Colors.White);
             else if (citizen.Adult && citizen.Id % 4 != 1)
-                _cap.Put(head * Offset(0, .20f, 0), cloth.Lerp(CapTrim, .57f));
+                _cap.Put(head * Offset(0, .125f, 0), cloth.Lerp(CapTrim, .57f));
             if (labor || citizen.Cargo > 0)
                 _apron.Put(chest, Colors.White);
         }
@@ -1106,9 +1106,9 @@ internal sealed partial class UnitView
         float rise = lift * (.176f + .14f * pose.Run) + .068f * push;
         z -= lift * (1-swing) * pose.Run * .32f;
         var ankle = new Vector3(x, .112f + slope + rise, z);
-        var hip = new Vector3(side * .13f + shift, .88f + bob, -.026f - side * .076f * Mathf.Cos(pose.Stride) * pose.Pace + lunge * .67f);
+        var hip = new Vector3(side * .113f + shift, .88f + bob, -.026f - side * .076f * Mathf.Cos(pose.Stride) * pose.Pace + lunge * .67f);
         Vector3 knee = Joint(hip, ankle, new Vector3(side * (.11f + pose.Ready * .23f), 0, 1), .42f);
-        Segment(root, hip, knee, .215f, Trouser);
+        Segment(root, hip, knee, .18f, Trouser);
         if (_fine)
         {
             _gaiter.Put(root * Along(ankle, knee), Colors.White);
@@ -1116,9 +1116,9 @@ internal sealed partial class UnitView
         }
         else
         {
-            Segment(root, knee, ankle, .172f, Boot.Lightened(.08f));
+            Segment(root, knee, ankle, .146f, Boot.Lightened(.08f));
             _boot.Put(root * new Transform3D(new Basis(Vector3.Right, roll) *
-                Basis.Identity.Scaled(new Vector3(.18f, .15f, .31f)), ankle + new Vector3(0, -.033f, .048f)), Boot);
+                Basis.Identity.Scaled(new Vector3(.156f, .14f, .298f)), ankle + new Vector3(0, -.033f, .048f)), Boot);
         }
     }
 
@@ -1563,7 +1563,7 @@ internal sealed partial class UnitView
 
     private void Arm(Transform3D chest, int side, Vector3 hand, Color cloth, Color skin, bool fight, UnitKind? role)
     {
-        var shoulder = new Vector3(side * .26f, .28f, -.016f);
+        var shoulder = new Vector3(side * .225f, .28f, -.016f);
         Vector3 elbow = Joint(shoulder, hand, new Vector3(side * .77f, -1, fight ? -.40f : .13f), .379f);
         if (_fine)
         {
@@ -1572,9 +1572,9 @@ internal sealed partial class UnitView
             if (role == UnitKind.Infantry) _pauldron.Put(upper, Colors.White);
             if (role is not null) _vambrace.Put(chest * Along(hand, elbow), Colors.White);
         }
-        else Segment(chest, shoulder, elbow, .19f, cloth.Darkened(.08f));
-        Segment(chest, elbow, hand, .139f, skin.Darkened(.07f));
-        _hand.Put(chest * new Transform3D(Basis.Identity.Scaled(new(.139f,.157f,.138f)), hand),
+        else Segment(chest, shoulder, elbow, .166f, cloth.Darkened(.08f));
+        Segment(chest, elbow, hand, .108f, skin.Darkened(.07f));
+        _hand.Put(chest * new Transform3D(side < 0 ? new Basis(Vector3.Left, Vector3.Up, Vector3.Forward) : Basis.Identity, hand),
             role is not null ? Boot.Lightened(.13f) : skin);
     }
 

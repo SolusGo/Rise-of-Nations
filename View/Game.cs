@@ -3463,6 +3463,7 @@ public sealed partial class Game : Node
             }
             if (args.Contains("--levy-detail")) StageLevyDetail();
             if (args.Contains("--unit-detail")) StageUnitDetail();
+            if (args.Contains("--portrait-detail")) StagePortraitDetail();
             if (args.Contains("--combat-detail"))
             {
                 actors = StageCombat(args.Contains("--field-gun") ? "industrial-artillery" :

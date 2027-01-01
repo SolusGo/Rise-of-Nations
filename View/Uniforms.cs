@@ -4,94 +4,98 @@ namespace Sovereign.View;
 
 internal static partial class UnitModels
 {
-    // Fitted boot around the ankle origin. The longer toe extends along +Z.
-    public static Mesh Footwear(bool close = false) => Mesh(mesh =>
+    // Local +Z points to the toes. Keep the same heel height for foot planting.
+    public static Mesh Footwear(bool close = false) => Mesh(s =>
     {
-        (float Y, float X, float Z, float Offset)[] bands =
-        [
-            (-.105f,.098f,.172f,.056f), (-.071f,.104f,.178f,.057f),
-            (-.012f,.096f,.161f,.049f), (.045f,.090f,.1f,-.002f),
-            (.094f,.092f,.092f,-.005f)
-        ];
-        int facets = close ? 18 : 10;
-        Vector3 At(int layer, int i)
-        {
-            float a = (i+.5f)*Mathf.Tau/facets;
-            var band = bands[layer];
-            return new(MathF.Sin(a)*band.X, band.Y, band.Offset + MathF.Cos(a)*band.Z);
-        }
-        for (int i = 0; i < facets; i++)
-        {
-            for (int k = 1; k < bands.Length; k++)
-            {
-                var tone = k == 1 ? new Color("#372820") : k == 3 ? Leather : Leather.Darkened(.19f);
-                Art.Triangle(mesh, At(k-1,i), At(k,i+1), At(k-1,i+1), tone);
-                Art.Triangle(mesh, At(k-1,i), At(k,i), At(k,i+1), tone);
-            }
-            Art.Triangle(mesh, new(0,-.105f,0), At(0,i), At(0,i+1), Leather.Darkened(.44f));
-            Art.Triangle(mesh, new(0,.094f,0), At(4,i+1), At(4,i), Leather);
-        }
-        Box(mesh, new(.157f,.025f,.05f), new(0,.029f,.094f), Leather.Darkened(.42f), new Basis(Vector3.Right,.42f));
+        int n=close?12:8;
+        Shell(s,n,[new(-.105f,.075f,.153f,.049f),new(-.081f,.081f,.158f,.051f)],
+            Leather.Darkened(.59f),baseCap:true);
+        Shell(s,n,[new(-.082f,.081f,.158f,.051f,Value:.7f),new(-.055f,.082f,.154f,.052f),
+            new(-.029f,.078f,.139f,.046f,Value:.93f),new(.005f,.074f,.103f,.008f),
+            new(.057f,.071f,.077f,-.004f,Value:.8f),new(.095f,.078f,.079f,-.008f)],
+            Leather.Darkened(.13f),(p,a,j)=>p+Vector3.Up*((j is 1 or 2)?.012f*MathF.Cos(a):0),true);
+        if(close)
+            for(int i=0;i<3;i++)
+                Tape(s,[new(-.049f,.029f-i*.014f,.057f+.024f*i),new(0,.034f-i*.013f,.085f+.024f*i),
+                    new(.05f,.029f-i*.014f,.057f+.024f*i)],.011f,Canvas.Darkened(.48f),Vector3.Up);
     });
 
     // All the other limb meshes span [-.5,.5] with the upper joint at +Y.
-    public static Mesh Gaiter(bool close = false) => Mesh(mesh =>
+    public static Mesh Gaiter(bool close = false) => Mesh(s =>
     {
-        Loft(mesh, [(-.52f,.078f,.077f),(-.20f,.084f,.081f),(.24f,.112f,.112f),(.49f,.096f,.097f)], Leather.Darkened(.25f), false, close ? 16 : 8);
-        Loft(mesh, [(.19f,.116f,.117f),(.29f,.125f,.126f),(.39f,.12f,.12f)], Leather, false, 8);
-        Loft(mesh, [(-.23f,.091f,.091f),(-.16f,.091f,.091f)], Leather, false, 8);
+        int n=close?10:7;
+        Shell(s,n,[new(-.52f,.061f,.066f),new(-.25f,.066f,.061f,Value:.72f),
+            new(-.16f,.071f,.07f),new(.147f,.087f,.094f),new(.332f,.091f,.091f,Value:.85f),
+            new(.504f,.078f,.079f)],Leather.Darkened(.22f),crown:true);
+        Shell(s,n,[new(.26f,.095f,.097f),new(.354f,.099f,.098f)],Leather);
+        Shell(s,n,[new(-.218f,.073f,.074f),new(-.157f,.075f,.076f)],Leather.Darkened(.08f));
     });
 
-    public static Mesh Sleeve(bool close = false) => Mesh(mesh =>
+    public static Mesh Sleeve(bool close = false) => Mesh(s =>
     {
-        Loft(mesh, [(-.53f,.082f,.084f),(-.25f,.089f,.09f),(.15f,.12f,.116f),(.46f,.106f,.11f),(.63f,.073f,.075f)], Colors.White, false, close ? 16 : 8);
-        Loft(mesh, [(-.47f,.091f,.094f),(-.32f,.098f,.101f)], new Color("#c4a77e"), false, 8);
+        int n=close?10:6;
+        Shell(s,n,[new(-.579f,.064f,.064f,Value:.79f),new(-.386f,.081f,.083f),
+            new(-.306f,.078f,.083f,Value:.76f),new(-.258f,.089f,.089f),new(.08f,.094f,.1f),
+            new(.44f,.094f,.1f),new(.583f,.084f,.089f),new(.69f,.043f,.044f)],
+            Colors.White,(p,a,j)=>p+Vector3.Up*(.026f*MathF.Sin(3*a+j)),true,
+            shading:(a,j)=>.92f+.07f*MathF.Sin(a*5+.65f*j));
+        Shell(s,n,[new(-.516f,.076f,.076f),new(-.421f,.084f,.085f)],new("#ceb793"));
     });
 
-    public static Mesh Bracer() => Mesh(mesh =>
+    public static Mesh Bracer() => Mesh(s =>
     {
-        Loft(mesh, [(-.38f,.07f,.07f),(.17f,.087f,.086f),(.33f,.087f,.084f)], Leather.Darkened(.17f), false, 8);
-        Loft(mesh, [(-.37f,.077f,.077f),(-.29f,.078f,.078f)], Brass, false, 8);
-        Loft(mesh, [(.20f,.092f,.092f),(.28f,.092f,.092f)], Brass, false, 8);
+        Shell(s,8,[new(-.368f,.057f,.061f,Value:.8f),new(.092f,.066f,.074f),new(.33f,.071f,.072f)],Leather);
+        Shell(s,8,[new(-.364f,.06f,.064f),new(-.3f,.062f,.066f)],Brass);
+        Shell(s,8,[new(.217f,.074f,.076f),new(.29f,.075f,.077f)],Brass);
     });
 
-    public static Mesh Pauldron() => Mesh(mesh =>
+    public static Mesh Pauldron() => Mesh(s =>
     {
-        Loft(mesh, [(-.03f,.144f,.153f),(.19f,.152f,.157f),(.54f,.132f,.149f),(.72f,.10f,.107f),(.82f,.055f,.067f)], Steel);
-        Loft(mesh, [(.1f,.159f,.161f),(.18f,.161f,.164f)], Iron);
-        Loft(mesh, [(-.07f,.149f,.153f),(.01f,.15f,.155f)], Brass);
-    });
-
-    public static Mesh SunHat(bool close = false) => Mesh(mesh =>
-    {
-        var straw = new Color("#e8bb72");
-        Loft(mesh, [(-.071f,.326f,.315f),(-.047f,.335f,.314f),(.002f,.21f,.191f),
-            (.096f,.18f,.171f),(.121f,.138f,.131f)], straw, false, close ? 28 : 14);
-        Loft(mesh, [(-.014f,.226f,.204f),(.03f,.208f,.186f)], Leather, false, close ? 28 : 14);
-        Loft(mesh, [(-.073f,.333f,.316f),(-.06f,.34f,.321f)], new Color("#a87544"), false, close ? 28 : 14);
-    });
-
-    public static Mesh Mantle() => Mesh(mesh =>
-    {
-        const int n = 12;
-        float[] levels = [0,.21f,.43f,.65f,.86f,.93f,.958f,1];
-        Vector3 Fold(float t, int i)
+        // Overlapping lames follow the upper arm as a single joint.
+        for(int i=0;i<3;i++)
         {
-            float u = i/(float)n * 2 - 1;
-            float y = .315f - t * (.99f - .11f * u*u + .018f * MathF.Cos(7*u));
-            float z = -.245f + .122f * u*u - .174f*t - .048f*MathF.Sin(t*2.2f)
-                + .038f * MathF.Cos(i*2.05f + t*1.24f);
-            return new(u * (.25f + .16f*t), y, z);
+            float y=-.06f+i*.214f, r=.111f+i*.009f;
+            Shell(s,8,[new(y,r,r+.009f,Value:.78f),new(y+.177f,r+.003f,r+.011f),
+                new(y+.251f,r-.012f,r,Value:.76f)],Steel.Lightened(.16f));
         }
-        for (int i = 0; i < n; i++)
-        for (int k = 1; k < levels.Length; k++)
+        Shell(s,8,[new(.53f,.131f,.135f),new(.68f,.104f,.108f),new(.78f,.047f,.053f)],Iron,crown:true);
+        Shell(s,8,[new(-.092f,.117f,.124f),new(-.012f,.117f,.124f)],Brass);
+    });
+
+    public static Mesh Hand() => Mesh(s =>
+    {
+        // Bent fingers, palm and thumb in one silhouette around the grip.
+        Shell(s,5,[new(-.068f,.027f,.033f,.008f,Value:.72f),new(-.042f,.047f,.052f,.007f),
+            new(.012f,.051f,.061f,.005f),
+            new(.068f,.03f,.035f,-.007f)],Colors.White,crown:true,baseCap:true);
+        Shell(s,4,[new(-.021f,.014f,.016f,.044f,-.031f),new(.034f,.024f,.026f,.022f,-.028f)],new("#e6d6ca"),crown:true);
+    });
+
+    public static Mesh SunHat(bool close = false) => Mesh(s =>
+    {
+        int n=close?22:12;
+        Color straw=new("#d5a561");
+        Shell(s,n,[new(-.087f,.279f,.291f,Value:.63f),new(-.075f,.284f,.296f),
+            new(-.044f,.226f,.231f,Value:.92f),new(-.021f,.146f,.164f,Value:.77f),
+            new(.049f,.132f,.136f),new(.079f,.114f,.121f),new(.088f,.064f,.075f,Value:.89f)],
+            straw,(p,a,j)=>p+Vector3.Up*((j<3?.019f:.004f)*MathF.Sin(3*a+.8f)),true,
+            shading:(a,j)=>.96f+.039f*MathF.Cos(a*9));
+        Shell(s,n,[new(-.034f,.152f,.169f),new(.003f,.145f,.16f,Value:.77f)],Leather);
+    });
+
+    public static Mesh Mantle() => Mesh(s =>
+    {
+        const int n=12;
+        float[] levels=[1,.974f,.944f,.86f,.65f,.43f,.21f,0];
+        Patch(s,n,levels.Length,(i,j)=>
         {
-            var a = Fold(levels[k-1],i); var b = Fold(levels[k-1],i+1);
-            var c = Fold(levels[k],i); var d = Fold(levels[k],i+1);
-            Color color = k == 6 ? new("#f8cc7c") : i%3 == 0 ? new("#c9ced3") : Colors.White;
-            Art.Triangle(mesh, a,c,b,color);
-            Art.Triangle(mesh, b,c,d,color);
-        }
+            float u=1-2f*i/n, t=levels[j];
+            float drape=MathF.Cos(u*11+t*1.04f);
+            float y=.313f-t*(.995f-.107f*u*u+.024f*drape);
+            float z=-.185f+.102f*u*u-.211f*t-.051f*MathF.Sin(t*2.2f)+.04f*drape;
+            var color=j is 1 or 2 ? new Color("#ebc27f") : Colors.White;
+            return new(new Vector3(u*(.212f+.14f*t),y,z),color.Darkened(.096f+.083f*drape));
+        });
     });
 
     public static ShaderMaterial MovingCloth() => new() { Shader = new Shader { Code = """

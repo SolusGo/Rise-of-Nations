@@ -4,15 +4,17 @@ SOVEREIGN is an original real-time nation-building strategy game for Windows. Go
 
 [See the housing preview, towns, coasts and character animations](Docs/Graphics/README.md) · [Patch notes](CHANGELOG.md)
 
-**[Play SOVEREIGN](Play%20SOVEREIGN.cmd)** · [Play v0.18.5](Play%20SOVEREIGN%200.18.5.cmd) · [Play v0.18.4](Play%20SOVEREIGN%200.18.4.cmd) · [Play v0.18.3](Play%20SOVEREIGN%200.18.3.cmd) · [Play v0.18.2](Play%20SOVEREIGN%200.18.2.cmd) · [Play v0.18.1](Play%20SOVEREIGN%200.18.1.cmd) · [Play v0.18.0](Play%20SOVEREIGN%200.18.0.cmd) · [Play v0.15.6](Play%20SOVEREIGN%200.15.6.cmd) · [Play v0.15.5](Play%20SOVEREIGN%200.15.5.cmd) · [Play v0.15.4](Play%20SOVEREIGN%200.15.4.cmd) · [Play v0.15.3](Play%20SOVEREIGN%200.15.3.cmd) · [Play v0.15.2](Play%20SOVEREIGN%200.15.2.cmd) · [Play v0.15.1](Play%20SOVEREIGN%200.15.1.cmd) · [Play v0.15.0](Play%20SOVEREIGN%200.15.0.cmd) · [Battlefield Command](BATTLEFIELD_STATUS.md) · [Frame pacing](PACING.md) · [Command & Control](COMMAND_CONTROL.md) · [Larger maps](#play) · [103 nation presets](Docs/NationPresets.md) · [Levies](#recruiting-without-gold) · [The Untamed World](Docs/Untamed/README.md) · [Auto work and the new interface](Docs/Graphics/Command/README.md) · [50 new architecture styles](Docs/Architecture/README.md) · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
+**[Play SOVEREIGN](Play%20SOVEREIGN.cmd)** · [Play v0.18.6](Play%20SOVEREIGN%200.18.6.cmd) · [Play v0.18.5](Play%20SOVEREIGN%200.18.5.cmd) · [Play v0.18.4](Play%20SOVEREIGN%200.18.4.cmd) · [Play v0.18.3](Play%20SOVEREIGN%200.18.3.cmd) · [Play v0.18.2](Play%20SOVEREIGN%200.18.2.cmd) · [Play v0.18.1](Play%20SOVEREIGN%200.18.1.cmd) · [Play v0.18.0](Play%20SOVEREIGN%200.18.0.cmd) · [Play v0.15.6](Play%20SOVEREIGN%200.15.6.cmd) · [Play v0.15.5](Play%20SOVEREIGN%200.15.5.cmd) · [Play v0.15.4](Play%20SOVEREIGN%200.15.4.cmd) · [Play v0.15.3](Play%20SOVEREIGN%200.15.3.cmd) · [Play v0.15.2](Play%20SOVEREIGN%200.15.2.cmd) · [Play v0.15.1](Play%20SOVEREIGN%200.15.1.cmd) · [Play v0.15.0](Play%20SOVEREIGN%200.15.0.cmd) · [Battlefield Command](BATTLEFIELD_STATUS.md) · [Frame pacing](PACING.md) · [Command & Control](COMMAND_CONTROL.md) · [Larger maps](#play) · [103 nation presets](Docs/NationPresets.md) · [Levies](#recruiting-without-gold) · [The Untamed World](Docs/Untamed/README.md) · [Auto work and the new interface](Docs/Graphics/Command/README.md) · [50 new architecture styles](Docs/Architecture/README.md) · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
 
 Choose **Food · Standard** in the nation designer to set wildlife, seasons and food management. In a new campaign, click the **Food** tile for hunting grounds, crops, herds, processing and supplies. Older saves keep Classic rules. [Read the validation report](UNTAMED_STATUS.md).
 
 Open **Nation designer → Identity → Architecture** to browse 57 styles, turn the models or preview a different Age. Choose **Progression** in the designer to pick a starting Age, a ceiling or Timeless. Keep old saves in separate slots.
 
-## The Seat of Power · 0.18.5
+## The Seat of Power · 0.18.6
 
 [Player guide](Docs/SeatOfPower/Playing.md) · [Progress and known limits](Docs/SeatOfPower/Progress.md) · [Government coverage](Docs/SeatOfPower/Coverage.csv) · [Verification](Docs/SeatOfPower/Testing.md)
+
+**Patch 0.18.6** gives [citizens and soldiers](Docs/SeatOfPower/Playing.md#citizens-and-soldiers) more natural proportions and softer contours. Zoom in to see faces under hoods and helmets, cloth gathered at belts, overlapping armour plates and the curved edges of tools and shields.
 
 **Patch 0.18.5** adds [lighting and materials](Docs/SeatOfPower/Playing.md#lighting-and-materials). Zoom in on **High** or **Ultra** to see cloud shadows cross a field, lanterns light up a street and waves break against the shore. The new settings keep the existing save format and campaign library.
 
@@ -84,7 +86,7 @@ All 765 governments have opening decisions. Filter by **New in 0.16.2** for 486 
 
 ## Build and run on Windows
 
-**Windows x64 package** · Extract the entire archive to one folder and start **SOVEREIGN.exe**. Keep the executable, resource pack and runtime directory together. In an installed checkout, **Play SOVEREIGN.cmd** and **Play Ages of Humanity.cmd** open the official 0.18.5 build in `.tools/seat-0185-final`. The [versioned launcher](Play%20SOVEREIGN%200.18.5.cmd) checks that installation explicitly. Earlier launchers still open their respective versions.
+**Windows x64 package** · Extract the entire archive to one folder and start **SOVEREIGN.exe**. Keep the executable, resource pack and runtime directory together. In an installed checkout, **Play SOVEREIGN.cmd** and **Play Ages of Humanity.cmd** open the official 0.18.6 build in `.tools/seat-0186-final`. The [versioned launcher](Play%20SOVEREIGN%200.18.6.cmd) checks that installation explicitly. Earlier launchers still open their respective versions.
 
 Select a completed building that you own, choose **Demolish**, review the losses and click **Confirm demolition**. This clears the site without a refund. For a foundation, choose **Cancel site** instead. With soldiers selected, **F12** opens Battlefield Command. **F9** opens Army for officer appointments, specialist weapons, rules, reserves and saved deployment plans. **F10** switches to the field lens and back. See the [field manual](BATTLEFIELD_STATUS.md) or open **Menu → Performance → Frame diagnostics and recording** to inspect spikes.
 

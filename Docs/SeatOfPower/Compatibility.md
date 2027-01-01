@@ -1,6 +1,8 @@
-# 0.18.5 Windows compatibility
+# 0.18.6 Windows compatibility
 
-The [official launcher](../../Play%20SOVEREIGN.cmd) opens `.tools/seat-0185-final` with the standard Windows campaign library and save format 31. The previous releases and development profiles remain in their own installation folders. See [Open a checkpoint](Playing.md#open-a-checkpoint) for continuing a preview campaign and [Shared designs](../NationPresets.md#shared-designs-on-windows) for personal nations.
+The [official launcher](../../Play%20SOVEREIGN.cmd) opens `.tools/seat-0186-final` with the standard Windows campaign library and save format 31. The previous releases and development profiles remain in their own installation folders. See [Open a checkpoint](Playing.md#open-a-checkpoint) for continuing a preview campaign and [Shared designs](../NationPresets.md#shared-designs-on-windows) for personal nations.
+
+The [0.18.6 release](Testing.md#0186-windows-release) updates [citizens and soldiers](Playing.md#citizens-and-soldiers). Existing 0.18.5 campaigns open in the regular library. The [0.18.5 launcher](../../Play%20SOVEREIGN%200.18.5.cmd) remains available if you retain that installation.
 
 The [0.18.5 release](Testing.md#0185-windows-release) changes rendering. It keeps the simulation and save format from 0.18.4. The [0.18.4 launcher](../../Play%20SOVEREIGN%200.18.4.cmd) remains available in installations that retain that version.
 
