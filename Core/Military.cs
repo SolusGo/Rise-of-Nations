@@ -785,6 +785,7 @@ public sealed partial class Simulation
         if (removed.Any(site => site.Complete && ChangesTravel(site))) State.RoadRevision++;
         foreach (var site in removed)
         {
+            _workerRallies.Remove(site.Id);
             State.Buildings.Remove(site.Id);
             _deliveryNextId = -1;
             if(site.Kind==BuildingKind.House && (uint)site.Nation<State.Nations.Count && State.Nations[site.Nation].Seat.Number==736)

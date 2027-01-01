@@ -69,6 +69,28 @@ $report | Set-Content -Encoding utf8 Docs/SeatOfPower/Coverage.csv
 
 Use the Windows Desktop preset in the existing Godot .NET 4.4.1 editor. In an isolated staging directory include the same Core, View, Data, Audio, scenes and resource imports as the original project. Keep development packages in new versioned locations. Keep the original export template directory available to the editor. Run the resulting console executable with a disposable profile for `--headless --audio-driver Dummy -- --smoke`. Check its log for both a success message and errors. A package must include the console and graphical executables, pack, Sovereign.dll, GodotSharp.dll, coreclr.dll and runtime settings. Match exported input hashes against working sources. The C# compiler can fail while the exporter still produces a pack and executable. Do not rely on export exit status alone.
 
+## 0.18.12 Windows release
+
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.12](../../Play%20SOVEREIGN%200.18.12.cmd) use the standard campaign library. Save format 31 is unchanged.
+
+The Godot 4.4.1 .NET Windows x64 export matched 1,821 source inputs. The pack contains 1,430 resources. All 189 installed files in `.tools/seat-01812-final` matched the ZIP.
+
+| File | SHA-256 |
+| --- | --- |
+| SOVEREIGN-0.18.12-Windows-x64.zip | `DE492D8D0E51DC9EBC1AE719F413B5B2A528B9142A0AF1C757B4DB00D4BC316E` |
+| SOVEREIGN.exe | `00B78800DEF67EFEBF60AA3CDFB52C9F8D2DF89E5AD6096E95D7F8AA8A06606F` |
+| SOVEREIGN.pck | `242FF0C8FB5097C7D3F77C0BEBA973713169D9332ED8027D4686A4313F717E4F` |
+| Sovereign.dll | `8C688760B6450E11665E3D6019E425B95FE5DF9B5E08F2FAB013F9A1B3275398` |
+
+Verification used temporary profiles and synthetic campaigns.
+
+* `--smoke --setup-check` checked fully transparent, translucent and opaque pixels, thumbnails, the original PNG and campaign setup recall.
+* `--smoke --rally-check` checked setting, pausing, resuming and clearing a civic flag and supplying scouts in a mixed selection. Both this and the setup check also ran with `--render-check --command-check` at 1280 × 720 and 1440 × 900.
+* The simulation runner's `--rallies` check covered idle workers, held workers, Auto work during travel, retargeting and reload with shared and local stores. It checked scout pack limits, partial refills, emergency reserves and daily meals with both Classic and detailed food.
+* Other checks covered construction, upgrades, indoor work, research, command queues, input, scenery, overview reports, housing, field supply, administration, demolition, military and naval rallies. The campaign interface passed at both resolutions, including 110% UI scale.
+* `Tests/Measure-NationLibrary.ps1 -Build 0.18.12` checked shared designs and flags. `Tests/Measure-SeatCarryover.ps1 -From 0.18.11 -To 0.18.12` loaded four campaigns, advanced to the next dawn and saved each again.
+* The full Windows smoke run checked 748 district registers, government controls and campaign navigation.
+
 ## 0.18.11 Windows release
 
 [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.11](../../Play%20SOVEREIGN%200.18.11.cmd) use the standard campaign library. The designer keeps one local setup independently of campaign saves and the shared nation library. Save format 31 is unchanged.

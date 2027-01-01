@@ -431,11 +431,12 @@ public sealed partial class Game
         {
             if(!Simulation.CanRally(b) || Sim.RallyFor(b,_rallyKind) is not { Disabled:false } flag) return;
             var dest=Project(flag.Position);
-            d.DrawDashedLine(Project(b.Position),dest,Ui.Gold,2,6);
+            var colour = Simulation.CanRallyWorkers(b) ? Ui.Green : Ui.Gold;
+            d.DrawDashedLine(Project(b.Position),dest,colour,2,6);
             d.DrawLine(dest,dest+Vector2.Up*26,Ink,4);
-            d.DrawLine(dest,dest+Vector2.Up*26,Ui.Gold,2);
+            d.DrawLine(dest,dest+Vector2.Up*26,colour,2);
             float wave=_options.ReducedMotion?0:2*Mathf.Sin(_clock*5);
-            d.DrawColoredPolygon([dest+new Vector2(0,-26),dest+new Vector2(20,-20+wave),dest+new Vector2(0,-14)],flag.Defend?Frost:Ui.Gold);
+            d.DrawColoredPolygon([dest+new Vector2(0,-26),dest+new Vector2(20,-20+wave),dest+new Vector2(0,-14)],flag.Defend?Frost:colour);
         }
 
         void Status(Citizen c,Vector2 at,bool selected)

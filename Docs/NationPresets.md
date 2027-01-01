@@ -4,6 +4,8 @@ Choose **New campaign**, then select your own seat or a rival. Under **Saved nat
 
 Try **Blackwake Republic** for a raiding fleet, **Greenwheel Union** for farming or **Greyvault** for a fortified settlement. The 100 new nations each start with two signature traits and the matching [government bonus](Governments.md).
 
+After **Import flag…**, choose **Flag background** below the motto. It starts with the flag accent and fills transparent areas of the imported image. Semi-transparent edges blend with the new colour. The image, national colour and designed flag accent stay intact. The colour travels with the saved nation and the remembered campaign setup.
+
 Choose **Shuffle presets** for a random lineup from built-in and personal nations. The shuffle favours different map colours and flag patterns when possible. Use **Save as preset** to keep your own variation and **Mine** to find it again. The library is available in both Timeless and Ages of Humanity. The largest map supports 20 nations per campaign.
 
 ![Westbridge in the nation designer with search and the Mine filter under Saved nations](NationPresets.jpg)

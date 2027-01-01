@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.12 · Flags, worker rallies and scout supplies
+
+* Choose a **Flag background** in the nation designer for transparent and translucent parts of imported images. The original image stays editable.
+* Set a **Free worker rally point** from a Town Hall, Meeting House, Civic Office or Elders’ Circle. Idle workers gather there and stay available for jobs and Auto work.
+* Select land scouts near a friendly food store to open **Scout packs**. Fill to 15, 30 or 60 standard days. Ordinary recruitment and automatic refills keep their regular limits.
+* Save format 31 is unchanged.
+
 ## 0.18.11 · Campaign setup and construction shortcuts
 
 * **New campaign** remembers your last seed, map, world rules, progression, food settings and nations, including custom flags. Use **Defaults** for a fresh start or **Last setup** to undo edits. Uncheck **Remember setup** to play once without updating it.

@@ -138,7 +138,9 @@ public sealed partial class Simulation
                 key = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
                 State.AtlasFlags.TryAdd(key, bytes);
             }
-            return new NationAtDate(n.Id, n.Name, profile.Color, profile.Accent, profile.FlagStyle, key);
+            // The atlas needs only the visible secondary colour of each flag.
+            string accent = key is null ? profile.Accent : profile.FlagBackground ?? profile.Accent;
+            return new NationAtDate(n.Id, n.Name, profile.Color, accent, profile.FlagStyle, key);
         }).ToArray();
         frame.Settlements = State.Settlements.Values.Where(s => s.AbandonedDay is null)
             .Select(s => new TownAtDate(s.Id, s.Nation, s.Name, s.Center, s.Tier, s.Residents,

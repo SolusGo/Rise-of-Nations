@@ -1,6 +1,14 @@
-# Playing The Seat of Power · 0.18.11
+# Playing The Seat of Power · 0.18.12
 
 Use [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) in the installed checkout. If you have the Windows archive, extract the entire folder before starting **SOVEREIGN.exe**.
+
+### Flags, workers and scouts
+
+**Flag background** appears in the nation designer when you import an image. Pick a colour for the transparent areas and check the preview. You can save that choice with the nation. **Use designed flag** brings the pattern and its accent back.
+
+**Free worker rally point** is available on completed Town Halls, Meeting Houses, Civic Offices and Elders’ Circles. Select one, then right-click accessible ground or use **Place on map**. The green flag gathers available workers. If several buildings have flags, workers favour the one from the building nearest their home. You can pause, resume, move or clear each point. Workers remain available for jobs while walking. A worker on hold stays put until released. Deliveries, queued orders and rest take priority.
+
+**Scout packs** appears when you select a land scout. Move within 4.5 m of a friendly Town Hall or food store entrance. Choose 15, 30 or 60 standard days of rations. An empty 60-day pack takes 39 food. The panel shows the maximum cost for the scouts in reach. Top-ups draw only the difference and respect emergency reserves. With local inventories on, the nearby store must have food. With shared supplies, the scout eats from the pack before returning to shared meals. Riding, exertion and ration policies can change how long supplies last.
 
 ### New campaign settings
 
@@ -18,7 +26,7 @@ Double-click a foundation to select unfinished sites in view. Choose **Assign cr
 
 ### Building upgrades
 
-[Play 0.18.11](../../Play%20SOVEREIGN%200.18.11.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
+[Play 0.18.12](../../Play%20SOVEREIGN%200.18.12.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
 
 With **Auto work** on, free builders take the orders as crews become available. To review just the skipped sites, place the order in the [Batch panel](../Graphics/Command/README.md#upgrade-several-buildings) and choose **Inspect** beside the skipped count.
 

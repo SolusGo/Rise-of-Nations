@@ -123,11 +123,12 @@ if (args is ["--seat-programmes" or "--seat" or "--seat-collections" or "--seat-
     return;
 }
 
-if(args is ["--field-soak" or "--field-balance" or "--demolition" or "--construction", ..])
+if(args is ["--field-soak" or "--field-balance" or "--demolition" or "--construction" or "--rallies", ..])
 {
     var balance=Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"balance.json")),
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"nations.json")));
-    if(args[0]=="--construction")ConstructionChecks.Run(balance);
+    if(args[0]=="--rallies")RallyChecks.Run(balance);
+    else if(args[0]=="--construction")ConstructionChecks.Run(balance);
     else if(args[0]=="--demolition")Simulation.VerifyDemolition(balance);
     else if(args[0]=="--field-balance")Simulation.VerifyFieldBalance(balance);
     else Simulation.VerifyFieldSoak(balance,args.Length>1?int.Parse(args[1]):26);

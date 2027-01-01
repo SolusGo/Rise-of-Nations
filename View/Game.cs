@@ -2069,6 +2069,13 @@ public sealed partial class Game : Node
                 GetTree().Quit();
                 return;
             }
+            if (OS.GetCmdlineUserArgs().Contains("--rally-check"))
+            {
+                await CheckRallyControls();
+                await DrainTestAudio();
+                GetTree().Quit();
+                return;
+            }
             if (OS.GetCmdlineUserArgs().Contains("--setup-check"))
             {
                 await CheckCampaignSetup();

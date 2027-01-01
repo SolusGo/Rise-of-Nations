@@ -1,6 +1,8 @@
-# The Seat of Power · 0.18.11
+# The Seat of Power · 0.18.12
 
-[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01811-windows-release)
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01812-windows-release)
+
+0.18.12 adds [flag backgrounds, free worker rally points and scout packs](Playing.md#flags-workers-and-scouts). The new controls work in existing campaigns, and the nation designer keeps the chosen flag background with the imported image.
 
 0.18.11 remembers [new campaign settings](Playing.md#new-campaign-settings) across launches. Players can shuffle rivals, pin building designs from the map and filter the queue to find unstaffed projects.
 

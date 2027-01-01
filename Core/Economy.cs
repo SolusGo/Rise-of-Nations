@@ -45,6 +45,7 @@ public sealed partial class Simulation
 
     private void Civilian(Citizen c, float dt)
     {
+        if (c.WorkerRallySite != 0) CheckWorkerRally(c);
         if (c.StrikeUntilDay > Day)
         {
             c.Activity = Activity.Resting;
@@ -147,7 +148,7 @@ public sealed partial class Simulation
         if (WorkSite(c.Workplace) is not { Health: > 0 } job)
         {
             c.Activity = Activity.Idle;
-            if (WorkSite(c.Home) is { } home)
+            if (!WalkToWorkerRally(c) && WorkSite(c.Home) is { } home)
             {
                 var door = HomePosition(home, c.Id);
                 if (c.Position.DistanceTo(door) > 3) Travel(c, door);
@@ -720,13 +721,23 @@ public sealed partial class Simulation
                 availableFood = population.Length == 0 ? 1 : population.Average(c => EatsProvisions(c)
                     ? Math.Min(1, c.Rations / MealDue(c, sizeOfMeal)) : localMeals[MealLocation(c)]);
             }
-            else if (State.World.SeparateShores && population.Any(p => p.IslandCamp != 0))
+            else
             {
-                int regular = population.Count(c => !EatsProvisions(c));
-                availableFood = regular == 0 ? 1 : Math.Min(1, serving / (regular * sizeOfMeal));
-                nation.Spend(Resource.Food, Math.Min(serving,regular * sizeOfMeal));
+                // A packed scout has already withdrawn these meals. Only the
+                // uncovered part of the final meal comes from shared stores.
+                int regular = population.Length;
+                float shortfall = 0;
+                foreach (var person in population)
+                {
+                    if (!EatsProvisions(person)) continue;
+                    regular--;
+                    if (person.Unit == UnitKind.Scout)
+                        shortfall += Math.Max(0, MealDue(person, sizeOfMeal) - person.Rations);
+                }
+                float due = regular * sizeOfMeal + shortfall;
+                availableFood = due <= 0 ? 1 : Math.Min(1, serving / due);
+                nation.Spend(Resource.Food, Math.Min(serving, due));
             }
-            else nation.Spend(Resource.Food, Math.Min(serving,population.Length * sizeOfMeal));
             foreach (var pantry in pantries) Reconcile(pantry, true);
             pantries.Clear();
             var individual = IndividualMeals(nation.Id, population, availableFood, localMeals, groups);
@@ -771,9 +782,11 @@ public sealed partial class Simulation
                         c.Rations += extra;
                     }
                     float eaten = Math.Min(c.Rations, due);
-                    if(c.Unit!=null)BattleMeal(c,eaten);
                     c.Rations -= eaten;
                     nation.UsedToday[(int)Resource.Food] += eaten;
+                    if (!HasLocalInventories && c.Unit == UnitKind.Scout && eaten < due)
+                        eaten += (due - eaten) * availableFood;
+                    if(c.Unit!=null)BattleMeal(c,eaten);
                     meal = eaten / due;
                     if (UsesFieldRations(c)) ReviewFieldMeal(c, meal);
                 }
@@ -935,6 +948,7 @@ public sealed partial class Simulation
 
     private static int MealLocation(Citizen person) => person.IslandCamp != 0 ? person.IslandCamp : person.Home;
 
-    internal bool EatsProvisions(Citizen person) => UsesFieldRations(person) || person.Migration?.UsesProvisions == true ||
+    internal bool EatsProvisions(Citizen person) => UsesFieldRations(person) ||
+        person.Unit == UnitKind.Scout && person.Embarked == 0 && person.Rations > 0 || person.Migration?.UsesProvisions == true ||
         person.IslandCamp != 0 && person.Rations >= Rules.Meal;
 }

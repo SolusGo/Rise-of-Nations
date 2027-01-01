@@ -30,7 +30,9 @@ public sealed partial class Game
 
             var profiles = _rules.Nations.CampaignProfiles(4, 42);
             using var flag = Image.CreateEmpty(32, 20, false, Image.Format.Rgba8);
-            flag.Fill(Colors.Teal);
+            flag.Fill(Colors.Transparent);
+            flag.FillRect(new Rect2I(8, 0, 9, 20), Colors.Teal);
+            flag.FillRect(new Rect2I(17, 0, 6, 20), new Color(1, 1, 1, .5f));
             profiles[0] = profiles[0] with { Name = "Test Coast", Motto = "Across the sea", FlagPng = flag.SavePngToBuffer() };
             var world = new WorldSettings(MapSize.Standard, 4, Reconnaissance:true, LocalStores:true, Diplomacy:true,
                 Spectator:true, Victory:VictoryMode.Endurance, EnduranceDay:1234, Geography:Geography.Continent,
@@ -41,6 +43,19 @@ public sealed partial class Game
             example.Save(path);
             Press(_overlay!, "New campaign");
             Check(Snapshot(Current()) == Snapshot(example), "Original map, rules or nations changed on restore");
+            var picker = (ColorPickerButton)_overlay!.FindChild("FlagBackground", true, false);
+            Check(picker.IsVisibleInTree(), "Missing imported flag background");
+            picker.Color = new Color("#203060");
+            picker.EmitSignal(ColorPickerButton.SignalName.ColorChanged, picker.Color);
+            var design = Current().Nations[0];
+            Check(design.FlagBackground == "#203060" && design.FlagPng!.SequenceEqual(profiles[0].FlagPng!) &&
+                design.Accent == example.Nations[0].Accent, "Recolour altered the original art or accent");
+            using var large = NationFlags.Texture(design).GetImage();
+            using var small = NationFlags.Thumbnail(design).GetImage();
+            foreach (var image in new[] { large, small })
+                Check(image.GetPixel(0,0).ToHtml() == "203060ff" && image.GetPixel(12,4).ToHtml() == "008080ff" &&
+                    image.GetPixel(19,5) is { A: 1, R: > .54f and < .58f }, "Flag alpha blending");
+            GD.Print("PASS flag background · transparent, translucent, opaque, thumbnail and original PNG");
             Press(_overlay!, "Shuffle rivals");
             var shuffled = Current();
             Check(shuffled.Nations[0].Name == "Test Coast" && shuffled.World == world && shuffled.Seed == example.Seed &&

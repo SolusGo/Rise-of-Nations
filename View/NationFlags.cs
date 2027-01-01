@@ -30,16 +30,21 @@ internal static class NationFlags
         int width = thumbnail ? 32 : 240, height = thumbnail ? 20 : 150;
         if (profile.FlagPng is { Length: > 0 } bytes)
         {
-            var imported = new Image();
+            using var imported = new Image();
             if (imported.LoadPngFromBuffer(bytes) == Error.Ok)
             {
+                // Composite before filtering so partially transparent edges keep the chosen colour at every size.
+                imported.Convert(Image.Format.Rgba8);
+                using var backed = Image.CreateEmpty(imported.GetWidth(), imported.GetHeight(), false, Image.Format.Rgba8);
+                backed.Fill(new Color(profile.FlagBackground ?? profile.Accent));
+                backed.BlendRect(imported, new Rect2I(Vector2I.Zero, imported.GetSize()), Vector2I.Zero);
                 if (thumbnail)
                 {
                     float scale = Math.Min((float)width / imported.GetWidth(), (float)height / imported.GetHeight());
-                    imported.Resize(Math.Max(1, Mathf.RoundToInt(imported.GetWidth() * scale)),
+                    backed.Resize(Math.Max(1, Mathf.RoundToInt(imported.GetWidth() * scale)),
                         Math.Max(1, Mathf.RoundToInt(imported.GetHeight() * scale)), Image.Interpolation.Bilinear);
                 }
-                return ImageTexture.CreateFromImage(imported);
+                return ImageTexture.CreateFromImage(backed);
             }
         }
 

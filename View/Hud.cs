@@ -42,7 +42,7 @@ internal sealed class Hud
     private readonly Button _housingArea;
     private readonly Label _foodStatus;
     private readonly ProgressBar _populationFill;
-    private readonly Button _releaseWorkers;
+    private readonly Button _releaseWorkers, _scoutPack;
     private readonly Button _company;
     private readonly Button? _freight, _explore, _patrol;
     private readonly Button _idle;
@@ -312,6 +312,9 @@ internal sealed class Hud
             _explore = Ui.Button(_dispatch, "Explore", game.Explore, "Send a scout to reachable unexplored ground");
             _patrol = Ui.Button(_dispatch, "Patrol", game.TogglePatrol, "Choose a patrol destination");
         }
+        _scoutPack = Ui.Button(_dispatch, "Scout packs", game.ShowScoutPacks,
+            "Collect up to 60 days of food near a friendly food store. Only scouts in your selection will take food.");
+        _scoutPack.Icon = Heraldry.Icon("Food", 16);
         _company = Ui.Button(_dispatch, "Companies", game.ShowCompanies);
         Ui.Button(_dispatch,"Battlefield",game.ToggleBattle,"Open battlefield command with this army");
         var orders = Ui.Button(_dispatch, "Orders", game.ShowSelectedOrders);
@@ -789,8 +792,9 @@ internal sealed class Hud
         _attack.Visible = _hold.Visible = _formation.Visible = _game.Soldiers.Count > 0;
         _company.Visible = _game.Soldiers.Count > 0;
         if (_patrol is not null) _patrol.Visible = _game.Soldiers.Count > 0;
-        if (_explore is not null)
-            _explore.Visible = _game.Soldiers.Any(id => sim.State.Citizens.GetValueOrDefault(id)?.Unit == UnitKind.Scout);
+        bool scouts = !_game.Spectating && _game.Soldiers.Any(id => sim.State.Citizens.GetValueOrDefault(id)?.Unit == UnitKind.Scout);
+        if (_explore is not null) _explore.Visible = scouts;
+        _scoutPack.Visible = scouts;
         _attack.SetPressedNoSignal(_game.AttackArmed);
         _hold.Disabled = _game.Soldiers.Count == 0;
         _formation.Text = $"{_game.Formation} [{_game.Shortcut(WorldAction.Formation)}]";
@@ -1037,6 +1041,13 @@ internal sealed class Hud
                 _details.AddChild(_siteScroll);
                 controls = Ui.Column(_siteScroll, 4);
                 controls.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                if (Simulation.CanRallyWorkers(site))
+                {
+                    var rally = Ui.Button(controls, "Free worker rally point", _game.ShowRally,
+                        "Gather unassigned workers here. Right-click open ground to set a flag, or open to place, pause or clear it.");
+                    rally.Icon = Heraldry.Icon("crew", 18);
+                    rally.AddThemeColorOverride("font_color", Ui.Green);
+                }
             }
             _summary = Ui.Text(controls, "", 14);
             _summary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -1143,7 +1154,8 @@ internal sealed class Hud
                 _summary.Text += $"\nRam · {person.RamBlows} blows · {(sim.RamSupported(person) ? "Ready" : "Needs infantry within 4 m")}";
             if (person.Unit is not null)
                 _summary.Text += $"\n{sim.Rank(person)} · {person.Experience:0.#} experience\nFatigue {person.Fatigue:0}% · {person.Stance} stance" +
-                    (sim.HasLocalInventories ? $"\nField rations {sim.FieldDays(person):0.0} days · {sim.Readiness(person)}" : "") +
+                    (sim.HasLocalInventories ? $"\nField rations {sim.FieldDays(person):0.0} days · {sim.Readiness(person)}" :
+                        person.Unit == UnitKind.Scout ? $"\nScout pack · {sim.FieldDays(person):0.0} days" : "") +
                     (sim.State.Companies.TryGetValue(person.Company, out var company) ? $"\n{company.Name}" : "") +
                     (person.Orders.Count > 0 ? $"\nQueued orders  {person.Orders.Count}" : "");
         }

@@ -19,17 +19,25 @@ public sealed partial class Game
         var sites=SelectedSites();
         if (!sites.Any(Simulation.CanRally))
         {
-            _hud?.Log("Select a completed barracks or port.");
+            _hud?.Log("Select a completed civic building, barracks or port.");
             return;
         }
         var barracks=sites.Any(b=>Simulation.CanRally(b) && b.Kind==BuildingKind.Barracks);
         if (!barracks) { _rallyKind=null; _defensiveRally=false; }
-        var panel=CampaignPanel("Rally orders",372,239);
+        bool workers = sites.Any(Simulation.CanRallyWorkers);
+        bool workersOnly = workers && !sites.Any(b => Simulation.CanRally(b) && !Simulation.CanRallyWorkers(b));
+        var panel=CampaignPanel(workersOnly ? "Free worker rally point" : "Rally orders",372,239);
         var body=AdministrationRows(panel);
         void Note(string text,bool accent=false) =>
             Ui.Text(body,text,15,accent ? Ui.Gold : Ui.Muted).AutowrapMode=TextServer.AutowrapMode.WordSmart;
         if (response!="") Note(response,true);
-        Note($"{sites.Count(Simulation.CanRally)} of {sites.Length} sites can rally. Recruits still need rations. Company assignments take priority.");
+        if (workers)
+        {
+            Note("Free workers gather at the active civic flag nearest their home. Right-click open land with the building selected to move the flag.", true);
+            Note("Workers remain available for new jobs and Auto work. Held workers, deliveries, rest and queued orders take priority.");
+        }
+        if (!workersOnly)
+            Note($"{sites.Count(Simulation.CanRally)} of {sites.Length} sites can rally. Recruits still need rations. Company assignments take priority.");
         if (barracks)
         {
             Note("Role overrides take precedence over the common flag. Clear an override to use the common flag again.");
@@ -40,13 +48,14 @@ public sealed partial class Game
                     "Edit a dedicated rally for this type of recruit.",_rallyKind==kind);
             Check(body,"Defend the next land rally on arrival",_defensiveRally,v=>_defensiveRally=v);
         }
-        Note("Choose reachable land, a friendly building or a friendly unit to follow. Ships use open water or a friendly port.");
+        if (!workersOnly) Note("Choose reachable land, a friendly building or a friendly unit to follow. Ships use open water or a friendly port.");
         var targets=Flow(body);
         Chip(targets,"Place on map",()=>
         {
             CloseOverlay();
             _rallyArmed=true;
-            _hud?.Log("Rally · click a destination or friendly unit. Escape cancels.");
+            _hud?.Log(workersOnly ? "Free worker rally point · click open land. Escape cancels." :
+                "Rally · click a destination or friendly unit. Escape cancels.");
         },"Place a common flag by clicking on the map or minimap.",true);
         Chip(targets,"Camera centre",()=>{CloseOverlay();ApplyRally(Camera.FocusPoint);},"Use the ground beneath the camera centre.");
         if (barracks)
@@ -103,8 +112,10 @@ public sealed partial class Game
         bool explicitMode=_rallyArmed;
         _rallyArmed=false;
         var sites=SelectedSites();
-        if (sites.Length==0) { _hud?.Log("Select a completed barracks or port."); return; }
+        if (sites.Length==0) { _hud?.Log("Select a completed civic building, barracks or port."); return; }
         if (sites.All(b=>b.Kind!=BuildingKind.Barracks)) { _rallyKind=null; _defensiveRally=false; }
+        bool workersOnly = sites.All(Simulation.CanRallyWorkers);
+        if (workersOnly) follow = 0;
         var issues=new List<string>();
         var outcomes=new List<OrderReceipt>(sites.Length);
         Point? first=null;
@@ -117,7 +128,7 @@ public sealed partial class Game
             first ??= actual;
         }
         int accepted=sites.Length-issues.Count;
-        var label=_rallyKind==null ? "Common" : Simulation.UnitName(_rallyKind.Value);
+        var label=workersOnly ? "Free worker" : _rallyKind==null ? "Common" : Simulation.UnitName(_rallyKind.Value);
         string result=$"{label} rally · {accepted}/{sites.Length} set";
         if (first is Point destination)
         {

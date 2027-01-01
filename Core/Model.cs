@@ -421,6 +421,7 @@ public sealed class Citizen
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int PreviousWorkplace { get; set; }
     public Point? DeploymentRally { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int RallySource { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int WorkerRallySite { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public TacticalState? Tactics { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool AwaitingDeployment { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ManualMilitaryOrder { get; set; }

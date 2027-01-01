@@ -5,7 +5,7 @@ public sealed record RallyOrder(Point Position, int Follow = 0, bool Disabled = 
 public sealed partial class Simulation
 {
     public static bool CanRally(Building site) => site.Complete && site.Health > 0 &&
-        (site.Kind == BuildingKind.Barracks || IsPort(site.Kind));
+        (site.Kind == BuildingKind.Barracks || IsPort(site.Kind) || CanRallyWorkers(site));
 
     private static RallyOrder? StoredRally(Building site, UnitKind? kind) =>
         (kind.HasValue ? site.RallyOrders?.GetValueOrDefault((int)kind.Value) : null) ??
@@ -52,7 +52,8 @@ public sealed partial class Simulation
         }
         if (!Terrain.Walkable(target) || BlocksMovement(nation, target)) return "Choose open land";
         if (HasDiplomacy && Demilitarised(nation, target)) return "Demilitarised rally position";
-        if (!SameShore(start, target)) return "Recruits cannot cross to another island";
+        if (!SameShore(start, target)) return CanRallyWorkers(site)
+            ? "Workers need a rally point on this island" : "Recruits cannot cross to another island";
         var route = TravelRoute(start, target, nation);
         if (route.Count == 0) return "No route to the rally point";
         return HostileCrossing(nation, start, route) ? "Rally route crosses known hostile territory" : null;
@@ -62,7 +63,9 @@ public sealed partial class Simulation
         bool disabled = false, bool defend = false)
     {
         if (!State.Buildings.TryGetValue(building, out var site) || site.Nation != nation || !CanRally(site))
-            return "Choose a completed barracks or port";
+            return "Choose a completed civic centre, barracks or port";
+        if (CanRallyWorkers(site) && (kind != null || follow != 0 || defend))
+            return "Free workers need a fixed point on land";
         if (IsPort(site.Kind) && (kind != null || follow != 0 || defend))
             return "Vessels rally to open water or a port";
         if (kind is UnitKind role && !Rules.Units.ContainsKey(role)) return "Unknown military role";
@@ -72,6 +75,7 @@ public sealed partial class Simulation
             site.RallyOrders?.Remove(key);
             if (site.RallyOrders?.Count == 0) site.RallyOrders = null;
             if (kind is null) site.Rally = null;
+            _workerRallies.Remove(site.Id);
             return null;
         }
         Point target = point ?? default;
@@ -91,12 +95,17 @@ public sealed partial class Simulation
         if (!disabled && RallyAccess(site, start.Value, target) is string error) return error;
         (site.RallyOrders ??= [])[key] = new(target, follow, disabled, defend);
         if (kind is null) site.Rally = target;
+        if (CanRallyWorkers(site))
+        {
+            _workerRallies.Remove(site.Id);
+            if (!disabled) _workerRallies.Add(site.Id);
+        }
         return null;
     }
 
     private void PrepareDeployment(Building site, Citizen recruit)
     {
-        if (RallyFor(site, recruit.Unit) is not { Disabled: false } rally) return;
+        if (site.Kind != BuildingKind.Barracks || RallyFor(site, recruit.Unit) is not { Disabled: false } rally) return;
         recruit.DeploymentRally = rally.Position;
         // A legacy rally only stored a fixed position. Keep the historical
         // deployment behaviour for those campaigns until the rally is edited.
@@ -123,7 +132,7 @@ public sealed partial class Simulation
         }
         if (soldier.Company != 0 || soldier.JoiningCompany != 0 || soldier.ManualMilitaryOrder ||
             !State.Buildings.TryGetValue(soldier.RallySource, out var site) || site.Nation != soldier.Nation ||
-            !CanRally(site) || RallyFor(site, soldier.Unit) is not { Disabled: false } rally)
+            site.Kind != BuildingKind.Barracks || !CanRally(site) || RallyFor(site, soldier.Unit) is not { Disabled: false } rally)
         {
             CancelDeployment(soldier);
             return;
@@ -159,20 +168,25 @@ public sealed partial class Simulation
             if (site.RallyOrders is not { } orders) continue;
             foreach (var (key, order) in orders.ToArray())
                 if (!CanRally(site) || key != -1 && !Rules.Units.ContainsKey((UnitKind)key) ||
-                    order == null || order.Follow != 0 && !FriendlyContact(site.Nation, order.Follow, out _))
+                    order == null || !float.IsFinite(order.Position.Length) ||
+                    CanRallyWorkers(site) && (key != -1 || order.Follow != 0 || order.Defend) ||
+                    order.Follow != 0 && !FriendlyContact(site.Nation, order.Follow, out _))
                 {
                     orders.Remove(key);
                     if (key == -1) site.Rally = null;
                 }
             if (orders.Count == 0) site.RallyOrders = null;
+            if (CanRallyWorkers(site) && orders.GetValueOrDefault(-1) is { Disabled: false })
+                _workerRallies.Add(site.Id);
         }
         foreach (var person in State.Citizens.Values)
         {
+            if (person.WorkerRallySite != 0) CheckWorkerRally(person);
             if (person.RallySource != 0)
             {
                 if (person.DeploymentRally is null) person.RallySource = 0;
                 else if (!State.Buildings.TryGetValue(person.RallySource, out var barracks) ||
-                    barracks.Nation != person.Nation || !CanRally(barracks)) CancelDeployment(person);
+                    barracks.Nation != person.Nation || barracks.Kind != BuildingKind.Barracks || !CanRally(barracks)) CancelDeployment(person);
             }
             if (person.Tactics is not { } move) continue;
             if (person.Health <= 0 || person.Embarked != 0 || person.Unit == null && person.WorkOrder != WorkerOrder.Hold ||

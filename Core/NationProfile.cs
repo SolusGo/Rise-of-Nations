@@ -1266,6 +1266,7 @@ public sealed record NationProfile
     public ArchitectureTheme Architecture { get; init; } = ArchitectureTheme.Mediterranean;
     public MilitaryDoctrine Doctrine { get; init; } = MilitaryDoctrine.ProfessionalArmy;
     public byte[]? FlagPng { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? FlagBackground { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? OriginId { get; init; }
 
@@ -1315,6 +1316,7 @@ public sealed record NationProfile
             throw new InvalidDataException("The embedded flag must be a PNG of at most 1 MB.");
         if (FounderPortrait is < 1 or > 256) throw new InvalidDataException("Select a founding portrait between 1 and 256.");
         return this with { NationalStory = Optional(NationalStory,180), Name = name, Motto = motto, Color = CleanColor(Color), Accent = CleanColor(Accent),
+            FlagBackground = FlagPng is null || FlagBackground is null ? null : CleanColor(FlagBackground),
             Adjective = Optional(Adjective,32), LeaderTitle = Optional(LeaderTitle,40), FounderName = Optional(FounderName,40),
             Tendencies = PoliticalIdentity.Clean(Tendencies) };
     }

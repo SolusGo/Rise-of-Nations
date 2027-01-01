@@ -135,7 +135,7 @@ public sealed partial class Game
         yield return new("Workers", "Staff", "Select workers and target an eligible workplace", ReferenceKind.Fixed, "Right-click");
         yield return new("Workers", "Harvest", "Select workers and target a resource", ReferenceKind.Fixed, "Right-click");
         yield return new("Construction", "Build", "Select workers and target an unfinished building", ReferenceKind.Fixed, "Right-click");
-        yield return new("Rally points", "Rally", "Select a recruitment building and choose a location", ReferenceKind.Fixed, "Right-click");
+        yield return new("Rally points", "Rally", "Select a civic building for free workers, a barracks for recruits or a port for ships", ReferenceKind.Fixed, "Right-click");
         yield return new("Control groups", "Management", "Open a group slot to edit or link its members", ReferenceKind.Fixed, "Right-click slot");
     }
 

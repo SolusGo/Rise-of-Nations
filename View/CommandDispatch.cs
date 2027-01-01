@@ -405,7 +405,7 @@ public sealed partial class Game
             Tactic action=_armed??(AttackArmed?Tactic.AttackMove:PatrolArmed?Tactic.Patrol:Tactic.Move);
             Execute(new(Words(action),position,action),queue);
         }
-        else _hud?.Log("Select units or a recruitment building first.");
+        else _hud?.Log("Select units or a civic building, barracks or port first.");
     }
 
     private void VesselOrder(Point point,bool queue)

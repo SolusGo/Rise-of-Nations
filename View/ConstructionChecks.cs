@@ -6,6 +6,54 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
+    private async Task CheckRallyControls(Func<string, Task>? capture = null)
+    {
+        static void Check(bool valid, string issue)
+        {
+            if (!valid) throw new InvalidOperationException("Rally controls · " + issue);
+        }
+        Mount(Simulation.New(_rules, 42, world: new(LocalStores:true, Reconnaissance:true, Food:new() { Automatic=false })), true);
+        SetSpeed(0);
+        var hall = Sim.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+        var dest = hall.Position + new Point(16, 0);
+        var root = _hud!.Root;
+        Camera.Focus(hall.Position, true);
+        Camera.Animate(1, Vector2.Zero, 0);
+        ChooseSites([hall.Id]);
+        Press(root, "Free worker rally point");
+        Press(_overlay!, "Place on map");
+        Check(_rallyArmed, "Rally placement failed to arm");
+        MapOrder(dest, false);
+        Check(Sim.RallyFor(hall)?.Position == dest, "No worker flag");
+        if (capture != null) await capture("flag");
+        Press(root, "Free worker rally point");
+        if (capture != null) await capture("workers");
+        Press(_overlay!, "Pause");
+        Check(Sim.RallyFor(hall)?.Disabled == true, "Pause");
+        Press(_overlay!, "Resume");
+        Check(Sim.RallyFor(hall)?.Disabled == false, "Resume");
+        Press(_overlay!, "Clear");
+        Check(Sim.RallyFor(hall) == null, "Clear");
+        Press(_overlay!, "Close");
+        GD.Print("PASS free worker rally controls · place, pause, resume and clear");
+
+        var people = Sim.IdleWorkers(0).Take(2).ToArray();
+        var scout = people[0];
+        var other = people[1];
+        scout.Unit = UnitKind.Scout;
+        scout.Position = Sim.BuildingEntrance(hall);
+        other.Unit = UnitKind.Infantry;
+        ChooseUnits([scout.Id, other.Id]);
+        if (capture != null) await capture("scouts");
+        Press(root, "Scout packs");
+        if (capture != null) await capture("packs");
+        float old = Sim.State.Nations[0].Amount(Resource.Food);
+        Press(_overlay!, "Pack 60 days");
+        Check(Math.Abs(scout.Rations - 60 * Sim.Rules.Meal) < .01f && other.Rations == 0 &&
+            Math.Abs(old - scout.Rations - Sim.State.Nations[0].Amount(Resource.Food)) < .01f, "Mixed scout pack order");
+        GD.Print("PASS scout pack controls · mixed selection and inventory transfer");
+    }
+
     private async Task CheckConstructionControls(Func<string, Task>? capture = null)
     {
         static void Check(bool valid, string reason)

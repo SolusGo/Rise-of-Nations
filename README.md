@@ -4,15 +4,17 @@ SOVEREIGN is an original real-time nation-building strategy game for Windows. Go
 
 [See the housing preview, towns, coasts and character animations](Docs/Graphics/README.md) · [Patch notes](CHANGELOG.md)
 
-**[Play SOVEREIGN](Play%20SOVEREIGN.cmd)** · [Play v0.18.11](Play%20SOVEREIGN%200.18.11.cmd) · [Play v0.18.10](Play%20SOVEREIGN%200.18.10.cmd) · [Play v0.18.9](Play%20SOVEREIGN%200.18.9.cmd) · [Play v0.18.8](Play%20SOVEREIGN%200.18.8.cmd) · [Play v0.18.7](Play%20SOVEREIGN%200.18.7.cmd) · [Play v0.18.6](Play%20SOVEREIGN%200.18.6.cmd) · [Play v0.18.5](Play%20SOVEREIGN%200.18.5.cmd) · [Play v0.18.4](Play%20SOVEREIGN%200.18.4.cmd) · [Play v0.18.3](Play%20SOVEREIGN%200.18.3.cmd) · [Play v0.18.2](Play%20SOVEREIGN%200.18.2.cmd) · [Play v0.18.1](Play%20SOVEREIGN%200.18.1.cmd) · [Play v0.18.0](Play%20SOVEREIGN%200.18.0.cmd) · [Play v0.15.6](Play%20SOVEREIGN%200.15.6.cmd) · [Play v0.15.5](Play%20SOVEREIGN%200.15.5.cmd) · [Play v0.15.4](Play%20SOVEREIGN%200.15.4.cmd) · [Play v0.15.3](Play%20SOVEREIGN%200.15.3.cmd) · [Play v0.15.2](Play%20SOVEREIGN%200.15.2.cmd) · [Play v0.15.1](Play%20SOVEREIGN%200.15.1.cmd) · [Play v0.15.0](Play%20SOVEREIGN%200.15.0.cmd) · [Battlefield Command](BATTLEFIELD_STATUS.md) · [Frame pacing](PACING.md) · [Command & Control](COMMAND_CONTROL.md) · [Larger maps](#play) · [103 nation presets](Docs/NationPresets.md) · [Levies](#recruiting-without-gold) · [The Untamed World](Docs/Untamed/README.md) · [Auto work and the new interface](Docs/Graphics/Command/README.md) · [50 new architecture styles](Docs/Architecture/README.md) · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
+**[Play SOVEREIGN](Play%20SOVEREIGN.cmd)** · [Play v0.18.12](Play%20SOVEREIGN%200.18.12.cmd) · [Play v0.18.11](Play%20SOVEREIGN%200.18.11.cmd) · [Play v0.18.10](Play%20SOVEREIGN%200.18.10.cmd) · [Play v0.18.9](Play%20SOVEREIGN%200.18.9.cmd) · [Play v0.18.8](Play%20SOVEREIGN%200.18.8.cmd) · [Play v0.18.7](Play%20SOVEREIGN%200.18.7.cmd) · [Play v0.18.6](Play%20SOVEREIGN%200.18.6.cmd) · [Play v0.18.5](Play%20SOVEREIGN%200.18.5.cmd) · [Play v0.18.4](Play%20SOVEREIGN%200.18.4.cmd) · [Play v0.18.3](Play%20SOVEREIGN%200.18.3.cmd) · [Play v0.18.2](Play%20SOVEREIGN%200.18.2.cmd) · [Play v0.18.1](Play%20SOVEREIGN%200.18.1.cmd) · [Play v0.18.0](Play%20SOVEREIGN%200.18.0.cmd) · [Play v0.15.6](Play%20SOVEREIGN%200.15.6.cmd) · [Play v0.15.5](Play%20SOVEREIGN%200.15.5.cmd) · [Play v0.15.4](Play%20SOVEREIGN%200.15.4.cmd) · [Play v0.15.3](Play%20SOVEREIGN%200.15.3.cmd) · [Play v0.15.2](Play%20SOVEREIGN%200.15.2.cmd) · [Play v0.15.1](Play%20SOVEREIGN%200.15.1.cmd) · [Play v0.15.0](Play%20SOVEREIGN%200.15.0.cmd) · [Battlefield Command](BATTLEFIELD_STATUS.md) · [Frame pacing](PACING.md) · [Command & Control](COMMAND_CONTROL.md) · [Larger maps](#play) · [103 nation presets](Docs/NationPresets.md) · [Levies](#recruiting-without-gold) · [The Untamed World](Docs/Untamed/README.md) · [Auto work and the new interface](Docs/Graphics/Command/README.md) · [50 new architecture styles](Docs/Architecture/README.md) · [v0.12.1 animation gallery](Docs/Graphics/Field/README.md) · [Hear the voices and effects](Docs/Graphics/Field/voices-and-effects.wav) · [Expansion guide](Docs/Ages/README.md)
 
 Choose **Food · Standard** in the nation designer to set wildlife, seasons and food management. In a new campaign, click the **Food** tile for hunting grounds, crops, herds, processing and supplies. Older saves keep Classic rules. [Read the validation report](UNTAMED_STATUS.md).
 
 Open **Nation designer → Identity → Architecture** to browse 57 styles, turn the models or preview a different Age. Choose **Progression** in the designer to pick a starting Age, a ceiling or Timeless. Keep old saves in separate slots.
 
-## The Seat of Power · 0.18.11
+## The Seat of Power · 0.18.12
 
 [Player guide](Docs/SeatOfPower/Playing.md) · [Progress and known limits](Docs/SeatOfPower/Progress.md) · [Government coverage](Docs/SeatOfPower/Coverage.csv) · [Verification](Docs/SeatOfPower/Testing.md)
+
+**Patch 0.18.12** adds a background colour for imported flags, rally points for idle workers and larger scout packs. [How to use these controls](Docs/SeatOfPower/Playing.md#flags-workers-and-scouts) · [Windows release checks](Docs/SeatOfPower/Testing.md#01812-windows-release)
 
 **Patch 0.18.11** remembers the last campaign you started. Open **New campaign** to reuse the seed, rules and nations, or **Shuffle rivals** to keep your own design and draw new opponents. During play, right-click a building tile to add it to **Pinned**. **Queue → Waiting only** shows projects that need a crew. [Windows release checks](Docs/SeatOfPower/Testing.md#01811-windows-release)
 
@@ -98,7 +100,7 @@ All 765 governments have opening decisions. Filter by **New in 0.16.2** for 486 
 
 ## Build and run on Windows
 
-**Windows x64 package** · Extract the entire archive to one folder and start **SOVEREIGN.exe**. Keep the executable, resource pack and runtime directory together. In an installed checkout, **Play SOVEREIGN.cmd** and **Play Ages of Humanity.cmd** open the official 0.18.11 build in `.tools/seat-01811-final`. The [versioned launcher](Play%20SOVEREIGN%200.18.11.cmd) checks that installation explicitly. Earlier launchers still open their respective versions.
+**Windows x64 package** · Extract the entire archive to one folder and start **SOVEREIGN.exe**. Keep the executable, resource pack and runtime directory together. In an installed checkout, **Play SOVEREIGN.cmd** and **Play Ages of Humanity.cmd** open the official 0.18.12 build in `.tools/seat-01812-final`. The [versioned launcher](Play%20SOVEREIGN%200.18.12.cmd) checks that installation explicitly. Earlier launchers still open their respective versions.
 
 Select a completed building that you own, choose **Demolish**, review the losses and click **Confirm demolition**. This clears the site without a refund. For a foundation, choose **Cancel site** instead. With soldiers selected, **F12** opens Battlefield Command. **F9** opens Army for officer appointments, specialist weapons, rules, reserves and saved deployment plans. **F10** switches to the field lens and back. See the [field manual](BATTLEFIELD_STATUS.md) or open **Menu → Performance → Frame diagnostics and recording** to inspect spikes.
 
@@ -132,6 +134,7 @@ Choose **New campaign** to open the nation designer. The first campaign defaults
 
 **Remember setup** is on by default. Starting a campaign remembers one setup in your local profile, including the seed, world rules, progression, food settings, and all nations and flags. **Back** leaves it alone. For a one-off game, uncheck **Remember setup** before starting.
 
+- After importing a flag, use **Flag background** to choose the colour behind transparent areas.
 - **Randomize** changes just the seed. **Shuffle rivals** keeps the first nation and replaces the others.
 - **Defaults** restores the starting rules and draws a fresh lineup. **Last setup** brings back your remembered choices. Neither button changes your saved nations.
 
@@ -170,6 +173,8 @@ The resource bar reports the last completed day's inflow and outflow. Treasury g
 | Pin a building | Right-click a design to add it to **Pinned**. Right-click again to remove it. The same list appears in **Construction** |
 | Place several copies or plan infrastructure | Shift-click for repeated buildings. Drag with Road or Stone Wall selected to preview cost and joins. Release to queue the route |
 | Pave a connected road route | Select workers and right-click one segment. They continue along connected queued sections and stop when the route is complete |
+| Gather idle workers | Select a Town Hall, Meeting House, Civic Office or Elders’ Circle and right-click open ground. **Free worker rally point** lets you pause, resume or clear the flag |
+| Supply scouts | Near a friendly food store entrance, select your scouts and open **Scout packs**. Choose 15, 30 or 60 standard days of food |
 | Staff unfinished sites | Toggle **Auto work** beside **Idle workers**. Select held workers and click **Release** to make them available. Manual orders, crew locks, town rules and worker reserves still apply. |
 | Designate a housing area | Click **Housing area** and drag a rectangle. Turn on **Auto housing** to let residents build within it |
 | Find queued construction | Click **Queue** beside the housing controls. Use **Waiting only** to find projects with no crew. Select a row to focus it |

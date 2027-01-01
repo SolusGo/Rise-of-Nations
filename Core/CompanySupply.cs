@@ -12,6 +12,62 @@ public sealed partial class Simulation
         soldier.JoiningCompany!=0 ? soldier.JoiningCompany : soldier.Company,out var company)
         ? Rules.Meal*Math.Clamp(company.ProvisionDays>0 ? company.ProvisionDays : FoodPlan(soldier.Nation).ArmyDays,1,21) : RationCapacity;
 
+    public const int ScoutPackDays = 60;
+
+    // Only an explicit expedition order can fill the large pack. Normal
+    // recruitment, convoy requests and automatic depot visits keep PackTarget.
+    private IEnumerable<Building> ScoutStores(Citizen scout) =>
+        _sites.Around(scout.Position, 11).Where(site =>
+        {
+            if (site.Nation != scout.Nation || DepotCapacity(site, Resource.Food) <= 0) return false;
+            var door = BuildingEntrance(site);
+            return door.DistanceTo(scout.Position) <= RationReach &&
+                Navigation.Clear(scout.Position, door, TravelBarrier(scout.Nation));
+        });
+
+    public bool CanPackScout(Citizen scout) => scout.Unit == UnitKind.Scout && scout.Health > 0 &&
+        scout.Embarked == 0 && scout.Field is not { Captor: >= 0 } && scout.Activity != Activity.Fighting &&
+        ScoutStores(scout).Any();
+
+    public (int Filled, float Food) PackScouts(int nation, IEnumerable<int> ids, int days)
+    {
+        if (days is < 1 or > ScoutPackDays || (uint)nation >= State.Nations.Count) return default;
+        float free = UncommittedStock(nation, Resource.Food) - LockedReserve(nation);
+        float total = 0;
+        int filled = 0;
+        var scouts = ids.Distinct().Select(id => State.Citizens.GetValueOrDefault(id)).OfType<Citizen>()
+            .Where(c => c.Nation == nation && CanPackScout(c)).OrderBy(c => c.Rations).ThenBy(c => c.Id);
+        foreach (var scout in scouts)
+        {
+            if (free <= .001f) break;
+            float need = Math.Min(free, days * Rules.Meal - scout.Rations);
+            if (need <= .001f) continue;
+            float loaded = 0;
+            if (HasLocalInventories)
+            {
+                State.Companies.TryGetValue(scout.JoiningCompany != 0 ? scout.JoiningCompany : scout.Company, out var company);
+                float reserve = company is { AutoResupply: true } ? company.CivilianFoodReserve : 0;
+                foreach (var store in ScoutStores(scout).OrderBy(b => b.Id))
+                {
+                    loaded += CollectRations(store, need - loaded, reserve, company);
+                    if (loaded >= need - .001f) break;
+                }
+            }
+            else
+            {
+                loaded = HasFood ? PackFood(nation, 0, need, true).Sum(l => l.Amount) : need;
+                TransferFromStores(nation, Resource.Food, loaded);
+            }
+            if (loaded <= 0) continue;
+            scout.Rations += loaded;
+            BattleDelivery(scout, Resource.Food, loaded);
+            free -= loaded;
+            total += loaded;
+            filled++;
+        }
+        return (filled, total);
+    }
+
     // At roll call a returning soldier can be surrounded by friendly
     // guards, yet unable to reach the door. Check spare field rations
     // before asking an adjacent harvest worker for food.

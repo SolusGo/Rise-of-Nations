@@ -21,7 +21,7 @@ internal sealed partial class NationDesigner
     private readonly (Government Id, string Name, string Search)[] _governmentIndex;
     private Government? _shownTraits;
     private readonly OptionButton _style, _governmentGroup, _government, _doctrine, _presetSelect;
-    private readonly ColorPickerButton _color, _accent;
+    private readonly ColorPickerButton _color, _accent, _flagBackground;
     private readonly TextureRect _preview;
     private readonly Button _use, _save, _saveNew, _remove, _removeFlag;
     private readonly Button _architecture;
@@ -183,7 +183,7 @@ internal sealed partial class NationDesigner
         _preview = NationFlags.Add(flagBacking, new Vector2(0, 132));
         var fileActions = Ui.Row(identity);
         Ui.Button(fileActions, "Import flag…", OpenFlag, "PNG, JPEG or WebP image");
-        _removeFlag = Ui.Button(fileActions, "Use designed flag", () => Edit(Draft with { FlagPng = null }, true),
+        _removeFlag = Ui.Button(fileActions, "Use designed flag", () => Edit(Draft with { FlagPng = null, FlagBackground = null }, true),
             "Remove the imported image and use the selected pattern");
         Ui.Text(identity, "Flag pattern", 12, Ui.Gold);
         _style = Picker(identity, FlagStyles.Select(s => s.ToString()));
@@ -200,6 +200,13 @@ internal sealed partial class NationDesigner
         var palette = Ui.Row(identity, 9);
         _color = ColorField(palette, "National colour", "Colours borders, troops and map markers. Also used on designed flags.");
         _accent = ColorField(palette, "Flag accent", "Secondary colour for the designed flag.");
+        _flagBackground = ColorField(palette, "Flag background",
+            "Fill transparent areas in your imported flag. Your image and national colour stay unchanged.");
+        _flagBackground.Name = "FlagBackground";
+        _flagBackground.ColorChanged += value =>
+        {
+            if (!_updating && Draft.FlagPng != null) Edit(Draft with { FlagBackground = "#" + value.ToHtml(false) }, true);
+        };
         _color.ColorChanged += value => { if (!_updating) Edit(Draft with { Color = "#" + value.ToHtml(false) }, true); };
         _accent.ColorChanged += value => { if (!_updating) Edit(Draft with { Accent = "#" + value.ToHtml(false) }, true); };
         _architecture = Ui.Button(identity, "", ShowArchitecture, "Preview and choose how this nation's buildings look");
@@ -420,6 +427,7 @@ internal sealed partial class NationDesigner
         _motto.Text = Draft.Motto;
         _color.Color = new Color(Draft.Color);
         _accent.Color = new Color(Draft.Accent);
+        _flagBackground.Color = new Color(Draft.FlagBackground ?? Draft.Accent);
         _style.Selected = Array.IndexOf(FlagStyles, Draft.FlagStyle);
         _governmentSearch.Text = "";
         if (_governmentGroup.Selected > 0 &&
@@ -577,7 +585,8 @@ internal sealed partial class NationDesigner
         _architecture.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _removeFlag.Disabled = Draft.FlagPng is null;
         _style.Disabled = Draft.FlagPng is not null;
-        _accent.Disabled = Draft.FlagPng is not null;
+        _accent.GetParent<Control>().Visible = Draft.FlagPng is null;
+        _flagBackground.GetParent<Control>().Visible = Draft.FlagPng is not null;
         var policy = new NationPolicy(_catalog, Draft);
         RefreshTraits(policy);
         ShowGovernmentInfo(policy.Government);
@@ -729,7 +738,9 @@ internal sealed partial class NationDesigner
     {
         try
         {
-            Edit(Draft with { FlagPng = NationFlags.ReadFile(path) }, true);
+            var bytes = NationFlags.ReadFile(path);
+            _flagBackground.Color = new Color(Draft.FlagBackground ?? Draft.Accent);
+            Edit(Draft with { FlagPng = bytes }, true);
             Notice($"Flag imported from {Path.GetFileName(path)}.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)

@@ -229,7 +229,7 @@ public sealed partial class Simulation
     // vacancies on placed foundations and paid upgrades. It never orders either.
     private bool ReadyToBuild(Citizen c) =>
         c.WorkOrder == WorkerOrder.Automatic && c.Wild==null && c.Workplace == 0 && c.Cargo <= 0 &&
-        !c.Moving && c.Activity == Activity.Idle && c.PendingTasks is not { Count: > 0 } &&
+        (!c.Moving || c.WorkerRallySite != 0) && c.Activity == Activity.Idle && c.PendingTasks is not { Count: > 0 } &&
         c.Supply is null && c.Resupply is null && c.Freight is null && c.Court is null &&
         c.Migration is null && c.IslandCamp == 0 && c.AgentMission == 0 && c.RescuedFrom == 0 &&
         c.StrikeUntilDay <= Day;
@@ -355,6 +355,7 @@ public sealed partial class Simulation
 
     private static void ClearJob(Citizen c)
     {
+        c.WorkerRallySite = 0;
         c.Tactics = null;
         c.Wild = null;
         c.ManualGround = 0;
@@ -754,6 +755,7 @@ public sealed partial class Simulation
     {
         if (worker.Moving && worker.Activity is Activity.GoingHome or Activity.Idle)
             Release(worker);
+        worker.WorkerRallySite = 0;
         worker.Workplace = job.Id;
         worker.NextAction = 0;
         CountWorker(worker);

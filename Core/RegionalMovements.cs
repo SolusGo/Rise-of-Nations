@@ -288,6 +288,7 @@ public sealed partial class Simulation
                     $"{country.Name} assumed stewardship from {parent.Name}. Staff and fund upkeep to resume service.",
                     nation, witnesses: [nation, successor]);
             }
+            _workerRallies.Remove(site.Id);
             site.RallyOrders = null;
             site.Rally = null;
             if (site.Kind != BuildingKind.Barracks) continue;
