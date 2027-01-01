@@ -596,7 +596,7 @@ internal sealed class Hud
         bool paused = nation.Administration.Paused;
         _autoWork.SetPressedNoSignal(nation.StaffManualConstruction);
         _autoWork.Text = !nation.StaffManualConstruction ? "Auto work · Off" : paused ? "Auto work · Paused" : "Auto work · On";
-        _autoWork.TooltipText = "Send free workers to unfinished sites you placed. No new buildings are placed.\n" +
+        _autoWork.TooltipText = "Send free workers to sites and upgrades you order. No new buildings are placed.\n" +
             "Manual orders, held workers, crew locks, reserves and town rules take precedence.\n" +
             (paused ? "Resume automation in Overview." : "Select a held worker and choose Release to make them available.");
         _housingArea.SetPressedNoSignal(_game.DrawingHousing);
@@ -704,7 +704,8 @@ internal sealed class Hud
         foreach (var site in sites)
         {
             if (site.Improvement is BuildingImprovement work)
-                queued.Add((site.Id, $"{work.Kind} {sim.Rules.Buildings[site.Kind].Name} · {work.Progress:P0}", work.Progress, false));
+                queued.Add((site.Id, $"{work.Kind} {sim.Rules.Buildings[site.Kind].Name} · {work.Progress:P0} · Crew {sim.Builders(site)}/{sim.ConstructionCrewLimit(site)}",
+                    work.Progress, sim.Builders(site) == 0));
             else if (!Simulation.IsRouteSegment(site.Kind))
                 queued.Add((site.Id, $"{sim.Rules.Buildings[site.Kind].Name} #{site.Id}   {site.Progress:P0}   ·   Crew {sim.Builders(site)}/{sim.StaffingLimit(site)}" +
                     (site.Priority > 0 ? "   ↑" : ""), site.Progress, sim.Builders(site) == 0));
@@ -721,11 +722,11 @@ internal sealed class Hud
         _queueButton.SetPressedNoSignal(_queue.Visible);
         if (!_queue.Visible) return;
         var home = sim.State.Nations[0];
-        int active = sites.Where(b=>!b.Complete).Sum(sim.Builders);
-        int waiting = sites.Count(b=>!b.Complete && sim.Builders(b)==0);
+        int active = sites.Sum(sim.Builders);
+        int waiting = sites.Count(b => sim.Builders(b) == 0);
         _crewStatus.Text = $"{active} {(active == 1 ? "builder" : "builders")}  ·  {waiting} awaiting a crew  ·  {home.Administration.FreeWorkers} reserved";
         if (home.Administration.Paused) _crewStatus.Text += "\nAutomation paused in Overview.";
-        else if (waiting>0 && !home.StaffManualConstruction)
+        else if (!home.StaffManualConstruction && sites.Any(b => (!b.Complete || b.Improvement?.Kind == ImprovementKind.Upgrade) && sim.Builders(b) == 0))
             _crewStatus.Text += "\nTurn on Auto work or send a crew to a site.";
         if (!_queueEntries.Keys.SequenceEqual(queued.Select(entry => entry.Site)) || _queueItems.GetChildCount() == 0)
         {
@@ -969,7 +970,9 @@ internal sealed class Hud
                 work += $"\n{service} · 2.5 gold daily";
             }
             if (site.Improvement is BuildingImprovement project)
-                work += $"\n{project.Kind} {project.Progress:P0} · Right-click to assign a crew";
+                work += $"\n{project.Kind} {project.Progress:P0} · Crew {sim.Builders(site)}/{sim.ConstructionCrewLimit(site)}" +
+                    (sim.Builders(site) > 0 ? "" : project.Kind == ImprovementKind.Upgrade && sim.CanAutoStaff(site)
+                        ? " · Waiting for free builders" : " · Right-click to assign a crew");
             if (site.VesselWork is VesselProject hull)
                 work += $"\n{sim.Rules.Vessels[hull.Kind].Name} · {hull.Progress / sim.Rules.Vessels[hull.Kind].Work:P0} built";
             if (site.Retail is RetailMarket retail && (site.Nation == sim.ObservationNation || sim.ObservationNation < 0))

@@ -71,7 +71,58 @@ public sealed partial class Game
                 throw new InvalidOperationException($"Auto work stalled with local stores {local} at " +
                     string.Join(", ", sites.Select(b => $"{b.Kind} {b.Progress:P0} ({copy.Workers(b.Id)})")));
         }
+        VerifyUpgradeCrews();
         GD.Print("Auto work passed placement, persistence, completion, locks, reserves and manual orders.");
+    }
+
+    private void VerifyUpgradeCrews()
+    {
+        foreach (bool local in new[] { false, true })
+        {
+            var world = Simulation.New(_rules, DefaultSeed, world: WorldSettings.Standard with { LocalStores = local });
+            world.SetManualConstructionStaffing(0, true);
+            var at = world.State.Nations[0].Capital + new Point(-8, -6);
+            if (!world.Place(0, BuildingKind.House, at, out string why)) throw new InvalidOperationException(why);
+            var house = world.At(at)!;
+            void RunUntil(Func<bool> done)
+            {
+                for (int i = 0; i < _rules.TickRate * 120 && !done(); i++) world.Advance();
+            }
+            RunUntil(() => house.Complete && world.SettlementOf(house)?.Residents >= 5 && world.IdleWorkers(0).Count() >= 2);
+            house.AutoStaffConstruction = true; // The original build policy must not control a paid upgrade.
+            world.SetConstructionAutomation(0, false);
+            if (world.StartImprovement(0, house.Id, ImprovementKind.Upgrade) is string issue)
+                throw new InvalidOperationException($"Could not order house upgrade with local stores {local}. {issue}");
+            int slots = _rules.Buildings[BuildingKind.House].Builders;
+            if (world.Builders(house) != slots || world.Workers(house.Id) != 0)
+                throw new InvalidOperationException($"Expected {slots} builders on an occupied house. Found {world.Builders(house)}.");
+            world = Simulation.Load(_rules, world.Save());
+            house = world.State.Buildings[house.Id];
+            world.SetCrewLock(house, true);
+            if (world.Builders(house) != 0) throw new InvalidOperationException("Lock did not release the upgrade crew.");
+            world.SetCrewLock(house, false);
+            world.SetAdministrationPause(0, true);
+            for (int i = 0; i < 2 * _rules.TickRate; i++) world.Advance();
+            if (world.Builders(house) != 0) throw new InvalidOperationException("Paused upgrade acquired builders.");
+            world.SetAdministrationPause(0, false);
+            RunUntil(() => house.Level == 2);
+            if (house.Level != 2 || house.Improvement != null || world.Builders(house) != 0 ||
+                world.State.Citizens.Values.Any(c => c.Nation == 0 && c.AutomaticUpgrade))
+                throw new InvalidOperationException("Auto work failed to resume and complete the house upgrade.");
+        }
+        var game = Simulation.New(_rules, DefaultSeed);
+        var hall = game.State.Buildings.Values.First(b => b.Nation == 0 && b.Kind == BuildingKind.TownHall);
+        if (game.StartImprovement(0, hall.Id, ImprovementKind.Upgrade) != null || game.Builders(hall) != 0)
+            throw new InvalidOperationException("An upgrade should wait when Auto work is off.");
+        int builder = game.IdleWorkers(0).First().Id;
+        if (game.OrderConstruction(0, [builder], hall.Id) != 1) throw new InvalidOperationException("Manual builder unavailable.");
+        game.State.Nations[0].Administration.FreeWorkers = game.IdleWorkers(0).Count() - 1;
+        game.SetManualConstructionStaffing(0, true);
+        if (game.Builders(hall) != 2) throw new InvalidOperationException("Upgrade ignored the reserve or manual crew.");
+        game.SetManualConstructionStaffing(0, false);
+        if (game.Builders(hall) != 1 || game.State.Citizens[builder].Workplace != hall.Id)
+            throw new InvalidOperationException("Auto work changed a manual upgrade order.");
+        GD.Print("Upgrade crews passed house completion, local stores, reload, lock, pause, reserves and manual orders.");
     }
 
     private static void PlaceWorkQueue(Simulation world)

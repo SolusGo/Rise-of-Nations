@@ -106,6 +106,8 @@ public sealed partial class Simulation
             Kind = kind, Cost = cost, Seconds = kind == ImprovementKind.Renovate?6+CurrentAge(nation):kind == ImprovementKind.Repair ? Math.Max(3, missing / 18) : LevelOf(site, 1)!.Seconds,
             RepairAmount = kind == ImprovementKind.Repair ? missing : 0
         };
+        if (kind == ImprovementKind.Upgrade && !State.Nations[nation].Computer && CanAutoStaff(site))
+            DispatchIdleBuilders(State.Nations[nation], site.Id);
         return null;
     }
 
@@ -149,7 +151,7 @@ public sealed partial class Simulation
         Record(HistoricalEventKind.StructureImproved, site.Nation, site.Id, Rules.Buildings[site.Kind].Name, site.Position, action, person.Id);
         Tell(site.Nation, $"{Rules.Buildings[site.Kind].Name}. {action}.");
         foreach (var crew in State.Citizens.Values.Where(p => p.Workplace == site.Id && p.WorkOrder == WorkerOrder.Build))
-            if (!AdvanceRoadCrew(crew, site)) FinishConstructionDuty(crew);
+            if (crew.AutomaticUpgrade || !AdvanceRoadCrew(crew, site)) FinishConstructionDuty(crew);
         Sound?.Invoke(GameCue.Construction, site.Position, site.Nation);
     }
 

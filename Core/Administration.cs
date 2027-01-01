@@ -146,7 +146,8 @@ public sealed partial class Simulation
         {
             if (worker.Nation != nation || worker.Reserved || worker.Migration is not null ||
                 !State.Buildings.TryGetValue(worker.Workplace, out var site)) continue;
-            if (worker.AutomaticRepair && (admin.Paused || !RepairAllowed(owner, site) || site.BlockAutomaticCrew) ||
+            if (worker.AutomaticUpgrade && !CanAutoStaff(site) ||
+                worker.AutomaticRepair && (admin.Paused || !RepairAllowed(owner, site) || site.BlockAutomaticCrew) ||
                 worker.WorkOrder == WorkerOrder.Automatic && !AutomaticJob(owner, site))
                 Release(worker);
         }

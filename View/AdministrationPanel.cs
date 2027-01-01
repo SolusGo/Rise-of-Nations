@@ -329,7 +329,7 @@ public sealed partial class Game
             filters.Add((hint, "evacuate shelter return households", 0, false));
         }
         Option("Auto work · staff my construction", nation.StaffManualConstruction, enabled => Sim.SetManualConstructionStaffing(0, enabled),
-            tip: "Send free workers to your unfinished construction. Existing manual jobs and worker reserves are protected.");
+            tip: "Send free workers to your unfinished sites and ordered upgrades. Existing manual jobs and worker reserves are protected.");
         Option("Repair damaged buildings", admin.Repair, enabled => admin.Repair = enabled);
         Option("Automatically staff service and industry jobs", admin.AllocateJobs, enabled => admin.AllocateJobs = enabled,
             tip: "Fill service, teaching, manufacturing and processing positions. Manual assignments still work when this is off.");

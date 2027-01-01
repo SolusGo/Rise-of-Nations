@@ -157,7 +157,7 @@ public sealed partial class Game
                 Check(info,"Status icons",o.StatusIcons,x=>o.StatusIcons=x);
                 break;
             case 4:
-                Section("Workplace orders","Right-click a finished workplace to fill real vacancies. Manual jobs take priority over ordinary automation. Eating and resting preserve the job. Auto work covers unfinished sites only.");
+                Section("Workplace orders","Right-click a finished workplace to fill real vacancies. Manual jobs take priority over ordinary automation. Eating and resting preserve the job. Auto work covers new construction and upgrades you order.");
                 var work=Options();
                 Check(work,"Direct workplace assignment",o.Workplace,x=>o.Workplace=x);
                 Pick(work,"After manual construction",o.FinishBuilding,x=>o.FinishBuilding=x);

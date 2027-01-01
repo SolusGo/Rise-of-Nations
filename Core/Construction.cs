@@ -158,7 +158,7 @@ public sealed partial class Simulation
     }
 
     public bool CanAutoStaff(Building building) =>
-        !building.BlockAutomaticCrew && !State.Nations[building.Nation].Administration.Paused && (building.AutoStaffConstruction
+        !building.BlockAutomaticCrew && !State.Nations[building.Nation].Administration.Paused && (building.AutoStaffConstruction && building.Improvement?.Kind != ImprovementKind.Upgrade
             ? HasFood && building.Kind is BuildingKind.Farm or BuildingKind.Farmhouse or BuildingKind.Pasture or BuildingKind.Granary or BuildingKind.GatheringCamp or BuildingKind.HuntingCamp
                 ? FoodPlan(building.Nation) is { Automation:true, Build:true } : State.Nations[building.Nation].ConstructionAutomation
             : StaffingOverride(State.Nations[building.Nation], building)?.ManualSites ??
@@ -176,8 +176,8 @@ public sealed partial class Simulation
     private void ReleaseIneligibleConstructionCrews(int nation)
     {
         foreach (var worker in State.Citizens.Values)
-            if (worker.Nation == nation && worker.WorkOrder == WorkerOrder.Automatic &&
-                State.Buildings.TryGetValue(worker.Workplace, out var site) && !site.Complete && !CanAutoStaff(site))
+            if (worker.Nation == nation && State.Buildings.TryGetValue(worker.Workplace, out var site) &&
+                (worker.AutomaticUpgrade || worker.WorkOrder == WorkerOrder.Automatic && !site.Complete) && !CanAutoStaff(site))
                 Release(worker);
         RefreshAssignments();
     }
@@ -190,7 +190,7 @@ public sealed partial class Simulation
     }
 
     // Auto work shares the existing saved construction policy. It may fill
-    // vacancies on placed foundations, never authorise or spend on new ones.
+    // vacancies on placed foundations and paid upgrades. It never orders either.
     private bool ReadyToBuild(Citizen c) =>
         c.WorkOrder == WorkerOrder.Automatic && c.Wild==null && c.Workplace == 0 && c.Cargo <= 0 &&
         !c.Moving && c.Activity == Activity.Idle && c.PendingTasks is not { Count: > 0 } &&
@@ -198,30 +198,46 @@ public sealed partial class Simulation
         c.Migration is null && c.IslandCamp == 0 && c.AgentMission == 0 && c.RescuedFrom == 0 &&
         c.StrikeUntilDay <= Day;
 
-    // Fill the first crews immediately, including while paused. Subsequent
-    // jobs and newly free workers use the ordinary once-per-second review.
-    private void DispatchIdleBuilders(Nation owner,int onlySite=0)
+    public int ConstructionCrewLimit(Building site) =>
+        site.Complete ? Rules.Buildings[site.Kind].Builders : StaffingLimit(site);
+
+    private bool AutoBuildOpening(Building site) =>
+        (site.Complete ? site.Improvement?.Kind == ImprovementKind.Upgrade : !site.AutoStaffConstruction) &&
+        CanAutoStaff(site) && Builders(site) < ConstructionCrewLimit(site);
+
+    // Dispatch on click and retry waiting projects during the normal job review.
+    private void DispatchIdleBuilders(Nation owner, int onlySite = 0, WorkforceReview.Roster? roster = null)
     {
         var admin = owner.Administration;
         if (owner.Computer || admin.Paused) return;
-        var ready = IdleWorkers(owner.Id).Where(ReadyToBuild).ToList();
+        IEnumerable<Citizen> people = roster is null ? IdleWorkers(owner.Id) : roster.People;
+        var ready = people.Where(c => ReadyToBuild(c) && CanOrder(c, owner.Id)).ToList();
         if (ready.Count <= admin.FreeWorkers) return;
-        RefreshAssignments();
-        var sites = State.Buildings.Values.Where(b => b.Nation == owner.Id && b.Health > 0 &&
-                !b.Complete && !b.AutoStaffConstruction && (onlySite==0 || b.Id==onlySite) && CanAutoStaff(b) && Workers(b.Id) < StaffingLimit(b))
+        if (roster is null) RefreshAssignments();
+        IEnumerable<Building> candidates = roster is null ? State.Buildings.Values : roster.Sites;
+        var sites = candidates.Where(b => b.Nation == owner.Id && b.Health > 0 &&
+                (onlySite == 0 || b.Id == onlySite) && AutoBuildOpening(b))
             .OrderByDescending(b => admin.EmergencyFood && owner.MealCoverage < .99f && FoodWork(b))
             .ThenByDescending(b => Workers(b.Id) < b.MinimumWorkers)
             .ThenByDescending(b => admin.Priorities.GetValueOrDefault(b.Kind))
             .ThenByDescending(b => b.Priority).ThenBy(b => b.Id);
         foreach (var site in sites)
         {
-            int slots = StaffingLimit(site) - Workers(site.Id);
+            int slots = ConstructionCrewLimit(site) - Builders(site);
             if (ready.Count <= admin.FreeWorkers) break;
             foreach (var worker in ready.Where(c => SameShore(c.Position,site.Position))
-                .OrderBy(c => (c.Position-site.Position).LengthSquared).ThenBy(c => c.Id)
-                .Take(Math.Min(slots, ready.Count-admin.FreeWorkers)).ToArray())
+                .OrderBy(c => (c.Position-site.Position).LengthSquared).ThenBy(c => c.Id).ToArray())
             {
-                Assign(worker,site);
+                if (slots <= 0 || ready.Count <= admin.FreeWorkers) break;
+                if (site.Complete)
+                {
+                    // An open site keeps its normal staff. Builders use the separate
+                    // improvement crew and return to automation on completion.
+                    if (!SendBuilder(worker, site)) continue;
+                    worker.AutomaticUpgrade = true;
+                }
+                else Assign(worker, site);
+                slots--;
                 ready.Remove(worker);
             }
         }
@@ -261,7 +277,7 @@ public sealed partial class Simulation
             court.Arrived ? "Governing in exile" : "Travelling to refuge";
         if (c.WorkOrder == WorkerOrder.Hold) return "Directed worker";
         if (!State.Buildings.TryGetValue(c.Workplace, out var site)) return "Unemployed";
-        if (!site.Complete) return "Builder";
+        if (!site.Complete || c.WorkOrder == WorkerOrder.Build) return "Builder";
         return TradeAt(site.Kind);
     }
 
@@ -336,9 +352,10 @@ public sealed partial class Simulation
             c.Court = null;
             c.WorkOrder = WorkerOrder.Automatic;
         }
-        if (c.WorkOrder == WorkerOrder.Build) c.WorkOrder = c.AutomaticRepair || c.KitchenBuilder || c.Cargo > 0 ? WorkerOrder.Automatic : WorkerOrder.Hold;
+        if (c.WorkOrder == WorkerOrder.Build) c.WorkOrder = c.AutomaticRepair || c.AutomaticUpgrade || c.KitchenBuilder || c.Cargo > 0 ? WorkerOrder.Automatic : WorkerOrder.Hold;
         c.KitchenBuilder=false;
         c.AutomaticRepair = false;
+        c.AutomaticUpgrade = false;
     }
 
     // Only the scheduled review repairs old service reservations and assigns
@@ -396,6 +413,10 @@ public sealed partial class Simulation
             var homes = roster.Homes;
             var citizens = roster.People;
             var policy = nation.Administration;
+            // Retry queued upgrades after a load, a pause or a shortage of free hands.
+            if (!nation.Computer && !policy.Paused && (nation.StaffManualConstruction || policy.Towns.Count > 0) &&
+                sites.Any(b => b.Improvement?.Kind == ImprovementKind.Upgrade && AutoBuildOpening(b)))
+                DispatchIdleBuilders(nation, roster: roster);
             int available = nation.Computer || policy.FreeWorkers + policy.DedicatedBuilders == 0 ? int.MaxValue :
                 citizens.Count(c => CanOrder(c, nation.Id) && c.WorkOrder == WorkerOrder.Automatic && c.Workplace == 0 && c.Cargo == 0);
             bool relief = HasFood && !nation.Computer && !policy.Paused &&

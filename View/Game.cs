@@ -1583,7 +1583,7 @@ public sealed partial class Game : Node
         _audio?.Select();
         _hud?.Log(!enabled ? "Auto work off. Manual crews keep their orders." :
             owner.Administration.Paused ? "Auto work is ready. Resume automation in Overview." :
-            "Auto work on. Free workers will build your unfinished sites.");
+            "Auto work on. Free workers will build sites and carry out upgrades you order.");
         _hud?.Refresh(true);
     }
 
@@ -1621,7 +1621,9 @@ public sealed partial class Game : Node
     internal void ImproveBuilding(Building site, ImprovementKind kind)
     {
         string? problem = Sim.StartImprovement(0, site.Id, kind);
-        _hud?.Log(problem ?? $"{kind} queued. Select a crew and right-click the site.");
+        _hud?.Log(problem ?? (kind == ImprovementKind.Upgrade && Sim.CanAutoStaff(site)
+            ? Sim.Builders(site) > 0 ? $"Upgrade started with {Sim.Builders(site)} assigned." : "Upgrade queued. Auto work is waiting for free builders."
+            : $"{kind} queued. Select a crew and right-click the site."));
         _hud?.Refresh();
     }
 
@@ -1982,6 +1984,13 @@ public sealed partial class Game : Node
             {
                 VerifyScenery();
                 if (OS.GetCmdlineUserArgs().Contains("--architecture-check")) VerifyArchitectureMeshes();
+                await DrainTestAudio();
+                GetTree().Quit();
+                return;
+            }
+            if (OS.GetCmdlineUserArgs().Contains("--auto-work-check"))
+            {
+                VerifyUpgradeCrews();
                 await DrainTestAudio();
                 GetTree().Quit();
                 return;

@@ -426,6 +426,7 @@ public sealed class Citizen
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ManualMilitaryOrder { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int GuardDestination { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool AutomaticRepair { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool AutomaticUpgrade { get; set; }
     [JsonIgnore] internal long ReplanWaitStart { get; set; }
     [JsonIgnore] internal long LastReplanWaitTick { get; set; } = -1;
     [JsonIgnore] internal StepHints StepHints;
