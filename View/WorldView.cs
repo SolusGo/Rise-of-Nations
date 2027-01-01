@@ -129,6 +129,18 @@ internal sealed partial class WorldView
         _units.FormationSound += Combat.FormationSound;
     }
 
+    internal Node3D OpeningField()
+    {
+        // Use the same vertex layout, scale and material pair as a newly
+        // planted field. The meshes stay in the map cache when the temporary
+        // nodes are released, even on maps that have no fields yet.
+        var nation = _sim.State.Nations[0];
+        var plot = Art.BuildingModel(BuildingKind.Farm, Nations.Color(nation.Id), Nations.Flag(nation.Id),
+            1, nation.Profile!.Architecture, _structureMeshes);
+        plot.GetNode<Node3D>("Crops").Scale = new Vector3(1, .08f, 1);
+        return plot;
+    }
+
     internal readonly record struct PhaseTiming(long Frames, double TotalMs, double WorstMs);
     internal Dictionary<string, PhaseTiming> Phases { get; } = [];
 
@@ -444,6 +456,10 @@ internal sealed partial class WorldView
             RenderSites();
             if (model.Works is not { Stakes.Visible: false, Frame.Visible: true, Foundation.Visible: true, Scaffolding.Visible: true })
                 throw new InvalidOperationException("The half-built hall lost its frame.");
+            if (model.Works.Scaffolding.GetChildCount() != 1 ||
+                model.Works.Scaffolding.GetChild(0) is not MeshInstance3D { Mesh: ArrayMesh platform } ||
+                platform.GetSurfaceCount() != 1)
+                throw new InvalidOperationException("Expected one shared surface for the work platforms.");
             if (model.Works.Frame.GetChildCount() == 0 || model.Structure != null)
                 throw new InvalidOperationException("Incorrect half-built geometry");
             hall.Progress = .8f;
@@ -457,8 +473,9 @@ internal sealed partial class WorldView
             hall.Health /= 2;
             hall.Improvement = new BuildingImprovement();
             RenderSites();
-            if (model.Works is not { Scaffolding.Visible: true, Damage.Visible: true })
-                throw new InvalidOperationException("A repair needs both scaffolding and visible damage.");
+            if (model.Works is not { Scaffolding.Visible: true, Damage.Visible: true } ||
+                model.Works.Scaffolding.GetChild<MeshInstance3D>(0).Mesh != platform)
+                throw new InvalidOperationException("A repair needs the original platform design and visible damage.");
         }
         finally
         {
@@ -589,15 +606,16 @@ internal sealed partial class WorldView
             for (int z = -1; z <= 1; z += 2)
             {
                 Art.Box(frame, new Vector3(.18f, height, .18f), new Vector3(x * extent.X * .85f, height * .5f, z * extent.Y * .86f), Art.Wood);
-                Art.Box(scaffold, new Vector3(.10f, height + .2f, .11f), new Vector3(x * (extent.X + .35f), height * .52f, z * (extent.Y + .25f)),
-                    Art.Wood.Lightened(.31f));
             }
             for (int z = -1; z <= 1; z += 2)
             {
                 Art.Box(frame, new Vector3(extent.X * 1.85f, .19f, .16f), new Vector3(0, height * .87f, z * extent.Y * .86f), Art.Wood);
-                Art.Box(scaffold, new Vector3(extent.X * 2 + .74f, .11f, .53f),
-                    new Vector3(0, height * .61f, z * (extent.Y + .23f)), Art.Wood.Lightened(.22f));
             }
+            scaffold.AddChild(new MeshInstance3D
+            {
+                Mesh = Art.Shape("scaffold", new Vector3(extent.X, height, extent.Y)),
+                MaterialOverride = Art.BuildingFinish
+            });
             for (int i = 0; i < 3; i++)
                 Art.Box(damage, new Vector3(.38f + i * .14f, .17f, .35f),
                     new Vector3((i - 1) * .66f, .14f, extent.Y + .21f), Art.Stone.Darkened(.28f), i * .43f);

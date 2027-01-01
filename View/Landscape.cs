@@ -288,6 +288,7 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
         turf.SetShaderParameter("strokes", SurfaceDetail.Tile);
         turf.SetShaderParameter("plots", _plots);
         turf.SetShaderParameter("surface_relief", GroundRelief.Texture);
+        turf.SetShaderParameter("fractures", GroundRelief.Fractures);
         turf.SetShaderParameter("span", Terrain.Half * 2);
         _weather.Add(turf);
         _seasonal.Add(turf);

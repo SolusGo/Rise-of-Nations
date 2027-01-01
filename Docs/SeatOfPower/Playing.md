@@ -1,10 +1,16 @@
-# Playing The Seat of Power · 0.18.7
+# Playing The Seat of Power · 0.18.8
 
 Use [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) in the installed checkout. If you have the Windows archive, extract the entire folder before starting **SOVEREIGN.exe**.
 
+### Buildings and terrain
+
+[Play 0.18.8](../../Play%20SOVEREIGN%200.18.8.cmd) and open an existing campaign. For the closest view, choose **High** or **Ultra** under **Performance → Buildings**. You can keep your current **Citizen detail** setting.
+
+Zoom in on a market to see the uneven edges of the paving stones, rows of roof tiles and timber braces under the eaves. At night, lamps light the stall and nearby windows. Start an improvement to see the carpenters’ platform. Outside town, follow the grass up a rocky slope or look for a dark strip of wet sand where waves reach the shore.
+
 ### Preparing the map
 
-[Play 0.18.7](../../Play%20SOVEREIGN%200.18.7.cmd) and open a campaign. When citizen or building detail is set to **High** or **Ultra**, you may see **Preparing the map…** for a few seconds. The clock stays still while the game prepares the first close view, including lighting, crops and dust. Your camera returns to its starting view before you take control.
+When citizen or building detail is set to **High** or **Ultra**, you may see **Preparing the map…** for a few seconds. The clock stays still while the game prepares close and distant views, including lighting, crops and dust. Your camera returns to its starting view before you take control.
 
 In a large campaign the autosave preview may show the scene just before dawn. Loading the save still takes you to the start of the new day.
 
@@ -36,7 +42,7 @@ In the research tree, click an age number or a technology card. The age beside *
 
 ### Display settings
 
-On a fresh Windows profile, 0.18.7 caps the game at 60 FPS and turns VSync off. If you have saved performance settings, the game uses your saved frame limit. Choose **60 FPS** under **Frame limit** to match the Windows tests.
+On a fresh Windows profile, 0.18.8 caps the game at 60 FPS and turns VSync off. If you have saved performance settings, the game uses your saved frame limit. Choose **60 FPS** under **Frame limit** to match the Windows tests.
 
 If you see screen tearing, close the game and add these lines to `override.cfg` next to `SOVEREIGN.exe`. If the file already contains a `[display]` section, add the setting there. Restart the game to apply it.
 

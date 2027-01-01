@@ -107,15 +107,20 @@ internal sealed partial class Landscape
                 vec2 p = rock.xz + rock.y*vec2(.41,.69);
                 vec4 dust = texture(strokes, p*.26);
                 vec4 chips = texture(strokes, p*.56);
-                float strata = dot(rock, vec3(.61,2.63,-.44)) + .63*dust.r + .32*chips.g;
+                float strata = dot(rock, vec3(.37,1.63,-.27)) + .98*dust.r + .56*chips.r;
                 float vein = abs(fract(strata)-.50);
                 float aa = min(.25, fwidth(strata));
                 float streak = (1.-smoothstep(.024,.05+aa,vein)) * (1.-smoothstep(.14,.25,aa));
-                vec3 surface = COLOR.rgb * (.52 + .52*dust.g + .41*chips.g);
-                vec3 inclusion = iron ? vec3(.22,.15,.11) : vec3(.089,.086,.075);
-                surface += inclusion * streak;
-                float dark = mix(.49,1.,smoothstep(-.46,.37,height));
-                ALBEDO = surface*dark;
+                float split = 1.-smoothstep(.01,.055+aa,abs(fract(strata+.27)-.5));
+                vec3 surface = COLOR.rgb*(.42+.63*dust.g+.56*chips.g);
+                vec3 inclusion = iron ? vec3(.29,.145,.064) : vec3(.122,.112,.095);
+                surface += inclusion*streak* smoothstep(.27,.71,chips.r);
+                surface *= 1.-.41*split*(1.-smoothstep(.08,.24,aa));
+                float dark = smoothstep(-.31,.39,height+.33*(dust.r-.54));
+                float lichen = (1.-dark)*smoothstep(.37,.71,dust.g+.32*(chips.r-.5));
+                ALBEDO = mix(surface,vec3(.115,.132,.056),lichen*.57)*mix(.47,1.,dark);
+                vec2 chip = (chips.gb-.48)*.42+(dust.rg-.5)*.26;
+                NORMAL = normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(chip.x,0.,chip.y));
                 METALLIC = iron ? .26+.38*streak : 0.;
                 ROUGHNESS = iron ? .69 - .28*streak : .93;
             }

@@ -101,7 +101,27 @@ internal static partial class Art
         int rows=Math.Clamp((int)MathF.Round(length/.355f),2,24);
         int count=Math.Clamp((int)MathF.Round(size.Z/.30f),3,42);
         var rng=new Random(9841);
-        Color shadow = new("#967a6b");
+        Color shadow = new("#806658");
+        // The crowns share normals across the three existing strips. The
+        // concealed heads and the exposed rolled edges take different tints.
+        void TileFace(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 n0, Vector3 n1,
+            Color clay, bool reverse)
+        {
+            var foot = clay.SrgbToLinear();
+            var head = foot.Darkened(.39f);
+            void Add(Vector3 p, Vector3 normal, Color colour)
+            {
+                s.SetNormal(normal);
+                s.SetColor(colour);
+                s.AddVertex(p);
+            }
+            Add(a,n0,head);
+            Add(reverse?c:b,n1,reverse?foot:head);
+            Add(reverse?b:c,n1,reverse?head:foot);
+            Add(a,n0,head);
+            Add(reverse?d:c,reverse?n0:n1,foot);
+            Add(reverse?c:d,reverse?n1:n0,foot);
+        }
         for(int sign=-1;sign<=1;sign+=2)
         {
             var peak=new Vector3(0,h,0);
@@ -111,11 +131,34 @@ internal static partial class Art
             var end=Vector3.Back*z;
             Facing(s,peak+end*sign,new(-w,0,z*sign),new(w,0,z*sign),Vector3.Back*sign,shadow);
             Panel(s,peak-end,peak+end,eave+end,eave-end,normal,shadow);
-            // Recessed timber gable with louvres at the attic vent.
+            // Tie beam, paired braces and a framed louvred attic vent.
+            // These faces are part of the same weathered timber surface.
             if (w>1.01f && h>.68f)
             {
                 Vector3 face=Vector3.Back*sign;
+                var sill=face*(z+.019f);
                 float reach=Math.Min(w*.24f,.51f);
+                var frame=new Color("#543d32");
+                void Timber(Vector3 start, Vector3 finish, float gauge)
+                {
+                    var side=(finish-start).Normalized().Cross(face)*gauge;
+                    var lip=face*.032f;
+                    Panel(s,start-side+lip,finish-side+lip,finish+side+lip,start+side+lip,face,frame);
+                    Panel(s,start+side,start+side+lip,finish+side+lip,finish+side,side,shadow);
+                    Panel(s,start-side,start-side+lip,finish-side+lip,finish-side,-side,shadow);
+                }
+                Timber(sill-Vector3.Right*w*.97f,sill+Vector3.Right*w*.97f,.053f);
+                for(int endSign=-1;endSign<=1;endSign+=2)
+                {
+                    var across=Vector3.Right*endSign;
+                    var foot=sill+across*(reach+.043f);
+                    var upright=foot+Vector3.Up*h*(1-(reach+.043f)/w);
+                    Timber(foot,upright,.043f);
+                    Timber(foot+across*(w*.76f-reach),foot+Vector3.Up*h*.49f,.039f);
+                }
+                Timber(sill+Vector3.Up*h*.584f,sill+Vector3.Up*h,.043f);
+                var head=sill+Vector3.Up*h*.584f;
+                Timber(head-Vector3.Right*reach,head+Vector3.Right*reach,.035f);
                 for(int slit=0;slit<5;slit++)
                 {
                     var p=face*(z+.012f)+Vector3.Up*h*(.22f+slit*.081f);
@@ -124,6 +167,8 @@ internal static partial class Art
                     Panel(s,p-x,p+x,p+x+offset,p-x+offset,face,new Color("#513e35"));
                 }
             }
+            Vector3 Arch(float across) => (normal-slope*.097f+Vector3.Back*across).Normalized();
+            var crown = new[] { Arch(-.78f), Arch(-.21f), Arch(.21f), Arch(.78f) };
             for(int row=0;row<rows;row++)
             {
                 var first=peak+slope*(length*row/rows);
@@ -132,18 +177,18 @@ internal static partial class Art
                 {
                     float from=-z+size.Z*k/count;
                     float jitter=rng.NextSingle();
-                    var clay=new Color(.81f+jitter*.18f,.78f+jitter*.21f,.76f+jitter*.22f);
+                    var clay=new Color(.82f+jitter*.17f,.76f+jitter*.24f,.69f+jitter*.30f);
                     var lip=last+slope*(.012f*jitter);
                     Vector3 a=default,b=default;
                     for(int band=0;band<=3;band++)
                     {
-                        float arc=band is 1 or 2 ? .033f : 0;
+                        float arc=band is 1 or 2 ? .049f+.01f*jitter : 0;
                         var across=Vector3.Back*(from+.003f+(size.Z/count-.006f)*band/3);
                         var top=first+across+normal*(.007f+arc);
                         var bottom=lip+across+normal*(.044f+arc);
                         if(band>0)
                         {
-                            Panel(s,a,top,bottom,b,normal,clay);
+                            TileFace(a,top,bottom,b,crown[band-1],crown[band],clay,sign>0);
                             Panel(s,b,bottom,bottom-normal*.042f,b-normal*.042f,slope,clay.Darkened(.31f));
                         }
                         a=top; b=bottom;
@@ -166,8 +211,9 @@ internal static partial class Art
                 var end=pivot+Vector3.Back*(step+.022f);
                 var c=end+v*.138f;var d=end+u*.138f;
                 Panel(s,a,b,c,d,u+v,Colors.White);
-                Facing(s,pivot,a,b,Vector3.Forward,shadow);
-                Facing(s,end,c,d,Vector3.Back,shadow);
+                // The caps overlap. Only the two exposed ends need faces.
+                if(i==0) Facing(s,pivot,a,b,Vector3.Forward,shadow);
+                if(i==caps-1) Facing(s,end,c,d,Vector3.Back,shadow);
             }
         }
         s.Index();

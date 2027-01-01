@@ -5,7 +5,8 @@ namespace Sovereign.View;
 
 internal static partial class Art
 {
-    private static readonly Color Oak = new("#543426"), Brass = new("#dbab55"), Glass = new("#263443");
+    private static readonly Color Oak = new("#543426"), Brass = new("#dbab55");
+    internal static readonly Color Glass = new("#263443");
 
     internal static void Beam(Node3D model, Vector3 a, Vector3 b, float gauge, Color color)
     {

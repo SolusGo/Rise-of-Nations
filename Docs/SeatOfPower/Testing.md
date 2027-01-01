@@ -69,6 +69,47 @@ $report | Set-Content -Encoding utf8 Docs/SeatOfPower/Coverage.csv
 
 Use the Windows Desktop preset in the existing Godot .NET 4.4.1 editor. In an isolated staging directory include the same Core, View, Data, Audio, scenes and resource imports as the original project. Keep development packages in new versioned locations. Keep the original export template directory available to the editor. Run the resulting console executable with a disposable profile for `--headless --audio-driver Dummy -- --smoke`. Check its log for both a success message and errors. A package must include the console and graphical executables, pack, Sovereign.dll, GodotSharp.dll, coreclr.dll and runtime settings. Match exported input hashes against working sources. The C# compiler can fail while the exporter still produces a pack and executable. Do not rely on export exit status alone.
 
+## 0.18.8 Windows release
+
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.8](../../Play%20SOVEREIGN%200.18.8.cmd) open the standard campaign library. The game keeps save format 31.
+
+The Godot 4.4.1 .NET export used 1,814 verified project inputs. All 189 files in the local Windows x64 archive matched the export after extraction and installation in `.tools/seat-0188-final`. The pack contains 1,423 resources. The four standalone graphics shaders and the imported music sample matched their sources.
+
+| File | SHA-256 |
+| --- | --- |
+| SOVEREIGN-0.18.8-Windows-x64.zip | `223A69EDF93734651F33C541CCDA07C1DFB4BDA04A4B7ECA87CF4EED005F56F7` |
+| SOVEREIGN.exe | `00B78800DEF67EFEBF60AA3CDFB52C9F8D2DF89E5AD6096E95D7F8AA8A06606F` |
+| SOVEREIGN.pck | `2CA0F49E88EC42258EB3FB3B1175E626078725CBEB8F91932AA20C7C69693578` |
+| Sovereign.dll | `BF3EBE2700CF1C120CFA453BDF3CC00A8D24A89FF4BE972F5F045C4D56A8C250` |
+
+### Scenery and gameplay checks
+
+The full game test passed, including 748 district registers, construction and repairs, all eight combat roles, worker animations, controls, spectator mode, save handling and demolition.
+
+The installed game passed the scenery tests at all four detail levels. Additional checks covered 2,280 building models across 57 styles, five vessel types and the campaign music loop. The new checks cover the shared 512×512 rock texture, its mipmap levels, material coordinates and reuse of the scaffold mesh for repairs. The loading screen now submits an actual farm. The tests verify the furrows and check that two opening fields share a single wheat mesh. Indoor work, research, viewport input and formation tests passed. Of the 4,781 people visible in the formation test, 4,555 used simplified models and 226 used full detail.
+
+The Windows renderer produced seven 1280×800 views at a fixed animation rate. The same campaign checkpoint showed the scaffolding, thatch and roads up close, from district height and in snow. The market showed stonework, grass and window lighting in daylight and at night. The remaining views covered the harbour and workers in the meadow.
+
+The upgrade checks advanced and reloaded 39 generated worlds from 0.18.7, covering 765 governments and 1,530 distinct traits. All 26,775 named adjustments matched. Governments 191–194 retained paid orders and stock. Shared nation designs passed flag, conflict, editing, deletion and damaged library tests.
+
+Both 960-tick campaign replays at 4× ended with the same state as 0.18.7, including the run with staggered input. The 320-tick battle at 4× also matched, with a peak of 5,003 people visible. See the [Windows measurements](Performance.md#0188-windows-release) for the real-time tests.
+
+To repeat the release checks, use the disposable profile above. The campaign replays read a copied checkpoint in `.tools/pacing` or the file specified with `-Checkpoint`.
+
+```powershell
+$game = '.tools/seat-0188-final/SOVEREIGN.console.exe'
+& $game --headless --audio-driver Dummy -- --smoke
+& $game --headless --audio-driver Dummy -- --smoke --scenery-check --architecture-check
+& $game --headless --audio-driver Dummy -- --smoke --workplace-check
+& $game --headless --audio-driver Dummy -- --smoke --input-only
+./Tests/Measure-SeatMigration.ps1 -From 0.18.7 -To 0.18.8
+./Tests/Measure-SeatCarryover.ps1 -From 0.18.7 -To 0.18.8
+./Tests/Measure-NationLibrary.ps1 -Build 0.18.8
+./Tests/Measure-SeatReplay.ps1 -Build 0.18.8 -Trial battle -Speed 4
+./Tests/Measure-SeatReplay.ps1 -Build 0.18.8 -Trial campaign -Speed 4
+./Tests/Measure-SeatReplay.ps1 -Build 0.18.8 -Trial campaign -Speed 4 -Spread
+```
+
 ## 0.18.7 Windows release
 
 [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.7](../../Play%20SOVEREIGN%200.18.7.cmd) open the standard campaign library. The game keeps save format 31.

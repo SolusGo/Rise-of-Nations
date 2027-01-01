@@ -12,7 +12,7 @@ public sealed partial class Game
     private float _openingSize;
     private CanvasLayer? _loadingMap;
     private OmniLight3D? _loadingLight;
-    private MeshInstance3D? _loadingCrop;
+    private Node3D? _loadingCrop;
 
     // Submit an actual frame for each lighting path. Godot publishes changes
     // to visibility and light transforms at the end of the scene-tree step.
@@ -43,17 +43,15 @@ public sealed partial class Game
             _view.Land.SetGroundCover(_performance.Foliage);
             _view.WindowLights = _performance.WindowLights;
 
-            // A new settlement can finish its first field after the opening
-            // draw. Submit its wind shader during both lighting passes.
-            _loadingCrop = new MeshInstance3D
-            {
-                Mesh = Art.Shape("box", Vector3.One), MaterialOverride = Art.Harvest,
-                Position = _view.Land.Ground(Camera.FocusPoint, 2)
-            };
+            // Submit both the furrows and the coloured wheat vertices under
+            // lamps and in daylight before the first farm comes into view.
+            _loadingCrop = _view.OpeningField();
+            _loadingCrop.Position = _view.Land.Ground(Camera.FocusPoint, 2);
             _world.AddChild(_loadingCrop);
         }
 
         float close = Math.Clamp(GetViewport().GetVisibleRect().Size.Y * .043f, 8, 38);
+        if (_openingStage == 3 && _performance.FixedDetail) _openingStage++;
         switch (_openingStage++)
         {
             case 0:
@@ -77,9 +75,14 @@ public sealed partial class Game
                 DrawAt(close, true);
                 break;
             case 3:
-                DrawAt(70, true);
+                // The wide view switches to batched homes, fields and distant
+                // foliage. Visit it before restoring the usual detail range.
+                DrawAt(Math.Clamp(GetViewport().GetVisibleRect().Size.Y*.19f, 165, 280), true);
                 break;
             case 4:
+                DrawAt(70, true);
+                break;
+            case 5:
                 DrawAt(_openingSize, false);
                 break;
             default:

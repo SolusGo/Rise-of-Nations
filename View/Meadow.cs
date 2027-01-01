@@ -29,13 +29,13 @@ internal sealed partial class Landscape
             s.Begin(Mesh.PrimitiveType.Triangles);
             for(int j=0;j<14;j++)
             {
-                float a=j*2.4f;
+                float a=j*2.4f+.25f*MathF.Sin(j*7.3f);
                 Vector3 axis=new(MathF.Sin(a),0,MathF.Cos(a));
-                Vector3 side=axis.Cross(Vector3.Up)*(.023f+.004f*(j%3));
-                Vector3 foot=axis*(.024f*j);
-                Vector3 end=foot+Vector3.Up*(.15f+(j*13%10)*.021f)+axis*(.054f+.01f*j);
+                Vector3 side=axis.Cross(Vector3.Up)*(.017f+.003f*(j%3));
+                Vector3 foot=axis*(.017f*j);
+                Vector3 end=foot+Vector3.Up*(.161f+(j*13%10)*.022f)+axis*(.076f+.012f*j);
                 s.SetNormal(Vector3.Up);
-                var bend=foot.Lerp(end,.57f)-axis*.047f;
+                var bend=foot.Lerp(end,.61f)-axis*.063f+Vector3.Up*.037f;
                 s.AddVertex(foot-side);s.AddVertex(foot+side);s.AddVertex(bend+side*.61f);
                 s.AddVertex(foot-side);s.AddVertex(bend+side*.61f);s.AddVertex(bend-side*.61f);
                 s.AddVertex(bend-side*.61f);s.AddVertex(bend+side*.61f);s.AddVertex(end);
@@ -57,19 +57,21 @@ internal sealed partial class Landscape
                     float fade_range=1.-smoothstep(18.,27.,distance(anchor.xz,centre));
                     float cover=weight*fade_range*(1.-smoothstep(.11,.48,path))*(1.-smoothstep(.14,.82,season_mix.z));
                     float wave=sin(anchor.x*.51+anchor.z*.39-season_time*1.86);
-                    tone=.5+.5*sin(anchor.x*1.76+anchor.z*.78+sin(anchor.x*.26)*3.);
+                    tone=.49+.39*sin(anchor.x*.74+anchor.z*.47+sin(anchor.x*.26)*3.);
+                    tone=clamp(tone+.56*VERTEX.x-.32*VERTEX.z,0.,1.);
                     tip=clamp(VERTEX.y*4.,0.,1.);
                     VERTEX.y*=cover;
                     VERTEX.xz*=.38+.62*cover;
-                    VERTEX.xz+=vec2(.079,.041)*tip*wave*cover;
+                    VERTEX.xz+=vec2(.105,.046)*tip*tip*wave*cover;
                     if(cover<.07)VERTEX=vec3(0.);
                 }
                 void fragment(){
-                    vec3 colour=mix(vec3(.139,.203,.064),vec3(.254,.303,.099),tone);
+                    vec3 colour=mix(vec3(.074,.151,.055),vec3(.32,.302,.087),tone);
                     colour=mix(colour,vec3(.41,.249,.068),season_mix.y*.83+season_mix.x*.35);
-                    ALBEDO=colour*mix(.63,1.44,tip);
+                    // Soft, shaded bases and sun-dried tips on the same blade mesh.
+                    ALBEDO=colour*mix(.58,1.38,tip)+vec3(.12,.087,.027)*tone*tip*tip;
                     BACKLIGHT=colour*.48;
-                    EMISSION=colour*mix(.13,.19,tip);
+                    EMISSION=colour*mix(.08,.16,tip);
                     ROUGHNESS=.93;
                     SPECULAR=.09;
                     NORMAL=normalize(mat3(VIEW_MATRIX)*vec3(0.,1.,0.));

@@ -1,8 +1,8 @@
-# The Seat of Power · 0.18.7
+# The Seat of Power · 0.18.8
 
-[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#0187-windows-release)
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#0188-windows-release)
 
-0.18.7 [prepares the map](Playing.md#preparing-the-map) before the first zoom and reduces autosave stalls in large battles. [Windows measurements](Performance.md#0187-windows-release) cover both loading and play. The [implementation directive](Directive.md) tracks individual acceptance criteria. The remaining economic, presentation and timing work is recorded here for follow-up patches. Earlier installations and preview campaigns stay separate.
+0.18.8 adds weathered roofs, timber scaffolds, stone paving and seasonal ground cover to [buildings and terrain](Playing.md#buildings-and-terrain). The [Windows measurements](Performance.md#0188-windows-release) compare map preparation, zooming and battle performance with 0.18.7. The [implementation directive](Directive.md) tracks individual acceptance criteria. The remaining economic, presentation and timing work is recorded here for follow-up patches. Earlier installations and preview campaigns stay separate.
 
 ## G0 baseline
 

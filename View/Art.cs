@@ -69,6 +69,7 @@ internal static partial class Art
         Mesh mesh = shape switch
         {
             "box" => new BoxMesh { Size = size },
+            "scaffold" => BuildingParts.Scaffold(size),
             "dressed" => DressedBlock(size),
             "cooperage" => Cooperage(),
             "trailing" => TrailingLeaves(size),

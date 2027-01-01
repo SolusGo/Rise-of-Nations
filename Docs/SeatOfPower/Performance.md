@@ -1,5 +1,53 @@
 # The Seat of Power • Windows verification
 
+## 0.18.8 Windows release
+
+### Building and ground detail
+
+The [new roofs and gables](Playing.md#buildings-and-terrain) share the building mesh. Removing hidden tile faces leaves room for timber braces and louvres. In the first Age, the highest detail town hall went from 21,038 to 20,966 triangles. Houses went from 8,500 to 8,472 and warehouses from 6,752 to 6,708. Each shell still uses a single surface. Construction and repairs use one scaffold mesh per site in place of six separate pieces.
+
+The ground shader reads stone colour, joints and slopes together. The extra shared 512×512 RGBA texture takes about 1.33 MiB including mipmaps. It replaces a second sample of the gravel texture, keeping the detailed terrain path at nine texture reads. Dirt roads now shade their wheel tracks directly on the existing road surface.
+
+### Windows comparison
+
+Both versions ran on a Radeon RX 5700 XT at 1440×900, full render scale, Compatibility renderer, VSync off and muted audio. Every 14-second run used the same camera path, a new Godot profile and the normal processor count. The driver cache remained intact. The town tests used a paused copy of a 4,525-citizen campaign to isolate drawing costs. The skirmish ran at 1× in a 1,000-citizen world. The 4× battle staged 2,500 troops on each side.
+
+The table uses a 60 FPS limit. Map preparation happens before the timed run. With dynamic detail enabled, the game now prepares a wide view as well as the closer ones during loading. First zoom is the worst frame in the initial zoom phase. Input measures synthetic pointer motion until the corresponding draw is committed, excluding hardware and display latency.
+
+| Scene | Version | Map prep | Mean FPS | First zoom | Frame p95 | Longest frame | Over 50 ms | Input p95 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Town, High | 0.18.7 | 2.75 s | 60.00 | 16.83 ms | 16.68 ms | 16.83 ms | 0 | 4.90 ms |
+| Town, High | 0.18.8 | 2.93 s | 60.00 | 17.29 ms | 16.68 ms | 17.29 ms | 0 | 4.67 ms |
+| Town, Ultra | 0.18.7 | 2.47 s | 60.00 | 16.79 ms | 16.68 ms | 16.79 ms | 0 | 3.48 ms |
+| Town, Ultra | 0.18.8 | 2.65 s | 60.00 | 17.05 ms | 16.72 ms | 17.07 ms | 0 | 4.81 ms |
+| Skirmish, High | 0.18.7 | 2.01 s | 60.01 | 16.94 ms | 16.68 ms | 29.91 ms | 0 | 2.42 ms |
+| Skirmish, High | 0.18.8 | 2.22 s | 60.01 | 16.82 ms | 16.72 ms | 32.58 ms | 0 | 2.76 ms |
+| Battle, High | 0.18.7 | 1.86 s | 60.01 | 18.34 ms | 16.72 ms | 31.59 ms | 0 | 7.23 ms |
+| Battle, High | 0.18.8 | 2.10 s | 60.00 | 28.02 ms | 16.71 ms | 33.37 ms | 0 | 8.55 ms |
+
+At the default frame limit, all four 0.18.8 runs averaged 60 FPS and no frame exceeded 34 ms. The High and Ultra town runs each peaked at 2,713 draw calls, down from 2,733. Map preparation took an extra 0.17 to 0.25 seconds in these tests. Both battle runs recorded 2,171 strikes, up to 5,005 people visible and an average simulation speed of 3.99×.
+
+### The first field
+
+An earlier test build produced a 144 ms frame at tick 102 of the skirmish. A trace showed the first farm switching to its field and wheat meshes. The loading screen now draws both meshes with their actual vertex colours and materials under two lighting conditions. The final skirmish peaked at 17.53 ms in that last camera phase. An earlier build also took 18.23 seconds to prepare the High town once and 2.62 seconds on a repeat. The 2.93 seconds above is the final build. The cause of the 18.23-second load is uncertain.
+
+### Sustained play
+
+The longer 28-second battle selected 300 troops on High. It averaged 59.96 FPS at 3.995× with seven autosave captures. Frame time reached 16.87 ms at the 95th percentile and peaked at 39.10 ms. All 168 input probes reached a committed draw, with a 95th percentile of 15.65 ms. No saves remained queued at exit.
+
+The High town test with a 240 FPS limit averaged 205.64 FPS in 0.18.7 and 208.66 FPS in the final 0.18.8 build. Both had a single frame above 50 ms. The slowest frames were 83.56 and 50.85 ms, respectively. Two earlier comparisons using the same shaders gave mixed results depending on run order. These short tests describe this machine and workload. They cannot establish identical performance on other systems.
+
+In a second back-to-back 4× battle, both versions reached a 16.71 ms frame time at the 95th percentile. Input at the same percentile increased from 8.94 to 9.97 ms across 84 samples per run. In both versions the longest frame coincided with the first dawn autosave. Its duration went from 33.78 to 40.09 ms. Of that frame, the interval between the renderer’s pre-draw and post-draw signals took 1.81 ms in 0.18.7 and 1.56 ms in 0.18.8.
+
+### Repeating the skirmish and battle tests
+
+To run the synthetic camera checks from the repository root with both games closed, use the following commands. Each run creates disposable profiles. For the real campaign replay, use a copy of the same save in both versions.
+
+```powershell
+./Tests/Measure-Battlefield.ps1 -Build 0.18.7 -FirstZoom
+./Tests/Measure-Battlefield.ps1 -Build 0.18.8 -FirstZoom
+```
+
 ## 0.18.7 Windows release
 
 ### What moved to map loading

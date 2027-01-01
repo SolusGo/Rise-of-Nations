@@ -65,6 +65,28 @@ public sealed partial class Game
 
         Mount(Simulation.New(_rules,42,world:new(MapSize.Small,1,Ages:new())),true);
         var saved=Sim.Save();
+        // The close terrain reuses one filtered tile across the whole world.
+        using var tile = GroundRelief.FractureImage();
+        var texture = GroundRelief.Fractures;
+        if (texture != GroundRelief.Fractures || tile.GetWidth() != 512 || tile.GetHeight() != 512 ||
+            tile.GetFormat() != Image.Format.Rgba8 || tile.GetMipmapCount() != 9)
+            throw new InvalidOperationException("Missing shared mipmapped stone relief.");
+        GD.Print("Verified shared 512×512 stone relief with mipmaps.");
+        var sample = _view.OpeningField();
+        var repeat = _view.OpeningField();
+        try
+        {
+            static MeshInstance3D Wheat(Node3D plot) => plot.GetNode<Node3D>("Crops")
+                .GetChildren().OfType<MeshInstance3D>().Single(m => m.MaterialOverride == Art.Harvest);
+            if (Wheat(sample).Mesh != Wheat(repeat).Mesh ||
+                !sample.GetChildren().OfType<MeshInstance3D>().Any(m => m.MaterialOverride == Art.BuildingFinish))
+                throw new InvalidOperationException("Opening field needs cached wheat and the farm body.");
+        }
+        finally
+        {
+            sample.Free();
+            repeat.Free();
+        }
         Dictionary<StructureKey,ArrayMesh> designs=[];
         foreach (var (kind,era) in new[] { (BuildingKind.TownHall,0), (BuildingKind.House,0), (BuildingKind.Marketplace,0), (BuildingKind.Warehouse,0), (BuildingKind.Farmhouse,0), (BuildingKind.Farm,0),
                      (BuildingKind.TownHall,1), (BuildingKind.House,2), (BuildingKind.House,10), (BuildingKind.TownHall,16) })
@@ -83,6 +105,15 @@ public sealed partial class Game
                 int low=Triangles(original);
                 first.SetClose(true);
                 int high=Triangles(shell.Mesh);
+                if (kind != BuildingKind.Farm)
+                {
+                    using var arrays=shell.Mesh.SurfaceGetArrays(0);
+                    var uv=arrays[(int)Mesh.ArrayType.TexUV].AsVector2Array();
+                    if (uv.Length==0 || uv.Any(v => !v.IsFinite() || v.Y is < 0 or > 1))
+                        throw new InvalidOperationException($"Invalid material coordinates for {kind}, age {era}.");
+                    if (kind==BuildingKind.House && !uv.Any(v => v.Y > .9f))
+                        throw new InvalidOperationException("Missing upper wall shading.");
+                }
                 if (high<=low || Body(second).Mesh!=original)
                     throw new InvalidOperationException($"Missing detail or shared setting for {kind}, age {era}");
                 second.SetClose(true);

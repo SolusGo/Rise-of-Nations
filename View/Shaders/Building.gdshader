@@ -13,13 +13,13 @@ void vertex() {
 // Fade seams before individual courses become subpixel.
 float seam(vec2 coord, float width, vec2 pixel) {
     vec2 d = abs(fract(coord + .5)-.5);
-    vec2 aa = smoothstep(vec2(width), vec2(width)+min(pixel,vec2(.28)), d);
+    vec2 aa = smoothstep(vec2(width), vec2(width)+clamp(pixel,vec2(.0001),vec2(.28)), d);
     return (1.-aa.x*aa.y) * (1.-smoothstep(.22,.72,max(pixel.x,pixel.y)));
 }
 void fragment() {
     vec2 face = vec2(mix(local.z,local.x,step(side.x,side.z)),local.y);
     vec2 wall = mix(face,local.xz,step(.97,side.y));
-    vec2 tile = vec2(face.x*3.85,local.y * 5.7);
+    vec2 tile = vec2(face.x*3.56,local.y * 5.7);
     vec2 course = wall * vec2(1.65,3.85);
     vec2 plank = wall * vec2(.52,4.5);
     vec2 tile_px = fwidth(tile), row_px = fwidth(course), board_px = fwidth(plank);
@@ -37,7 +37,11 @@ void fragment() {
         rise = vec3(0.,0.,1.);
     }
     float metal = 0.;
-    float shade = (.83 + wear.g*.24 + wear.a*.10) * mix(.64,1.,smoothstep(0.,.68,local.y));
+    // Wall-relative height comes from the existing second UV component.
+    // Contact shade remains attached to each sill and storey as it rotates.
+    float eaves = smoothstep(.71,.995,UV.y)*(1.-side.y);
+    float footing = 1.-smoothstep(.03,.76,local.y+.19*(wear.r-.5));
+    float shade = (.81+wear.g*.26+wear.a*.105)*(1.-.34*footing-.36*eaves);
     float sheen = 0.;
     vec3 glow = vec3(0.);
     if (UV.x > 7.5) {
@@ -55,72 +59,76 @@ void fragment() {
         base = mix(base,vec3(.38,.255,.142),.14);
         sheen = .09;
     } else if (UV.x > 5.5) {
-        // The high-detail roof already has geometric joints. Temper
-        // the clay with fine grit, pale flecks and rain-darkened bands.
-        vec4 dust = texture(strokes,local.xz*.087+local.y*vec2(.037,.019));
-        float age = smoothstep(.23,.68,dust.r*.59+wear.g*.41);
-        base *= mix(vec3(.84,.86,.89),vec3(1.24,1.16,1.09),age);
-        shade *= .88+.18*dust.g+.085*(dust.a-.5);
-        float fired = smoothstep(.22,.74,wear.g*.30+grit.r*.41+dust.r*.29);
-        vec4 fleck = texture(strokes,local.xz*.43+local.y*.027);
-        float moss = (1.-smoothstep(.18,.415,fired)) * smoothstep(.35,.72,fleck.r);
-        float slip = smoothstep(.19,.62,abs(slope_up));
-        base *= mix(vec3(.69,.70,.739),vec3(1.24,1.16,1.06),fired);
-        base = mix(base,vec3(.104,.123,.058),.54*moss*slip);
-        shade *= .956 + close_up*(.19*(fleck.g-.42)+.127*(fleck.b-.41));
+        // Close roofs carry their own curved normals and underlaps. Keep
+        // staining in roof space. A joint does not move when the sun moves.
+        vec4 clay = texture(strokes,local.xz*.12+local.y*vec2(.124,.021));
+        float heat = smoothstep(.22,.77,clay.r*.51+wear.g*.27+grit.r*.22);
+        float moss = (1.-smoothstep(.19,.435,heat))*smoothstep(.31,.74,grit.g);
+        base *= mix(vec3(.76,.79,.85),vec3(1.22,1.14,1.04),heat);
+        base = mix(base,vec3(.092,.114,.048),moss*.61*smoothstep(.17,.68,slope_up));
+        shade *= .92+.16*clay.g+(.28*(grit.g-.5)+.16*(grit.b-.45))*close_up;
         if (side.y < .15) {
-            vec2 lath = wall*vec2(4.85,.94);
-            shade *= .93-.34*seam(lath,.015,fwidth(lath));
-            base = mix(base,vec3(.137,.072,.041),.41);
+            vec2 lath = wall*vec2(5.12,.84);
+            float gap = seam(lath,.016,fwidth(lath));
+            float board = fract(floor(lath.x)*.618);
+            shade *= .98-.38*gap+.21*(board-.5);
+            base = mix(base,vec3(.209,.113,.052),.38);
+            bump.x += sign(fract(lath.x)-.5)*gap*.24;
         }
-        bump += (fleck.gr-.5)*.31;
-        sheen = .21+.12*dust.g-.11*moss;
+        bump += (grit.ga-.5)*.21;
+        sheen = .27+.21*clay.g-.13*moss;
     } else if (UV.x > 4.5) {
         vec2 panes = wall * vec2(1.44,.91);
-        float pane = fract(sin(dot(floor(panes)+MODEL_MATRIX[3].xz, vec2(74.51,38.31))) * 2841.);
+        float pane = fract(dot(floor(panes)+MODEL_MATRIX[3].xz,vec2(.731,.413)));
         float mullion = seam(panes,.025,fwidth(panes));
         float sky = smoothstep(.12,.91,abs(dot(NORMAL,VIEW)));
         shade = (.72+.53*pane+.46*sky)*(1.-.83*mullion);
         float glint = pow(1.-clamp(abs(dot(NORMAL,VIEW)),0.,1.),3.);
         base = mix(base,vec3(.28,.445,.535),(.11+.25*glint+.055*pane)*(1.-window_night)*(1.-mullion));
         vec3 reflection = mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
-        float horizon = smoothstep(-.49,.43,reflection.y + .19*(wear.r-.5)+.24*(pane-.5));
+        float horizon = smoothstep(-.38,.43,reflection.y+.18*(wear.r-.5)+.28*(pane-.5)+.41*UV.y);
         float stripes = smoothstep(.34,.74,fract(panes.y)*.69+grit.r*.32);
         vec3 glass = mix(vec3(.033,.059,.074),vec3(.283,.484,.578),horizon);
         glass *= .61+.46*stripes+.24*pane;
-        base = mix(base,glass,(1.-mullion)*(.34+.28*glint)*(1.-window_night));
+        glass += vec3(.137,.17,.19)*smoothstep(.57,.94,UV.y)*(.5+grit.r);
+        base = mix(base,glass,(1.-mullion)*(.42+.28*glint)*(1.-window_night));
         sheen = .89;
         metal = .11;
         glow = vec3(1.,.52,.165)*window_night*step(.53,pane)*(1.-mullion)*(.27+.56*pane);
     } else if (UV.x > 3.5) {
         float angle = atan(local.z,local.x);
-        float straw = texture(strokes,vec2(angle*1.27324,local.y*.042)).g;
+        // Reed bundles follow the cone and overlap the tier below.
+        // Eight full repeats around the eaves keep the seam closed.
+        vec4 straw = texture(strokes,vec2(angle*1.27324,local.y*.054));
         float cords = sin(angle*97.+wear.r*.63);
-        float lod = 1.-smoothstep(.07,.42,max(tile_px.x,tile_px.y));
-        shade = (.61+straw*.65+wear.g*.18+cords*.094*lod)*(.88+.17*wear.r);
-        base *= vec3(1.18,1.06,.81);
+        float lod = 1.-smoothstep(.15,.73,max(tile_px.x,tile_px.y));
+        shade = (.63+straw.g*.58+wear.g*.22+cords*.087*lod)*(.89+.19*straw.r);
+        shade *= 1.-.38*smoothstep(.54,.95,UV.y);
+        base *= mix(vec3(.89,.91,.85),vec3(1.23,1.125,.83),grit.r);
+        bump.x += (straw.g-.5)*.34*lod;
     } else if (UV.x > 2.5) {
-        // Lime mortar, in staggered courses on the plinths and walls.
-        course += (grit.gr-.5)*.082*close_up;
-        course.x += .5 * mod(floor(course.y),2.);
-        course.x += .14 * sin(31.*floor(course.y));
-        float brick = fract(47.613 * fract(dot(floor(course),vec2(.0671,.0537))));
-        float joint = seam(course,.017,row_px);
-        float edge = seam(course,.05,row_px)-joint;
-        vec2 relief = fract(course);
-        float inset = smoothstep(.03,.09,relief.y)*(1.-smoothstep(.90,.98,relief.y));
+        // Staggered stone courses. Slightly different lengths, worn
+        // edges and mineral inclusions prevent a regular printed grid.
+        course += (grit.gr-.5)*vec2(.113,.147)*close_up;
+        float row = floor(course.y);
+        float offset = fract(row*.38197);
+        course.x = course.x*(.84+.29*offset)+.5*mod(row,2.)+.31*offset;
+        float brick = fract(47.613*fract(dot(floor(course),vec2(.0671,.0537))));
+        float joint = seam(course,.014,row_px);
+        vec2 relief = fract(course)-.5;
         float fine = 1.-smoothstep(.17,.56,max(row_px.x,row_px.y));
-        vec2 margin = abs(relief-.5);
-        vec2 bevel = smoothstep(vec2(.38,.30),vec2(.48,.465),margin);
-        float corner = smoothstep(.37,.50,dot(margin,margin));
-        float pitting = smoothstep(.25,.76,grit.g*.8+wear.r*.2);
-        shade *= .76 + .29*brick - .245*joint + edge*(relief.y-.5)*.44 + fine*.09*inset;
-        shade *= 1.+close_up*(.24*(pitting-.48)+.21*(grit.a-.5)-.21*corner);
-        base = mix(base,vec3(.23,.194,.148),joint*.35);
-        bump += (sign(relief-.5)*bevel*.39 + (grit.gb-.5)*.23)*fine;
-        sheen = .06+.16*pitting;
-        base *= mix(vec3(1.03,.97,.92),vec3(.90,.978,1.08),brick);
-        base *= 1.-.13*(1.-smoothstep(.36,1.37,local.y+.31*wear.r));
+        vec2 margin = abs(relief);
+        vec2 bevel = smoothstep(vec2(.39,.29),vec2(.495,.475),margin);
+        float corner = smoothstep(.34,.49,dot(margin,margin));
+        float chips = smoothstep(.39,.76,grit.g*.7+wear.r*.3);
+        float pit = smoothstep(.56,.93,grit.a+.36*margin.x);
+        shade *= .77+.31*brick-.32*joint+relief.y*bevel.y*.42*fine;
+        shade *= 1.+close_up*(.28*(chips-.38)-.31*corner-.14*pit+.22*(grit.b-.43));
+        base *= mix(vec3(1.06,.965,.881),vec3(.86,.966,1.1),brick);
+        base = mix(base,vec3(.28,.245,.192),joint*.39);
+        base *= 1.-.21*(1.-smoothstep(.29,1.43,local.y+.43*(wear.r-.54)));
+        bump += (sign(relief)*bevel*.46+(grit.gb-.5)*.31)*fine;
+        sheen = .07+.15*chips;
     } else if (UV.x > 1.5) {
         // Curved fired tiles, overlapping the row below.
         if (side.y > .18) {
@@ -128,8 +136,12 @@ void fragment() {
             float roll = sin(fract(tile.x)*3.14159);
             float tone = fract(35.71 * fract(dot(floor(tile),vec2(.0733,.0613))));
             float relief = 1.-smoothstep(.20,.75,max(tile_px.x,tile_px.y));
-            shade *= 1. + (.22 * roll + .24 * tone - .14 - .23*fract(tile.y))*relief;
-            shade *= 1. - .39 * seam(tile,.008,tile_px);
+            float crown = fract(tile.x)-.5;
+            shade *= .94+(.27*roll+.22*tone-.15-.265*fract(tile.y))*relief;
+            shade *= 1.-.36*seam(tile,.008,tile_px);
+            bump.x += .77*crown*relief;
+            base *= mix(vec3(.87,.86,.87),vec3(1.16,1.115,1.06),grit.r);
+            sheen = .21;
         } else {
             shade *= .86;
         }
@@ -137,17 +149,21 @@ void fragment() {
         float grain = texture(strokes, wall*vec2(.033,.54)+.023*wear.r).g;
         float joinery = seam(plank,.021,board_px);
         vec2 knots = vec2(wall.x*1.28,wall.y*4.5);
+        knots.x += fract(floor(plank.y)*.367);
         float knot = length((fract(knots)-vec2(.39,.61))*vec2(1.53,.83));
         float curl = .5+.5*sin(150.*wall.y+3.*sin(2.55*wall.x)+grain*8.+4.*exp(-8.*knot));
-        shade *= .71+.29*wear.r+.31*grain-.41*joinery;
-        shade *= 1.+close_up*(.09*(curl-.5)-.26*(1.-smoothstep(.025,.11,knot)));
+        shade *= .64+.32*wear.r+.37*grain-.42*joinery+.115*fract(floor(plank.y)*.73);
+        shade *= 1.+close_up*(.17*(curl-.5)-.26*(1.-smoothstep(.025,.11,knot)));
         bump.y += .22*sign(fract(plank.y)-.5)*joinery;
         bump += vec2(grit.g-.5,grain-.5)*.24;
         sheen = .12;
     } else {
         // Narrow vertical timbers, door frames, bronze and painted trim.
         float fibre = texture(strokes,face*vec2(.49,.043)+wear.r*.022).g;
-        shade *= .96+(.31*(fibre-.43)+.16*(grit.b-.45))*close_up;
+        float wash = smoothstep(.31,.72,base.r)*smoothstep(.18,.49,base.b);
+        shade *= .935+(.41*(fibre-.43)+.21*(grit.b-.45))*close_up-.13*wash;
+        base *= mix(vec3(1.),vec3(1.,.953,.857),wash);
+        bump.x += .22*(fibre-.5)*wash;
         if (base.r > base.b*1.58 && base.g > base.b*1.5 && base.r > .41) {
             metal = .28;
             sheen = .64;

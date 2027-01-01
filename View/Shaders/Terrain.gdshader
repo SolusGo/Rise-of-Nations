@@ -3,6 +3,7 @@ uniform sampler2D strokes : repeat_enable, filter_linear_mipmap;
 uniform sampler2D plots : repeat_disable, filter_linear;
 uniform float span;
 uniform sampler2D surface_relief : repeat_enable, filter_linear_mipmap;
+uniform sampler2D fractures : repeat_enable, filter_linear_mipmap;
 uniform bool fine_ground = false;
 uniform float night = 0.;
 uniform float season_time;
@@ -15,84 +16,83 @@ void vertex() {
 }
 void fragment() {
     vec2 p = ground.xz;
-    vec4 hill = texture(strokes, p * .0052);
-    vec4 patch = texture(strokes, p * .027 + .16);
-    vec4 leaf = texture(strokes, p * .079 + .031 * hill.rg);
-    vec4 grain = texture(strokes, p * vec2(.183,.161));
-    vec2 wear = texture(plots, p/span + .5).rg;
-    float straw = smoothstep(.24,.77, hill.r * .53 + patch.r * .30 + leaf.g * .17);
-    float blade = leaf.b + grain.b * .54 - .63;
-    float dry = patch.g * .57 + leaf.r * .43;
-    vec3 grass = COLOR.rgb * mix(vec3(.54,.81,.76), vec3(1.29,1.075,.85), straw);
-    grass += vec3(.035,.034,.002) * smoothstep(.52,.81,dry);
-    grass *= .845 + .27 * leaf.g + .17 * (patch.g-.5) + blade * .38;
-    float gold = smoothstep(.27,.72,patch.g*.46+leaf.g*.54);
-    grass = mix(grass,grass*vec3(1.4,1.07,.78),season_mix.x*(.36+.58*gold));
-    grass = mix(grass,vec3(.35,.224,.078)*(.54+.79*leaf.g),season_mix.y*(.42+.48*gold));
-    float grit = .75 + .30 * grain.g + .14 * leaf.g + .13 * (grain.a-.5);
-    vec3 soil = mix(vec3(.235,.144,.072),vec3(.55,.382,.202), dry) * grit;
-    vec4 litter = texture(strokes, p*.26 + .051*leaf.rg);
-    float fine = 1.-smoothstep(.022,.185,length(fwidth(p)));
-    float moss = smoothstep(.34,.74,leaf.r*.52+grain.r*.29+patch.g*.19);
-    grass *= mix(vec3(.75,.86,.89),vec3(1.21,1.12,.96),moss);
-    float clump = smoothstep(.49,.72,.46*leaf.g+.35*litter.g+.19*grain.b);
-    grass += vec3(.072,.066,.023)*clump;
-    grass *= .98+fine*(.52*(litter.b-.45)+.32*(litter.g-.5));
-    float gravel = smoothstep(.65,.84,litter.g*.42+grain.g*.35+litter.a*.23);
-    soil = mix(soil*.82,vec3(.55,.478,.387),gravel*fine);
-    soil *= 1.+(grain.g-.5)*.37+fine*(litter.a-.5)*.21;
-    float path = smoothstep(.16,.91,wear.r + .52*(leaf.g-.5) + .45*(patch.g-.5) + .27*blade);
-    float rock = smoothstep(.72,.9,1.52-slope + (leaf.r-.5)*.23);
-    // The lee side of a slope and the edges of the track stay greener.
-    float thrift = smoothstep(.24,.63,dry+.27*(hill.r-.5)-.21*wear.r);
-    vec3 sward = mix(vec3(.062,.111,.051),vec3(.298,.307,.089),thrift);
-    grass = mix(grass, sward * (.60+.64*leaf.g+.32*blade),.25*(1.-season_mix.y));
-    vec3 land = mix(grass, soil, path);
-    land = mix(land, vec3(.33,.316,.28)*grit, rock * .72);
-    float beach = 1.-smoothstep(1.55,3.55,ground.y + .61 * patch.g + leaf.r * .64);
-    vec3 sand = mix(vec3(.25,.21,.144),vec3(.76,.567,.34), smoothstep(.02,1.27,ground.y + grain.r*.2));
-    float wet = 1.-smoothstep(.09,.62,ground.y + .32*(grain.g-.5));
-    float ridge = sin(ground.y*19. + 1.7*patch.r + .75*leaf.g);
-    sand *= (1. + .082*ridge*fine + (grain.a-.5)*.21);
-    land = mix(land,sand * grit*(1.-wet*.25),beach);
+    float pixel = length(fwidth(p));
+    float fine = 1.-smoothstep(.022,.185,pixel);
+    float relief = 1.-smoothstep(.045,.28,pixel);
+    vec4 hill = texture(strokes,p*.0052);
+    vec4 patch = texture(strokes,p*.024+.16);
+    vec4 leaf = texture(strokes,p*.073+.023*hill.rg);
+    vec4 grain = texture(strokes,p*vec2(.174,.147));
+    vec4 litter = texture(strokes,p*.265+.023*leaf.rg);
+    vec2 wear = texture(plots,p/span+.5).rg;
+
+    // Broad areas follow the landform. The finer changes describe tufts
+    // within a meadow, so the two scales stay legible as the camera recedes.
+    float dry = smoothstep(.25,.77, dot(vec3(hill.r,patch.r,leaf.r),vec3(.51,.32,.17))
+                + .33*(1.-slope) + .07*(hill.g-.5));
+    float hay = smoothstep(.33,.69,patch.g*.42+leaf.r*.58+.16*(dry-.5));
+    vec3 grass = COLOR.rgb * mix(vec3(.46,.77,.88),vec3(1.33,1.07,.79),dry);
+    vec3 stubble = mix(vec3(.095,.148,.068),vec3(.378,.326,.122),hay);
+    grass = mix(grass,stubble,.16+.19*dry);
+    grass = mix(grass,grass*vec3(1.42,1.08,.76),season_mix.x*(.39+.54*hay));
+    grass = mix(grass,vec3(.38,.227,.079),season_mix.y*(.43+.44*hay));
+    float tufts = leaf.g-.5 + .52*(patch.g-.5);
+    float stems = leaf.b-.449 + fine*(.53*(grain.b-.45)+.36*(litter.b-.45));
+    grass *= .985 + .47*tufts + .62*stems + .27*(grain.g-.5);
+    grass += vec3(.054,.044,.017)*smoothstep(.11,.33,tufts+.32*stems);
+
+    // Dust fades into the turf in broken patches. Cool, sheltered edges
+    // and bleached centres keep footpaths distinct from constructed roads.
+    float grit = .88+.35*(grain.g-.5)+.27*(leaf.g-.5)+.18*(litter.a-.5);
+    float path = smoothstep(.13,.95,wear.r+.54*tufts+.22*stems);
+    float sun = .53*patch.g+.26*leaf.r+.21*wear.r;
+    vec3 soil = mix(vec3(.128,.080,.046),vec3(.471,.338,.205),sun)*grit;
+    vec3 land = mix(grass,soil,path);
+
+    float bare = (1.-slope)*2.08 + smoothstep(19.,37.,ground.y)*.6;
+    float rock = smoothstep(.39,.84,bare+.46*(leaf.r-.5)+.31*(patch.g-.5));
+    vec3 shale = mix(vec3(.132,.143,.153),vec3(.415,.366,.286),.62*patch.r+.38*leaf.g);
+    land = mix(land,shale*grit,rock);
+
+    // Wind ripples run along the actual tideline. Darker, damp sand carries
+    // a narrow band of washed gravel above the foam.
+    float shore = ground.y+.46*(patch.g-.5)+.27*(leaf.r-.5);
+    float beach = 1.-smoothstep(.94,2.91,shore);
+    float wet = 1.-smoothstep(.05,.67,shore+.19*(grain.g-.5));
+    float shingle = 1.-smoothstep(.015,.39,abs(shore-.74+.14*(leaf.g-.5)));
+    float ripple = sin(ground.y*24.+3.1*patch.r+2.7*leaf.r+grain.g);
+    vec3 sand = mix(vec3(.179,.148,.105),vec3(.708,.543,.339),smoothstep(.02,1.43,shore));
+    sand *= (1.+.067*ripple*fine+.17*(grain.a-.5)-.26*shingle);
+    land = mix(land,sand*(.37+.68*grit),beach);
+
     float snow = smoothstep(.32,.78,season_mix.z+.4*(patch.g-.5)+.33*(hill.g-.5)-.45*path-.62*beach-.26*rock);
-    land = mix(land,vec3(.531,.625,.699)*(.81+.24*grain.g),snow);
-    float slope_detail = 1. - smoothstep(.045,.28,length(fwidth(p)));
-    vec2 bump = (grain.rg-.50)*.23 + (leaf.ga-.5)*.085;
-    // The terrain has no UV tangent frame. Add world-space
-    // microrelief in view space, fading it beyond pixel scale.
-    vec2 detail = (bump*1.53 + (litter.gb-.49)*.178)*slope_detail*(1.-.70*snow);
+    vec2 detail = ((grain.rg-.5)*.274+(leaf.ga-.5)*.15+(litter.gb-.47)*.195)*relief;
     if (fine_ground) {
-        // Two non-aligned scales keep loose aggregate and undergrowth from
-        // repeating on the approaches to a town.
-        vec2 warp = .006*(leaf.gr-.5)+.021*patch.rg;
-        vec4 close = texture(surface_relief, p*.125 + warp);
-        vec4 scatter = texture(surface_relief,mat2(vec2(.8,.6),vec2(-.6,.8))*p*.074 + .23);
-        float cover = (1.-snow)*slope_detail;
-        float exposed = clamp(.17 + .88*path + .63*rock + .54*beach,0.,1.);
-        float stony = (.48 + .55*smoothstep(.28,.67,grain.g))*exposed;
-        float stone = max(close.b*.96,scatter.b*.71);
-        vec3 grit_color = mix(vec3(.145,.111,.069),vec3(.44,.388,.317),close.b);
-        float shell = smoothstep(.31,.96,stone);
-        land = mix(land,grit_color,shell*stony*.58*cover);
-        land *= 1.+((close.b-.112)*stony*.32+.42*(scatter.a-.06)*path)*cover;
-        float stalks = max(close.a,scatter.a*.68)*(1.-beach)*(1.-rock);
-        vec3 dry_leaves = mix(vec3(.253,.232,.068),vec3(.53,.226,.041),season_mix.y);
-        land = mix(land,dry_leaves,stalks*.55*cover);
-        vec2 coarse = mat2(vec2(.8,-.6),vec2(.6,.8))*(scatter.rg-.5);
-        detail += ((close.rg-.5)*1.07+coarse*.72)*cover*(.37+.73*stony);
-        float drift = smoothstep(.22,.78,patch.g*.68+leaf.g*.32);
-        vec3 high_grass = vec3(.038,.033,.005)*(.61+drift);
-        land += high_grass*cover*(1.-exposed)*(1.-season_mix.y);
-        land *= 1.+cover*.18*(grain.g-.5);
-        float strand = 1.-smoothstep(.085,.151,ground.y);
-        float lap = smoothstep(.37,.91,leaf.g*.6+grain.r*.4+.17*sin(season_time*1.83+p.x*.72));
-        land = mix(land,vec3(.57,.735,.69),strand*lap*beach);
+        vec4 gravel = texture(surface_relief,p*.125+.006*(leaf.gr-.5)+.021*patch.rg);
+        // The same cut stone field breaks up both compacted ground and
+        // exposed slopes. The projection follows the grade off level ground.
+        vec2 bed = p*vec2(.143,.189)+ground.y*vec2(.041,.093);
+        vec4 rock_face = texture(fractures,bed+.008*(leaf.rg-.5));
+        float clasts = smoothstep(.24,.69,grain.g*.42+patch.g*.38+leaf.r*.2);
+        float stone = clamp(.84*path*clasts+.88*rock+.43*shingle,0.,1.)*relief;
+        vec3 facet = mix(vec3(.188,.152,.114),vec3(.454,.43,.364),rock_face.a);
+        facet *= (1.-.73*rock_face.b)*grit;
+        land = mix(land,facet,stone);
+        detail += (rock_face.rg-.5)*stone*1.55;
+        float exposed = clamp(.16+.85*path+.49*rock+.31*beach+.87*shingle,0.,1.);
+        float chips = smoothstep(.18,.77,gravel.b)*exposed*relief;
+        land = mix(land,mix(vec3(.147,.107,.061),vec3(.515,.457,.356),gravel.b),chips*.77);
+        detail += (gravel.rg-.5)*relief*(.39+exposed);
+        vec3 leaf_litter = mix(vec3(.344,.256,.071),vec3(.56,.195,.049),season_mix.y);
+        land = mix(land,leaf_litter,gravel.a*.61*(1.-beach)*(1.-rock)*relief);
+        float lap = smoothstep(.34,.87,leaf.g*.6+grain.r*.4+.16*sin(season_time*1.83+p.x*.72));
+        land = mix(land,vec3(.52,.68,.624),(1.-smoothstep(.08,.168,ground.y))*lap*beach);
     }
-    NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX)*vec3(detail.x,0.,detail.y));
-    float light = texture(strokes, p * .0037 + season_time * vec2(.003,.0016)).r;
-    ALBEDO = land * mix(.76,1.14,smoothstep(.24,.73,light + .065*hill.g)) * (1. - .70 * wear.g);
-    EMISSION = ALBEDO * vec3(.018,.031,.049)*night;
-    ROUGHNESS = mix(.94,.38,wet);
+    land = mix(land,vec3(.531,.625,.699)*(.81+.24*grain.g),snow);
+    NORMAL = normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(detail.x,0.,detail.y)*(1.-.72*snow));
+    float cloud = texture(strokes,p*.0037+season_time*vec2(.003,.0016)).r;
+    ALBEDO = land*mix(.79,1.13,smoothstep(.24,.73,cloud+.065*hill.g))*(1.-.69*wear.g);
+    EMISSION = ALBEDO*vec3(.018,.031,.049)*night;
+    ROUGHNESS = mix(.945-.11*rock,.38,wet);
     SPECULAR = .16 + wet*.28;
 }

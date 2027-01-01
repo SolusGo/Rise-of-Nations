@@ -56,10 +56,12 @@ internal sealed class RoadView
                     shade *= 1. + fade * (.24*tint - .058 - .43*mortar
                         + .065*(1.-2.*fract(course.y)));
                 } else {
-                    float coarse = stone(floor(p));
-                    float grit = stone(floor(p * 3.));
-                    float chip = smoothstep(.80,.98,coarse) * (1. - smoothstep(.12,.46,length(fract(p) - .5)));
-                    shade *= 1. + near_fade * (.13*(coarse-.5) + .26*(grit-.5) + chip*.52);
+                    // Compacted soil, fading wheel tracks and a broken dry verge.
+                    // Lateral distance is interpolated across the existing strip.
+                    float edge = abs(UV.y + .21*(wear.r-.5)+.12*(sand.g-.5));
+                    float wheel = (1.-smoothstep(.018,.146,abs(edge-.472)))*smoothstep(.17,.63,wear.g);
+                    shade *= .77+.50*wear.r+.43*(sand.g-.5)+.27*(wear.g-.45);
+                    shade *= 1.08-.29*wheel-.21*smoothstep(.73,.99,edge)+.21*(sand.a-.5)*near_fade;
                 }
                 // Worn paving has bevelled edges. Small stones are shared
                 // with the terrain so unfinished surfaces blend at junctions.
@@ -71,7 +73,9 @@ internal sealed class RoadView
                     grit_slope = (grit_slope*.27+.21*bevel)*(1.-smoothstep(.32,.78,length(pixel)));
                     shade *= .97 + .12*(sand.r-.5);
                 } else {
-                    shade *= 1. + (chip_field.b-.15)*.53*near_fade;
+                    float grit_fade = 1.-smoothstep(.15,.62,length(pixel));
+                    shade *= 1. + (chip_field.b-.094)*.68*grit_fade;
+                    grit_slope = (chip_field.rg-.5)*grit_fade;
                 }
                 NORMAL = normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(grit_slope.x,0.,grit_slope.y));
                 ALBEDO = COLOR.rgb * shade;
@@ -183,20 +187,42 @@ internal sealed class RoadView
             var end = Point.Lerp(a, b, (i + 1) * 0.25f);
             mesh.SetUV(Vector2.Zero);
             Landscape.DrawRibbon(ground, mesh, start, end, 2.04f, 0.27f, Earth);
+            if (level <= 2)
+            {
+                // Keep both ruts in the road surface, avoiding extra overlapping
+                // geometry and discontinuous dark lines across junctions.
+                Track(mesh,ground,start,end,side*.91f,level,surface);
+                continue;
+            }
             mesh.SetUV(new Vector2(level, 0));
             Landscape.DrawRibbon(ground, mesh, start, end, 1.82f, 0.30f, surface);
             mesh.SetUV(Vector2.Zero);
             for (int edge = -1; edge <= 1; edge += 2)
             {
                 var lip = side * (edge * 0.9f);
-                if (level >= 3)
-                    Landscape.DrawRibbon(ground, mesh, start + lip, Point.Lerp(start, end, 0.88f) + lip, 0.13f, 0.34f,
-                        (level == 5 ? new Color("#d2b481") : Kerb).Darkened((i % 3) * 0.045f));
-                var rut = side * (edge * 0.43f);
-                if (level <= 2) Landscape.DrawRibbon(ground, mesh, start + rut, end + rut, 0.16f, 0.325f, surface.Darkened(0.13f));
+                Landscape.DrawRibbon(ground, mesh, start + lip, Point.Lerp(start, end, 0.88f) + lip, 0.13f, 0.34f,
+                    (level == 5 ? new Color("#d2b481") : Kerb).Darkened((i % 3) * 0.045f));
             }
             if (level == 5) Landscape.DrawRibbon(ground, mesh, start, Point.Lerp(start, end, .55f), .095f, .342f, new Color("#e2c494"));
         }
+    }
+
+    private static void Track(SurfaceTool mesh, Landscape? land, Point start, Point end,
+        Point side, int level, Color color)
+    {
+        Vector3 Lift(Point p) => land?.Ground(p,.30f) ?? new Vector3(p.X,.30f,p.Y);
+        void Vertex(Vector3 p, float offset)
+        {
+            mesh.SetUV(new Vector2(level,offset));
+            mesh.AddVertex(p);
+        }
+        var a=Lift(start+side); var b=Lift(start-side);
+        var c=Lift(end-side); var d=Lift(end+side);
+        mesh.SetColor(color.SrgbToLinear());
+        mesh.SetNormal((c-a).Cross(b-a).Normalized());
+        Vertex(a,1); Vertex(b,-1); Vertex(c,-1);
+        mesh.SetNormal((d-a).Cross(c-a).Normalized());
+        Vertex(a,1); Vertex(c,-1); Vertex(d,1);
     }
 
     private void Dashes(SurfaceTool mesh, Point a, Point b)

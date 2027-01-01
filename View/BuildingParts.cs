@@ -49,8 +49,12 @@ internal sealed partial class BuildingParts : Node3D
     public bool Collect(Mesh shape, Transform3D pose, Color color, int finish = 0)
     {
         if (_sealed || shape is not (BoxMesh or CylinderMesh or SphereMesh or ArrayMesh)) return false;
-        if (finish == 0 && shape is BoxMesh box && Math.Max(box.Size.X, box.Size.Z) > 1 && box.Size.Y > .2f)
-            finish = color.R > color.B * 1.38f && color.G < .55f ? 1 : 3;
+        if (finish == 0 && shape is BoxMesh box)
+        {
+            if (color == Art.Glass) finish = 5;
+            else if (Math.Max(box.Size.X, box.Size.Z) > 1 && box.Size.Y > .2f)
+                finish = color.R > color.B * 1.38f && color.G < .55f ? 1 : 3;
+        }
         _parts.Add((shape, pose, color, finish));
         return true;
     }
@@ -85,6 +89,50 @@ internal sealed partial class BuildingParts : Node3D
         Install(mesh, key.Crops);
     }
 
+    // One reusable, opaque surface per footprint. Braces leave the middle
+    // open for the door. The same platforms serve new builds and repairs.
+    internal static ArrayMesh Scaffold(Vector3 halfSize)
+    {
+        var pieces = new List<(Mesh, Transform3D, Color, int)>();
+        void Board(Vector3 at, Vector3 size, Color color) =>
+            pieces.Add((Art.Shape("box",size),new Transform3D(Basis.Identity,at),color,0));
+        void Brace(Vector3 a, Vector3 b, float width, Color color)
+        {
+            var axis = b-a;
+            var turn = new Basis(new Quaternion(Vector3.Up, axis.Normalized()));
+            pieces.Add((Art.Shape("box",new(width,axis.Length(),width)),
+                new Transform3D(turn,(a+b)*.5f),color,0));
+        }
+        float x = halfSize.X+.32f, deck = halfSize.Y*.61f, rail = deck+.67f;
+        Color pole = new("#91633f"), plank = new("#ae8055"), rope = new("#c7a671");
+        for (int sign=-1; sign<=1; sign+=2)
+        {
+            float z = sign*(halfSize.Z+.27f);
+            float front = z+sign*.24f;
+            for (int i=-1; i<=1; i++)
+                Board(new(0,deck,z+i*.18f),new(2*x+.21f,.074f,.164f),plank.Darkened(.067f*(i+1)));
+            Board(new(0,rail,front),new(2*x+.14f,.07f,.071f),pole);
+            for (int side=-1; side<=1; side+=2)
+            {
+                float end = side*x;
+                Board(new(end,rail*.5f,front),new(.11f,rail+.26f,.115f),pole);
+                Board(new(end,deck-.095f,z),new(.14f,.113f,.79f),Art.Wood);
+                Board(new(end,deck+.028f,front),new(.143f,.135f,.143f),rope);
+                Brace(new(end,.51f,front),new(end*.48f,deck-.05f,front),.09f,pole);
+                if (x>2.6f)
+                    Board(new(end*.52f,rail*.5f,front),new(.09f,rail+.12f,.093f),Art.Wood);
+            }
+        }
+        // A short ladder on one corner reaches the walking boards.
+        Vector3 Rung(float t) => new(-.81f*x,t*deck,halfSize.Z+.87f-.25f*t);
+        foreach (float dx in new[] {-.225f,.225f})
+            Brace(Rung(0)+Vector3.Right*dx,Rung(1.08f)+Vector3.Right*dx,.062f,Art.Wood);
+        int steps = (int)MathF.Ceiling(deck/.32f);
+        for (int i=1; i<steps; i++)
+            Board(Rung((float)i/steps),new(.51f,.061f,.062f),plank);
+        return Bake([..pieces],false);
+    }
+
     private static ArrayMesh Bake((Mesh Shape, Transform3D Pose, Color Tint, int Finish)[] parts, bool close)
     {
         using var surface = new SurfaceTool();
@@ -99,12 +147,23 @@ internal sealed partial class BuildingParts : Node3D
             var indices = arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
             var shades = shape is ArrayMesh ? arrays[(int)Mesh.ArrayType.Color].AsColorArray() : null;
             var tint = color.SrgbToLinear();
+            // The second component is free. Give tall parts their own
+            // height coordinate for shadows under eaves, including storeys
+            // that start well above street level. Keep the same vertex format.
+            float heightScale = source switch
+            {
+                BoxMesh block when block.Size.Y > .34f => 1 / block.Size.Y,
+                CylinderMesh reeds when finish == 4 && reeds.Height > 0 => 1 / reeds.Height,
+                _ => 0
+            };
             surface.SetUV(new Vector2(finish, 0));
             surface.SetColor(tint);
             for (int i = 0; i < (indices.Length == 0 ? vertices.Length : indices.Length); i++)
             {
                 int index = indices.Length == 0 ? i : indices[i];
                 if (shades is { Length: > 0 }) surface.SetColor(shades[index] * tint);
+                if (heightScale > 0)
+                    surface.SetUV(new Vector2(finish, Math.Clamp(vertices[index].Y*heightScale+.5f,0,1)));
                 surface.SetNormal(pose.Basis * normals[index]);
                 surface.AddVertex(pose * vertices[index]);
             }

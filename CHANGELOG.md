@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.8 · Buildings and terrain
+
+* Tiles overlap along the roofline, thatch shows bands of reeds and windows catch the sky. Timber braces frame the gables. Scaffolds have plank walkways and ladders during construction and repairs.
+* Worn ground around town buildings reveals irregular paving. Grass varies across hillsides, rock breaks through on steeper slopes and wet sand meets pebbles along the shore.
+* The renderer reuses scaffold meshes and stone textures. Dirt roads carry wheel marks in the road surface itself. The loading screen now also prepares the wide view when the game switches detail with distance.
+* Graphics settings, simulation rules and save format 31 are unchanged.
+
 ## 0.18.7 · Map loading and battle frame pacing
 
 * On High and Ultra, the game draws close and distant views under different lighting while the map loads. This reduces stalls on the first zoom and when lights come on at dusk.
