@@ -403,10 +403,17 @@ public sealed partial class Game : Node
         UnmountWorld();
         Sim = sim;
         ResetPacing();
+        _openingStage = 0;
+        _loadingMap = null;
+        _loadingLight = null;
+        _loadingCrop = null;
+        _openingViewMs = 0;
+        _prepareOpeningViews = live && DisplayServer.GetName() != "headless" &&
+            !OS.GetCmdlineUserArgs().Contains("--render-check");
         if (live) WarmCampaignCapture(sim);
         // Let the runtime collect the old generation in the background in
         // large playable scenes. Memory pressure can still force a collection.
-        if (live && _renderOwner != 0 && sim.State.Citizens.Count >= 512 &&
+        if (_prepareOpeningViews && sim.State.Citizens.Count >= 512 &&
             System.Runtime.GCSettings.LatencyMode == System.Runtime.GCLatencyMode.Interactive)
         {
             // The disposable rehearsal has just released a second population
@@ -550,6 +557,7 @@ public sealed partial class Game : Node
         _drawReady = false;
         if (_world is null)
             return;
+        if (_prepareOpeningViews && PrepareOpeningViews()) return;
         // If a multi-frame order finishes here, let its result reach the
         // player before a new simulation slice can hold the scene again.
         bool processingOrder = _fieldWork != null || _pendingMarch != null;
@@ -962,6 +970,11 @@ public sealed partial class Game : Node
     public override void _Input(InputEvent input)
     {
         FinishDrawWork();
+        if (_prepareOpeningViews)
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (_inputDelay is not null && _firstInput == 0)
         {
             _firstInput = System.Diagnostics.Stopwatch.GetTimestamp();

@@ -230,7 +230,9 @@ internal static class CampaignSnapshot
     {
         // A range owns distinct rows. Join before the next command, even
         // if the player switches slots or pauses during the following draw.
-        int ranges = Math.Min(Math.Min(4, Environment.ProcessorCount / 2), count / 768);
+        // A three-core game can still detach two disjoint ranges while
+        // leaving the third core available to the renderer and writer.
+        int ranges = Math.Min(Math.Min(4, Math.Max(1, Environment.ProcessorCount - 1)), count / 768);
         void Range(int first, int end)
         {
             for (int i = first; i < end; i++)

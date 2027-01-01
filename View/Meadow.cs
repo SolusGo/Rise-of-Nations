@@ -84,8 +84,7 @@ internal sealed partial class Landscape
         }
         if (density == 0)
         {
-            // Prime the instanced shader on the opening draw. The buried
-            // instance has no surface area and is retired on the next frame.
+            // The next draw replaces the buried instance with the visible patches.
             _blades.Begin();
             _blades.PrepareMaterial(Ground(camera.FocusPoint) + Vector3.Down * 4);
             _blades.End();

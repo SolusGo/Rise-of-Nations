@@ -1,5 +1,54 @@
 # The Seat of Power • Windows verification
 
+## 0.18.7 Windows release
+
+### What moved to map loading
+
+When citizen or building detail is High or Ultra, the game draws the map at several zoom levels under the [loading screen](Playing.md#preparing-the-map). The clock stays paused. The renderer prepares the close models, grass, crop, rank, impact, smoke and selection materials with daylight and local lighting before restoring the camera and time of day. The graphics settings, mesh detail and distance thresholds are unchanged.
+
+Large campaigns can take an autosave thumbnail in a quiet frame up to four simulation ticks before the scheduled dawn at 4×. At eight ticks per second this is about 125 ms of play. The saved world still comes from the exact dawn tick. The snapshot can copy independent ranges of citizens concurrently, including on machines where .NET has just three logical processors available.
+
+### First zoom with an empty game cache
+
+The two Windows x64 installations ran sequentially on a Radeon RX 5700 XT using the Compatibility renderer, 1440×900 resolution, full render scale, muted audio, VSync off, a 60 FPS cap and the normal processor count. Each 14-second run started with an empty Godot profile. The system graphics driver cache was left intact. The town scene places a skirmish in a 1,000-citizen world. The 4× battle stages 2,500 troops on each side and reached 5,005 people in view.
+
+**Map prep** measures the additional opening draws separately from gameplay. The zoom column shows the longest frame during the first zoom phase. Input measures synthetic pointer motion through the corresponding committed draw. The measurement excludes mouse polling and monitor latency.
+
+| Scene | Version | Map prep | Mean FPS | First zoom | Frame p95 | Longest frame | Over 50 ms | Input p95 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Town, High, 1× | 0.18.6 | — | 59.27 | 94.21 ms | 16.68 ms | 94.21 ms | 3 | 2.52 ms |
+| Town, High, 1× | 0.18.7 | 2.33 s | 60.01 | 16.78 ms | 16.69 ms | 31.62 ms | 0 | 2.55 ms |
+| Battle, High, 4× | 0.18.6 | — | 59.06 | 238.88 ms | 16.69 ms | 238.88 ms | 1 | 7.37 ms |
+| Battle, High, 4× | 0.18.7 | 1.93 s | 60.01 | 20.22 ms | 16.71 ms | 32.94 ms | 0 | 7.26 ms |
+| Town, Ultra, 1× | 0.18.7 | 3.84 s | 60.00 | 23.53 ms | 16.69 ms | 31.01 ms | 0 | 2.48 ms |
+
+Each 14-second High battle recorded 2,171 strikes. The new build sustained 3.99× speed. An additional pair of runs using the same game assembly as the export measured 16.76 ms for the first town zoom and 18.24 ms for the first battle zoom. Their longest frames were 31.88 ms and 31.19 ms. These short runs measure this PC and these scenes. They cannot establish a maximum frame time for every campaign.
+
+### Selection during an autosave
+
+The 42-second test used the High preset and selected 300 soldiers as the camera returned to the battle at dawn. The slowest frame took 49.34 ms, including 2.28 ms between the pre-draw and post-draw signals. A development build without the selection and combat material preparation spent 91.11 ms between the same signals on that frame. The final run averaged 59.94 FPS, processed 252 input samples and finished 11 autosave captures. No frame exceeded 50 ms.
+
+This synthetic battle reached zero population and stopped at tick 1,232. The 42-second average of 3.67× includes the result screen. The run recorded no throttling or pending ticks. A separate 28-second run with the same settings ended before elimination. It averaged 3.99× and 59.94 FPS across 7 saves, with a 16.71 ms 95th percentile frame and a 46.72 ms longest frame.
+
+### Repeating the first zoom check
+
+Run these commands on an idle Windows desktop with both builds installed. The test runs offscreen, uses temporary profiles for each scene and writes its reports to a unique folder under `.tools`. Each report includes `openingViewMs`, phase timings, long frames, autosave activity and input samples.
+
+```powershell
+./Tests/Measure-Battlefield.ps1 -Build 0.18.6 -FirstZoom
+./Tests/Measure-Battlefield.ps1 -Build 0.18.7 -FirstZoom
+```
+
+For the extended battle, use a fresh disposable profile as in [release checks](Testing.md#0187-windows-release). Change `--seconds=28` to `--seconds=42` to include the final result screen.
+
+```powershell
+$game = '.tools/seat-0187-final/SOVEREIGN.console.exe'
+& $game --windowed --position '-7000,-4000' --resolution 1440x900 --audio-driver Dummy --max-fps 60 --disable-vsync -- `
+    --frame-benchmark --benchmark-camera-path --benchmark-continuous --benchmark-battle --benchmark-player `
+    --benchmark-selection --benchmark-input --benchmark-preset=2 --field-size=2500 --citizens=5000 `
+    --seconds=28 --speed=4 "--output=$env:TEMP/battle-selection.json"
+```
+
 ## 0.18.6 Windows release
 
 [Citizens and soldiers](Playing.md#citizens-and-soldiers) use shared, indexed meshes for close views. The lighting follows the motion of distant soldiers using normals attached to their joints. The four crowd meshes still use 452 vertices and 632 triangles in total. The existing distance thresholds and level of detail settings stay in effect.

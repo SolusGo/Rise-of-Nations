@@ -216,10 +216,10 @@ internal sealed partial class Landscape(Node3D root, Simulation game, NationVisu
         root.AddChild(_outlines);
     }
 
-    public void UpdateLight(bool daylight)
+    public void UpdateLight(bool daylight, bool midnight = false)
     {
         UpdateSeasons();
-        float time = daylight ? .53f : game.Calendar % 1;
+        float time = daylight ? .53f : midnight ? 0 : game.Calendar % 1;
         if (MathF.Abs(time - _lastSun) < .0025f) return;
         _lastSun = time;
         float height = MathF.Sin((time - .25f) * MathF.Tau);

@@ -3,7 +3,7 @@ function Invoke-SeatPreviewCheck {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$Source,
-        [Parameter(Mandatory)][ValidateSet('0.15.6','0.16.0','0.16.9','0.17.0','0.17.1','0.17.2','0.17.3','0.17.4','0.17.5','0.17.6','0.17.7','0.17.8','0.17.9','0.17.10','0.17.11','0.17.12','0.17.13','0.17.14','0.17.15','0.17.16','0.17.17','0.17.18','0.17.19','0.17.20','0.17.21','0.17.22','0.17.23','0.18.0','0.18.1','0.18.2','0.18.3','0.18.4','0.18.5','0.18.6')][string[]]$Versions,
+        [Parameter(Mandatory)][ValidateSet('0.15.6','0.16.0','0.16.9','0.17.0','0.17.1','0.17.2','0.17.3','0.17.4','0.17.5','0.17.6','0.17.7','0.17.8','0.17.9','0.17.10','0.17.11','0.17.12','0.17.13','0.17.14','0.17.15','0.17.16','0.17.17','0.17.18','0.17.19','0.17.20','0.17.21','0.17.22','0.17.23','0.18.0','0.18.1','0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7')][string[]]$Versions,
         [Parameter(Mandatory)][scriptblock]$Run
     )
     $ErrorActionPreference='Stop'
@@ -28,7 +28,7 @@ function Invoke-SeatPreviewCheck {
         $runners=@{}
         foreach ($version in $Versions) {
             $code=$version.Replace('.','')
-            $package=if($version -eq '0.15.6'){'war-0156-final'}elseif($version -in '0.18.0','0.18.1','0.18.2','0.18.3','0.18.4','0.18.5','0.18.6'){"seat-$code-final"}else{"seat-$code-dev"}
+            $package=if($version -eq '0.15.6'){'war-0156-final'}elseif($version -in '0.18.0','0.18.1','0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7'){"seat-$code-final"}else{"seat-$code-dev"}
             $dll=Join-Path $tools "$package/data_Sovereign_windows_x86_64/Sovereign.dll"
             if ((Get-Item -LiteralPath $dll).VersionInfo.FileVersion -ne "$version.0") {throw "Missing preview $version"}
             $folder=Join-Path $work $code

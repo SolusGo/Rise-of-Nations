@@ -134,12 +134,12 @@ internal sealed partial class UnitView
                 _buffer = new float[Math.Max(16, count + count / 4) * Stride];
         }
 
-        // Submit the real shader once on the opening draw, with no area
-        // to rasterize. Begin drops the instance on the following frame.
+        // Give the sample instance real bounds. A collapsed basis can be
+        // culled before its material has reached the driver.
         internal void PrepareMaterial(Vector3 belowGround)
         {
             if (_used == 0)
-                Put(new Transform3D(new Basis(Vector3.Zero, Vector3.Up, Vector3.Zero), belowGround), Colors.Transparent);
+                Put(new Transform3D(Basis.Identity.Scaled(Vector3.One * .02f), belowGround), Colors.White);
         }
 
         internal int Count => _used;
@@ -382,7 +382,8 @@ internal sealed partial class UnitView
     }
 
     public void Render(float dt, int speed, StrategyCamera camera, int detail, bool profile, bool reducedEffects,
-        int animationRange = 100, bool dynamicLod = true, int inspected=0, HashSet<int>? selection=null)
+        int animationRange = 100, bool dynamicLod = true, int inspected=0, HashSet<int>? selection=null,
+        Vector3? openingSample = null)
     {
         long start = profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
         EnsureStandards();
@@ -610,13 +611,15 @@ internal sealed partial class UnitView
             PoseMilliseconds = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             start = System.Diagnostics.Stopwatch.GetTimestamp();
         }
-        if (_frame == 1 && detail >= 2 && DisplayServer.GetName() != "headless")
+        if (openingSample != null || (_frame == 1 && detail >= 2 && DisplayServer.GetName() != "headless"))
         {
             // The opening camera usually shows ranks. Prepare the shared close
             // shapes and submit missing material variants before the first zoom.
-            // Begin clears these zero-area instances on the following draw.
-            foreach (var part in _portraitModels) _ = part.Close.Value;
-            var below = _land.Ground(camera.FocusPoint) + Vector3.Down * 4;
+            // Begin clears these stand-ins on the following draw.
+            if (_frame == 1 && detail >= 2)
+                foreach (var part in _portraitModels) _ = part.Close.Value;
+            var below = openingSample ?? _land.Ground(camera.FocusPoint, -4);
+            _rankBodies[0].PrepareMaterial(below);
             _body.PrepareMaterial(below);
             _helmet.PrepareMaterial(below);
             _shade.PrepareMaterial(below);

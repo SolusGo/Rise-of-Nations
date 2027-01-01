@@ -1,6 +1,12 @@
-# Playing The Seat of Power · 0.18.6
+# Playing The Seat of Power · 0.18.7
 
 Use [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) in the installed checkout. If you have the Windows archive, extract the entire folder before starting **SOVEREIGN.exe**.
+
+### Preparing the map
+
+[Play 0.18.7](../../Play%20SOVEREIGN%200.18.7.cmd) and open a campaign. When citizen or building detail is set to **High** or **Ultra**, you may see **Preparing the map…** for a few seconds. The clock stays still while the game prepares the first close view, including lighting, crops and dust. Your camera returns to its starting view before you take control.
+
+In a large campaign the autosave preview may show the scene just before dawn. Loading the save still takes you to the start of the new day.
 
 ### Citizens and soldiers
 
@@ -30,7 +36,7 @@ In the research tree, click an age number or a technology card. The age beside *
 
 ### Display settings
 
-On a fresh Windows profile, 0.18.6 caps the game at 60 FPS and turns VSync off. If you have saved performance settings, the game uses your saved frame limit. Choose **60 FPS** under **Frame limit** to match the Windows tests.
+On a fresh Windows profile, 0.18.7 caps the game at 60 FPS and turns VSync off. If you have saved performance settings, the game uses your saved frame limit. Choose **60 FPS** under **Frame limit** to match the Windows tests.
 
 If you see screen tearing, close the game and add these lines to `override.cfg` next to `SOVEREIGN.exe`. If the file already contains a `[display]` section, add the setting there. Restart the game to apply it.
 

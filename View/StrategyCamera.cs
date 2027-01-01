@@ -158,6 +158,13 @@ public sealed partial class StrategyCamera : Camera3D
         _target = new Point(Mathf.Clamp(_target.X, -extent, extent), Mathf.Clamp(_target.Y, -extent, extent));
     }
 
+    // Leave target zoom, pending pans, bookmarks and input events untouched.
+    internal void SetOpeningSize(float span)
+    {
+        Size = span;
+        UpdateTransform();
+    }
+
     private void UpdateTransform()
     {
         var look = new Vector3(_focus.X, Math.Max(0, Terrain?.Height(_focus) ?? 0), _focus.Y);

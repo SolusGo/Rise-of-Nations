@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.7 · Map loading and battle frame pacing
+
+* On High and Ultra, the game draws close and distant views under different lighting while the map loads. This reduces stalls on the first zoom and when lights come on at dusk.
+* In large battles, the game can take an autosave preview just before dawn and copy the campaign data in parallel at dawn. The save still records the exact day change.
+* The citizen and soldier models, shadows, effects and detail settings remain the same. Save format 31 is unchanged.
+
 ## 0.18.6 · Citizens and soldiers
 
 * Citizens have more natural proportions, shaped faces, hair, hands and boots. Cloth gathers at the waist and follows the shape of the shoulders and arms.

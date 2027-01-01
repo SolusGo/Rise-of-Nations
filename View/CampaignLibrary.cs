@@ -83,9 +83,9 @@ public sealed partial class Game
         }
     }
 
-    // Read back the image of the last committed world before an autosave
-    // when there is a quiet frame. The actual snapshot, including the new
-    // day's economy, must still be captured on that exact committed tick.
+    // Use a quiet frame just before dawn for the preview. In a large world
+    // allow up to one ordinary tick of wall time (125 ms at 8 Hz), even at
+    // 4×. Only the thumbnail moves. Capture the state on the exact day tick.
     private byte[]? _readyThumbnail;
     private long _readyThumbnailTick;
     private int NextTickDay => (int)((Sim.Tick + 1) / ((double)Sim.Rules.TickRate * Sim.Rules.SecondsPerDay)) + 1;
@@ -95,8 +95,19 @@ public sealed partial class Game
         if (!_autosaves.Enabled || _readyThumbnail != null || Sim.TickInProgress || _fieldWork != null ||
             Speed is not (1 or 2 or 4) || _inputFrame || _overlay != null || !FreePointer || _dragCamera ||
             _accumulator >= Sim.Step * .8 || _refresh >= .16f) return false;
-        int next = NextTickDay;
-        return next != Sim.Day && CampaignSaves.RotationIndex(next, _autosaves.Days, _autosaves.Slots) >= 0;
+        int advance = Sim.State.Citizens.Count >= 1024 ? Speed : 1;
+        return ThumbnailTarget(Sim.Tick, Sim.Rules.TickRate * (double)Sim.Rules.SecondsPerDay, advance,
+            _autosaves.Days, _autosaves.Slots) != 0;
+    }
+
+    private static long ThumbnailTarget(long tick, double dayLength, int advance, int days, int slots)
+    {
+        int today = (int)(tick / dayLength) + 1;
+        if ((int)((tick + advance) / dayLength) + 1 == today ||
+            CampaignSaves.RotationIndex(today + 1, days, slots) < 0) return 0;
+        for (int offset = 1; offset <= advance; offset++)
+            if ((int)((tick + offset) / dayLength) + 1 > today) return tick + offset;
+        return 0;
     }
 
     private void PrepareThumbnail()
@@ -106,7 +117,8 @@ public sealed partial class Game
         try
         {
             _readyThumbnail = SaveThumbnail();
-            _readyThumbnailTick = Sim.Tick + 1;
+            _readyThumbnailTick = ThumbnailTarget(Sim.Tick, Sim.Rules.TickRate * (double)Sim.Rules.SecondsPerDay,
+                Speed, _autosaves.Days, _autosaves.Slots);
             _thumbnailTimes?.Add(System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
         }
         catch (Exception error) when (CampaignSaves.IsSaveError(error))

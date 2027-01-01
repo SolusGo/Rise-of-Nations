@@ -133,6 +133,10 @@ public sealed partial class Game
         _autosaves = new(true, 1, 2);
         _refresh = 0;
         Check(ThumbnailDue(), "last quiet tick missed the autosave window");
+        Check(ThumbnailTarget(108,112,4,1,2)==112 && ThumbnailTarget(107,112,4,1,2)==0 &&
+              ThumbnailTarget(108,112,1,1,2)==0 && ThumbnailTarget(109,112.25,4,1,2)==113 &&
+              ThumbnailTarget(112,112,4,1,2)==0 && ThumbnailTarget(108,112,4,10,2)==0,
+              "autosave preview window or rotation drifted");
         foreach (var rate in new[] { 2, 4 })
         {
             SetSpeed(rate);

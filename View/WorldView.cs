@@ -146,7 +146,8 @@ internal sealed partial class WorldView
         BuildingKind? kind, bool valid, GatherSource? hover, HousingZone? housing = null, IReadOnlyList<Point>? line = null,
         Point? anchor = null, Point? gap = null, bool constantDaylight = false, bool reducedEffects = false,
         bool showHousing = false, int selectedDistrict = 0, bool shadows = true, int unitDetail = 2, bool profile = false,
-        int buildingDetail = 2, int animationRange = 100, int shadowQuality = 2, bool dynamicLod = true, bool strategic = false, bool housingBlocked = false)
+        int buildingDetail = 2, int animationRange = 100, int shadowQuality = 2, bool dynamicLod = true, bool strategic = false, bool housingBlocked = false,
+        bool preparingView = false)
     {
         long clock = profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
         float screenHeight = _camera.GetViewport().GetVisibleRect().Size.Y;
@@ -209,16 +210,16 @@ internal sealed partial class WorldView
         clock = Mark("ShadowSettings", clock);
         Land.Animate(speed > 0 ? dt : 0, reducedEffects);
         _stillLife = reducedEffects || buildingDetail == 0 || _wide;
-        Land.UpdateLight(constantDaylight);
+        Land.UpdateLight(constantDaylight, midnight: preparingView && !constantDaylight);
         AnimateSites(speed > 0 ? dt : 0, speed);
         if(_sim.HasAges){RenderFlights();RenderArmour();RenderSurface();}
         clock = Mark("Terrain", clock);
         RenderWindows();
         CastWindowLight(buildingDetail);
-        var prepare = PrepareMaterials();
+        var prepare = PrepareMaterials(preparingView);
         _smoke.Render(_camera, _sim, speed, dt, !_wide && !reducedEffects && !ClothFlags.ReducedMotion, prepare);
         clock = Mark("Lighting", clock);
-        _units.Render(dt, speed, _camera, unitDetail, profile, reducedEffects, animationRange, dynamicLod, person, soldiers);
+        _units.Render(dt, speed, _camera, unitDetail, profile, reducedEffects, animationRange, dynamicLod, person, soldiers, preparingView ? prepare : null);
         _life.Draw(_sim, Land, _camera, speed > 0 ? dt * Math.Min(2, 1 + .32f * (speed - 1)) : 0,
             _stillLife, _units.Occupied);
         clock = Mark("Citizens", clock);
@@ -657,18 +658,21 @@ internal sealed partial class WorldView
     private bool _prepareMaterials;
     private Node3D? _loadingStake;
 
-    private Vector3? PrepareMaterials()
+    private Vector3? PrepareMaterials(bool preparingView)
     {
         if (_loadingStake != null)
         {
             _loadingStake.QueueFree();
             _loadingStake = null;
         }
-        if (!_prepareMaterials || !_camera.IsInsideTree()) return null;
+        if ((!_prepareMaterials && !preparingView) || !_camera.IsInsideTree()) return null;
         _prepareMaterials = false;
-        var below = Land.Ground(_camera.FocusPoint) + Vector3.Down * 4;
+        _rankRings ??= SelectionBatch(.46f, .054f, 12);
+        // During loading the panel hides the sample even on a bare map.
+        // Present the same mesh variants under both daylight and lamps.
+        var below = Land.Ground(_camera.FocusPoint, preparingView ? 1 : -4);
         // A plot uses a regular opaque mesh, separate from the instanced
-        // soldiers and finished buildings. Keep it buried for one draw.
+        // soldiers and finished buildings. Keep it only for this draw.
         _loadingStake = new Node3D { Position = below };
         Art.Box(_loadingStake, new(.19f, .83f, .19f), Vector3.Zero, Art.Wood);
         _root.AddChild(_loadingStake);
@@ -717,7 +721,7 @@ internal sealed partial class WorldView
         }
         _rankRings?.End();
         _looseRings?.End();
-        if (!needsSurface)
+        if (!needsSurface && prepare == null)
         {
             _markers.Visible = false;
             return;
@@ -725,6 +729,12 @@ internal sealed partial class WorldView
         _markers.Visible = true;
         using var mesh = new SurfaceTool();
         mesh.Begin(Mesh.PrimitiveType.Triangles);
+        if (!needsSurface && prepare is Vector3 sample)
+        {
+            // Standards and small selections also use a non-instanced ribbon.
+            var a = new Point(sample.X, sample.Z);
+            Landscape.DrawRibbon(null, mesh, a, a + new Point(.5f, 0), .05f, sample.Y, SelectionGold);
+        }
         if(_sim.HasAges&&_sim.FlightBase(_sim.ObservationNation,site) is Point runway)
             Ring(mesh,runway,_sim.PatrolRadius(_sim.ObservationNation),.23f,Ui.Gold,140);
         if(_sim.HasAges&&_sim.State.Buildings.TryGetValue(site,out var station)&&station.Nation==_sim.ObservationNation&&

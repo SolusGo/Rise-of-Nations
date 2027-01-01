@@ -351,7 +351,7 @@ public sealed partial class Game
             var canvas = GetViewport().GetVisibleRect().Size;
             var stats = new
             {
-                version = RunningVersion, player = !Spectating, gcPauseMs=(GC.GetTotalPauseDuration()-initialPause).TotalMilliseconds,
+                version = RunningVersion, openingViewMs = _openingViewMs, player = !Spectating, gcPauseMs=(GC.GetTotalPauseDuration()-initialPause).TotalMilliseconds,
                 details=Sim.ProfileTicks.Details, decisions=Sim.ProfileTicks.Decisions,
                 routeHits=Sim.ProfileTicks.RouteHits, storeHits=Sim.ProfileTicks.StoreAccessHits,
                 longSearches=Sim.Navigation.LongSearches, isolated=Sim.Navigation.IsolatedTargets,
