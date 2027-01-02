@@ -1,6 +1,10 @@
-# Playing The Seat of Power · 0.18.13
+# Playing The Seat of Power · 0.18.14
 
 Use [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) in the installed checkout. If you have the Windows archive, extract the entire folder before starting **SOVEREIGN.exe**.
+
+### Built-in nation traits
+
+In **New campaign → Saved nations**, choose one of the [103 built-in nations](../NationPresets.md) and click **Use**. Each starts with four traits. If a remembered lineup shows two, loading the built-in preset again applies its new traits to that slot. Choose **All traits** to customise the combination.
 
 ### Forests and Tree Farms
 
@@ -36,7 +40,7 @@ Double-click a foundation to select unfinished sites in view. Choose **Assign cr
 
 ### Building upgrades
 
-[Play 0.18.13](../../Play%20SOVEREIGN%200.18.13.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
+[Play 0.18.14](../../Play%20SOVEREIGN%200.18.14.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
 
 With **Auto work** on, free builders take the orders as crews become available. To review just the skipped sites, place the order in the [Batch panel](../Graphics/Command/README.md#upgrade-several-buildings) and choose **Inspect** beside the skipped count.
 

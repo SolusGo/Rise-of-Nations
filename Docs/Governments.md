@@ -2,9 +2,9 @@
 
 [Back to the game guide](../README.md) / [View the nation designer](Governments.png)
 
-Choose **New campaign**, select a nation slot, then search by name, leader title, succession, trait or effect. Try **iron yield**, **Chief Physician** or **Replay Analysis**. Press Enter to take the first result. **Roll** picks a government from the current results. Use **All types** and clear the search to see all 144.
+Choose **New campaign**, select a nation slot, then search by name, leader title, succession, trait or effect. Try **iron yield**, **Chief Physician** or **Replay Analysis**. Press Enter to take the first result. **Roll** picks a government from the current results. Use **All types** and clear the search to see the full list. The tables below cover the original 144 governments.
 
-Every government has four exclusive signatures. You have **two trait slots**. Pick any two signatures to activate the listed bonus once. You can also take a shared tradition in either slot. **Roll pair** draws two different signatures. Hover over a trait for its individual benefits and costs. The campaign effects panel shows the total. **Save as preset** keeps the design for a future campaign.
+You have **four trait slots**. Two signatures from your government activate its listed bonus once. Choose two shared traditions to complement them, or use **Fill last two slots** for a suggested pair. **Roll pair** draws two different signatures. Hover over a trait for its individual benefits and costs. The campaign effects panel shows the total. **Save as preset** keeps the design for a future campaign.
 
 ## Three builds to try
 

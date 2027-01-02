@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.14 · Nation preset traits
+
+* All 103 built-in nations now fill four trait slots. The three founders gain a government signature pair. Each of the other 100 keeps its two signatures and gains two shared traditions with an active synergy.
+* Existing campaigns, remembered lineups and personal designs keep their chosen traits. Select a built-in nation under **Saved nations** and click **Use** to load its new combination.
+
 ## 0.18.13 · Forests and terrain
 
 * Seeded hills form paired peaks and lower passes. New maps have irregular lakes, more woodland and impassable slopes at a grade of 0.78 or steeper. Existing campaigns keep their previous terrain and walking limits.

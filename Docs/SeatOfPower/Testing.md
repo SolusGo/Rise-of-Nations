@@ -69,6 +69,27 @@ $report | Set-Content -Encoding utf8 Docs/SeatOfPower/Coverage.csv
 
 Use the Windows Desktop preset in the existing Godot .NET 4.4.1 editor. In an isolated staging directory include the same Core, View, Data, Audio, scenes and resource imports as the original project. Keep development packages in new versioned locations. Keep the original export template directory available to the editor. Run the resulting console executable with a disposable profile for `--headless --audio-driver Dummy -- --smoke`. Check its log for both a success message and errors. A package must include the console and graphical executables, pack, Sovereign.dll, GodotSharp.dll, coreclr.dll and runtime settings. Match exported input hashes against working sources. The C# compiler can fail while the exporter still produces a pack and executable. Do not rely on export exit status alone.
 
+## 0.18.14 Windows release
+
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.14](../../Play%20SOVEREIGN%200.18.14.cmd) use the standard campaign library and save format 31.
+
+The Godot 4.4.1 .NET Windows x64 export matched 1,822 source inputs. The pack contains 1,431 resources. All three packaged JSON files and four shaders matched their sources. All 189 installed files in `.tools/seat-01814-final` matched the ZIP.
+
+| File | SHA-256 |
+| --- | --- |
+| SOVEREIGN-0.18.14-Windows-x64.zip | `82CCFCC88D697FEA750E45FB068634667A20A41BE7336F301C42C79DC2FFB68F` |
+| SOVEREIGN.exe | `00B78800DEF67EFEBF60AA3CDFB52C9F8D2DF89E5AD6096E95D7F8AA8A06606F` |
+| SOVEREIGN.pck | `B7836174AFD1132C4DC82CAB4F17006023F7E18A03253C3048FA6750F9A18BC7` |
+| Sovereign.dll | `DE91785C40E857F7973DF3CA8FCAA3783797D0B390FA253FE2D8AA41FCCC9D48` |
+
+Verification used isolated profiles and synthetic campaigns.
+
+* `dotnet $runner --presets` started and reloaded all 103 built-in nations in Timeless and Ages of Humanity. Each has two government signatures and two shared traditions. All 100 non-founding presets also activate a shared synergy.
+* The general simulation suite, `--governments` and `--forestry` passed. The nation picker verified all 103 entries, thumbnails, search and selection. Campaign setup recalled saved choices.
+* The complete Windows smoke run passed, including 748 district registers, all 765 government cards, trait controls, campaign navigation and input.
+* A comparison using the installed 0.18.13 and 0.18.14 builds loaded, advanced and resaved campaigns for every built-in nation in both modes. All 206 old profiles kept the original two choices. New profiles kept those same first two choices, added two more and matched all other profile fields.
+* `Tests/Measure-NationLibrary.ps1 -Build 0.18.14` verified the shared library. `Tests/Measure-SeatCarryover.ps1 -From 0.18.13 -To 0.18.14` advanced and resaved four older campaigns.
+
 ## 0.18.13 Windows release
 
 [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.13](../../Play%20SOVEREIGN%200.18.13.cmd) use the standard campaign library and save format 31. Existing worlds retain their terrain and movement limits.

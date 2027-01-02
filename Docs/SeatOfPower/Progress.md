@@ -1,6 +1,8 @@
-# The Seat of Power · 0.18.13
+# The Seat of Power · 0.18.14
 
-[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01813-windows-release)
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01814-windows-release)
+
+0.18.14 fills all four slots on the [103 built-in nations](../NationPresets.md). Each preset keeps its original choices and gains two complementary traits.
 
 0.18.13 adds [Tree Farms and finite timber](Playing.md#forests-and-tree-farms). New maps have denser woodland, irregular lakes and steep ridges with lower passes. Existing campaigns keep their original terrain.
 

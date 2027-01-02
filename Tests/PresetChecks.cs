@@ -19,9 +19,25 @@ internal static class PresetChecks
             presets.Select(p => p.Doctrine).Distinct().Count() != Enum.GetValues<MilitaryDoctrine>().Length)
             throw new InvalidDataException("Nation preset catalogue is incomplete.");
 
+        var builtIns = presets.Concat(catalog.Defaults).ToArray();
+        foreach (var profile in builtIns)
+        {
+            var traits = profile.Traits;
+            if (traits.Length != NationProfile.TraitLimit || traits.Distinct().Count() != traits.Length ||
+                traits.Count(t => catalog.Traits[t].ExclusiveTo == profile.Government) != 2 ||
+                traits.Count(t => catalog.Traits[t].ExclusiveTo is null) != 2)
+                throw new InvalidDataException($"Expected two signatures and two shared traits for {profile.Name}.");
+        }
+        foreach (var preset in presets)
+        {
+            var policy = new NationPolicy(catalog, preset);
+            if (!policy.ActiveSynergies.Any(pair => catalog.SharedTraits.Contains(pair.First) && catalog.SharedTraits.Contains(pair.Second)))
+                throw new InvalidDataException($"Missing shared tradition bonus for {preset.Name}.");
+        }
+
         foreach (bool ages in new[] { false, true })
         {
-            foreach (var batch in presets.Chunk(WorldSettings.MaximumNations))
+            foreach (var batch in builtIns.Chunk(WorldSettings.MaximumNations))
             {
                 var world = new WorldSettings(MapSize.Huge, batch.Length, LocalStores: true,
                     Ages: ages ? new AgesSettings() : null, Food: new FoodSettings());
@@ -31,14 +47,16 @@ internal static class PresetChecks
                 foreach (var nation in restored.State.Nations)
                 {
                     var expected = batch[nation.Id];
+                    int founding = Array.IndexOf(catalog.Defaults, expected);
+                    if (ages && founding >= 0) expected = expected with { OriginId = AgeBook.Origins[founding] };
                     if (nation.Leader is null || !restored.Policy(nation.Id).SignaturePair ||
-                        nation.Computer != (nation.Id > 0) || nation.Profile?.OriginId is not null ||
+                        nation.Computer != (nation.Id > 0) ||
                         string.IsNullOrWhiteSpace(expected.Motto) || expected.Color == expected.Accent ||
                         JsonSerializer.Serialize(nation.Profile, Balance.Json) != JsonSerializer.Serialize(expected, Balance.Json))
                         throw new InvalidDataException($"Preset failed campaign round trip: {expected.Name}, Ages {ages}.");
                 }
             }
-            Console.WriteLine($"All {presets.Length} presets started and reloaded with leaders, flags, architecture, doctrine and signature pairs (Ages {ages}).");
+            Console.WriteLine($"All {builtIns.Length} built-ins started and reloaded with leaders, flags, architecture, doctrine, four traits and signature pairs (Ages {ages}).");
         }
     }
 }
