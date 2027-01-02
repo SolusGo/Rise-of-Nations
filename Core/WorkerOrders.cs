@@ -317,7 +317,7 @@ public sealed partial class Simulation
             if (!HasLocalInventories && !StorageSite(depot, resource)) continue;
             float room = HasLocalInventories ? DeliveryRoom(depot, resource)
                 - (depot.WaitingHarvest?.GetValueOrDefault(resource) ?? 0) : load;
-            if (room < load && (room <= Math.Max(partial, .001f) || StockSettings(depot, resource)?.Maximum == null))
+            if (room < load && (room <= Math.Max(partial, .001f) || !float.IsFinite(DeliveryCeiling(depot, resource))))
                 continue;
             if (!SameShore(worker.Position, depot.Position) ||
                 TravelRoute(worker.Position, Entrance(depot, worker.Id), worker.Nation).Count == 0) continue;

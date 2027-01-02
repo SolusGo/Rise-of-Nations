@@ -1,4 +1,4 @@
-# Playing The Seat of Power · 0.18.19
+# Playing The Seat of Power · 0.18.20
 
 Use [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) in the installed checkout. If you have the Windows archive, extract the entire folder before starting **SOVEREIGN.exe**.
 
@@ -16,6 +16,22 @@ The two rows below show the eight roles in the order listed above. Compare the [
 
 ![Bronze Age troops on parade](../Graphics/regiments-bronze.jpg)
 
+### Deliveries to production buildings
+
+Workers check the building's current recipe before dropping off a harvest or a warehouse shipment. A Steel Foundry accepts iron and fuel. It can produce and hold steel, but automatic haulers won't bring steel back to it. **Storage** shows **Off** for materials the site doesn't need. With Local inventories, **Auto cap** shows the most a site accepts through automatic deliveries. Any lower **Maximum** you set still applies.
+
+| Standard production line | Inputs for one batch | Automatic delivery cap |
+| --- | --- | --- |
+| Steel Foundry | 5 iron, 3 fuel | 25 iron, 15 fuel |
+| Charcoal Kiln | 6 wood | 30 wood |
+| Toolworks | 3 steel, 2 wood | 15 steel, 10 wood |
+| Textile Mill | 5 wood, 2 fuel | 25 wood, 10 fuel |
+| Power Station | 3 fuel | 15 fuel |
+
+For a self-supplied foundry, select the finished building, open **Storage**, enable **Redistribute stock** and click **Apply storage**. Leave **Dedicated haulers** at **0** to use spare workers. They'll bring enough for two batches from accessible stores, subject to reserves and limits. A higher priority or minimum can bring in more, up to the cap. Haulers can collect steel and other surplus without taking back the working supply of iron and fuel.
+
+A change of recipe updates the limits. If a shipment no longer fits, the worker keeps the spare goods for another destination. Existing supplies remain usable. Manual freight routes keep their own targets. In shared stockpile campaigns, the same filters guide drop-offs and supplies remain available nationwide.
+
 ### Storage priority
 
 Select your preferred warehouse and open **Storage · Normal**. Choose **Critical**, tick the resources you want and click **Apply storage**. Leave the other stores at Normal. You can change this while a worker is on the way back with a harvest.
@@ -27,7 +43,7 @@ Workers try **Critical → High → Normal → Low**. They skip **Disabled** sto
 **Shared stockpile** campaigns use priorities and filters to choose drop-off points. With **Local inventories**, each depot has its own supplies and these additional controls.
 
 * **Minimum** protects an amount from automatic transfers and gives shortages first claim on incoming goods. Residents and builders can still use it.
-* **Maximum** limits incoming harvests and redistribution. Enter 0 to use the full capacity. Lowering a limit leaves the goods intact. A worker carrying more than will fit can deliver the rest elsewhere.
+* **Maximum** limits incoming harvests and redistribution. Enter 0 to use the building's automatic limit or the full capacity of a general store. Lowering a limit leaves the goods intact. A worker carrying more than will fit can deliver the rest elsewhere.
 * **Redistribute stock** lets a store draw from other stores to meet minimums, collect surplus from lower priorities and send away excess. Your regular warehouses, Town Halls, farmhouses, granaries and resource camps can supply the goods. Specialised buildings such as ports only join if you enable redistribution there. Manual freight follows its own route and limits.
 * **Dedicated haulers** reserves up to eight workers for trips to or from this store. Set it to 0 to borrow idle workers. The assigned count can take time to rise if people are busy. Leave **Redistribute stock** off if you only want to direct new harvests.
 
@@ -71,7 +87,7 @@ Double-click a foundation to select unfinished sites in view. Choose **Assign cr
 
 ### Building upgrades
 
-[Play 0.18.19](../../Play%20SOVEREIGN%200.18.19.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
+[Play 0.18.20](../../Play%20SOVEREIGN%200.18.20.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
 
 With **Auto work** on, free builders take the orders as crews become available. To review just the skipped sites, place the order in the [Batch panel](../Graphics/Command/README.md#upgrade-several-buildings) and choose **Inspect** beside the skipped count.
 

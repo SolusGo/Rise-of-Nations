@@ -30,11 +30,85 @@ public sealed partial class Simulation
 
     public static StoragePriority StorageRank(Building b) => b.StoragePolicy?.Priority ?? StoragePriority.Normal;
     private static StockRule? StockSettings(Building b, Resource r) => b.StoragePolicy?.Rules.GetValueOrDefault(r);
-    private static bool AcceptsHarvest(Building b, Resource r) => b.StoragePolicy is not { } p ||
+    private static bool AllowsDelivery(Building b, Resource r) => b.StoragePolicy is not { } p ||
         p.Priority != StoragePriority.Disabled && p.Rules.GetValueOrDefault(r)?.Accept != false;
 
-    private bool NeedsStock(Building b, Resource r) => HasLocalInventories && StockSettings(b, r) is { Minimum: > 0 } rule &&
-        LocalStock(b, r) < rule.Minimum - .001f;
+    // Match the existing industrial supply runs. Never shrink physical bins:
+    // they also hold output, manual freight and goods from older campaigns.
+    private const int SupplyBatches = 5, RefillBatches = 2;
+
+    // Built once, after the works catalogue is initialised. Look up only the
+    // orders that could consume this item, including newly unlocked orders.
+    private static class WorksInputs
+    {
+        internal static readonly Dictionary<(BuildingKind, Resource), WorksOrder[]> ByMaterial =
+            Works.SelectMany(order => order.Price.Keys.Select(r => (order, r)))
+                .GroupBy(x => (x.order.Site, x.r))
+                .ToDictionary(g => g.Key, g => g.Select(x => x.order).ToArray());
+    }
+
+    // Infinity means ordinary storage. Zero means no automatic intake.
+    // In shared-stock games the limit filters destinations only.
+    public float AutomaticIntakeLimit(Building b, Resource r)
+    {
+        if (r == Resource.Gold) return 0;
+        if (Rules.Buildings[b.Kind].Recipe != null)
+            return SupplyBatches * Line(b)!.Inputs.GetValueOrDefault(r);
+        switch (b.Kind)
+        {
+            case BuildingKind.Granary when r == Resource.Food:
+            case BuildingKind.Farmhouse when r == Resource.Food:
+                return float.PositiveInfinity;
+            case BuildingKind.Granary:
+            case BuildingKind.Farmhouse:
+            case BuildingKind.Forge:
+            case BuildingKind.Spaceport:
+                float need = 0;
+                if (HasAges && WorksInputs.ByMaterial.TryGetValue((b.Kind, r), out var orders))
+                    foreach (var job in orders)
+                        if (State.Nations[b.Nation].Research.Completed.Contains(job.Study))
+                            need = Math.Max(need, job.Price[r]);
+                return need;
+            case BuildingKind.Airfield:
+                return r switch
+                {
+                    Resource.Fuel => 2 * SupplyBatches,
+                    Resource.Steel => 2,
+                    Resource.Tools => State.Nations[b.Nation].Research.Completed.Contains("air-mail") ? 7 : 1,
+                    _ => 0
+                };
+            default:
+                // Resource camps already have a dedicated drop-off. Ports,
+                // rail stations and general stores can handle mixed cargo.
+                return Rules.Buildings[b.Kind].DropOff is {} only && only != r ? 0 : float.PositiveInfinity;
+        }
+    }
+
+    private float DeliveryCeiling(Building b, Resource r) => !AllowsDelivery(b, r) ? 0 :
+        Math.Min(AutomaticIntakeLimit(b, r), StockSettings(b, r)?.Maximum ?? float.PositiveInfinity);
+
+    private bool AcceptsHarvest(Building b, Resource r) => DeliveryCeiling(b, r) > 0;
+
+    private float RefillTarget(Building b, Resource r)
+    {
+        float minimum = StockSettings(b, r)?.Minimum ?? 0;
+        if (b.StoragePolicy?.Redistribute == true && Rules.Buildings[b.Kind].Recipe != null)
+            minimum = Math.Max(minimum, RefillBatches * Line(b)!.Inputs.GetValueOrDefault(r));
+        return minimum > 0 ? Math.Min(minimum, DeliveryCeiling(b, r)) : 0;
+    }
+
+    private float TransferReserve(Building b, Resource r)
+    {
+        float limit = AutomaticIntakeLimit(b, r);
+        // A high-priority warehouse should take the mill's output without
+        // taking back the inputs just delivered for its next shifts.
+        float working = float.IsFinite(limit) && AllowsDelivery(b, r)
+            ? Math.Min(limit, StockSettings(b, r)?.Maximum ?? float.PositiveInfinity) : 0;
+        return Math.Max(working, StockSettings(b, r)?.Minimum ?? 0);
+    }
+
+    private bool NeedsStock(Building b, Resource r) => HasLocalInventories &&
+        LocalStock(b, r) < RefillTarget(b, r) - .001f;
 
     // The physical capacity still belongs to the economy. Changing an intake
     // limit cannot destroy stock, shrink the treasury or interrupt consumption.
@@ -46,17 +120,19 @@ public sealed partial class Simulation
         return used;
     }
 
-    private float DeliveryRoom(Building b, Resource r)
+    private float DeliveryRoom(Building b, Resource r) => RoomUnderLimit(b, r, DeliveryCeiling(b, r));
+
+    private float RoomUnderLimit(Building b, Resource r, float ceiling)
     {
-        if (!AcceptsHarvest(b, r)) return 0;
+        if (ceiling <= 0) return 0;
         float stock = LocalStock(b, r);
         float space = HasFood && r == Resource.Food ? FoodSpace(b.Nation, b.Id) : DepotCapacity(b, r) - stock;
-        if (StockSettings(b, r)?.Maximum is float max) space = Math.Min(space, max - StorageUsed(b, r));
+        if (float.IsFinite(ceiling)) space = Math.Min(space, ceiling - StorageUsed(b, r));
         return Math.Max(0, space);
     }
 
-    private static bool MayStage(Building b, Citizen c) => AcceptsHarvest(b, c.CargoKind) &&
-        StockSettings(b, c.CargoKind)?.Maximum == null && PlatformRoom(b, c);
+    private bool MayStage(Building b, Citizen c) =>
+        float.IsPositiveInfinity(DeliveryCeiling(b, c.CargoKind)) && PlatformRoom(b, c);
 
     // Validate and copy the whole draft before touching workers or their routes.
     public string? ConfigureStorage(int nation, int site, StoragePolicy policy)

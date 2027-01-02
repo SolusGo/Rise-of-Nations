@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.20 · Deliveries to production buildings
+
+* Automatic deliveries follow the current production line. Factories accept at most five batches of ingredients. A lower player maximum takes precedence. Changing a recipe updates the limits.
+* With Local inventories, **Redistribute stock** requests two batches of inputs. Idle or dedicated haulers can take output and excess to another store while preserving the working supply.
+* The Storage panel shows automatic limits and disables unrelated inputs. Granaries, farmhouses, forges, airfields and spaceports also filter deliveries by use.
+* Existing stock, explicit freight routes and save format 31 are preserved. Workers can redirect an old shipment or deliver a partial load and carry the remainder elsewhere.
+
 ## 0.18.19 · Worker spacing
 
 * Workers can pass one another in tighter spaces. Their minimum centre-to-centre distance falls from 45 cm to 32 cm. A worker and a soldier need 38.5 cm.

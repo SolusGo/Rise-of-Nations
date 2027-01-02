@@ -188,6 +188,33 @@ public sealed partial class Game
             Press(_overlay!, "Apply storage");
             Check(depot.StoragePolicy == null, "default reset");
         }
+        foreach (bool local in new[] { false, true })
+        {
+            var (s, _, site) = StorageScenario(local);
+            site.Kind = BuildingKind.Foundry;
+            Set(s, site, new() { Rules = { [Resource.Tools] = new(false) } });
+            Mount(s, true);
+            FocusSite(site.Id);
+            Press(_hud!.Root, "Storage · Normal");
+            Press(_overlay!, "None");
+            Press(_overlay!, "All");
+            var inputs = _overlay!.FindChildren("*", "CheckBox", true, false).OfType<CheckBox>().ToArray();
+            Check(inputs.Count(b => b.ButtonPressed) == 2 &&
+                inputs.All(b => b.Disabled == (b.Text is not ("Iron" or "Fuel")) && b.Disabled != b.ButtonPressed),
+                "foundry automatic inputs");
+            if (local)
+            {
+                var labels = _overlay.FindChildren("*", "Label", true, false).OfType<Label>().Select(l => l.Text).ToArray();
+                Check(labels.Contains("Auto cap") && labels.Contains("25") && labels.Contains("15"), "foundry caps");
+            }
+            Press(_overlay, "Apply storage");
+            Check(site.StoragePolicy?.Rules.Count == 1 && !site.StoragePolicy.Rules[Resource.Tools].Accept,
+                "inactive recipe filters preserved");
+            Press(_hud.Root, "Storage · Normal");
+            Press(_overlay!, "Reset defaults");
+            Press(_overlay!, "Apply storage");
+            Check(site.StoragePolicy == null, "specialist filter reset");
+        }
         GD.Print("Storage checks passed");
     }
 }

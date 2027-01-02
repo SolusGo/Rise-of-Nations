@@ -134,18 +134,17 @@ public sealed partial class Simulation
             {
                 float stock = LocalStock(from, good);
                 if (stock <= .05f || !AcceptsHarvest(to, good)) return;
-                var rule = StockSettings(from, good);
-                float reserve = rule?.Minimum ?? 0;
-                float target = StockSettings(to, good)?.Minimum ?? 0;
+                float reserve = TransferReserve(from, good);
+                if (stock - reserve - outgoing.GetValueOrDefault((from.Id, good)) <= .05f) return;
+                float target = RefillTarget(to, good);
                 bool shortage = LocalStock(to, good) + incoming.GetValueOrDefault((to.Id, good)) < target - .05f;
-                float ceiling = AcceptsHarvest(from, good) ? rule?.Maximum ?? float.PositiveInfinity : 0;
+                float ceiling = DeliveryCeiling(from, good);
                 if (HasFood && good == Resource.Food)
                     ceiling = Math.Max(0, ceiling - (StorageUsed(from, good) - stock));
                 bool excess = from.StoragePolicy?.Redistribute == true && stock > ceiling + .05f;
                 bool preferred = to.StoragePolicy?.Redistribute == true && StorageRank(to) > StorageRank(from);
                 if (!shortage && !preferred && !excess) return;
                 if (!shortage && !preferred) reserve = Math.Max(reserve, ceiling);
-                if (stock - reserve - outgoing.GetValueOrDefault((from.Id, good)) <= .05f) return;
                 float room = DeliveryRoom(to, good);
                 if (room <= incoming.GetValueOrDefault((to.Id, good)) + .05f || DepotCapacity(from, good) <= 0) return;
                 if (!shortage) target = LocalStock(to, good) + room;

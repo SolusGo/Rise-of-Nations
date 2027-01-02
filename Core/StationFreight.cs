@@ -20,11 +20,11 @@ public sealed partial class Simulation
         foreach (var site in State.Buildings.Values)
         {
             if (site.Nation != nation || !site.Complete || site.Health <= 0 || DepotCapacity(site, goods) <= 0) continue;
-            var recipe = Rules.Buildings[site.Kind].Recipe;
+            var recipe = Line(site);
             bool loading = recipe?.Product == goods;
             float target;
             if (loading) target = train.Reserve + 42 + fuel;
-            else if (recipe != null && recipe.Inputs.TryGetValue(goods, out float amount)) target = 5 * amount;
+            else if (recipe != null && recipe.Inputs.TryGetValue(goods, out float amount)) target = SupplyBatches * amount;
             else if (site.Kind == BuildingKind.Marketplace && goods is Resource.Textiles or Resource.Food) target = 24;
             else continue;
             var from = loading ? site : arrival;

@@ -299,7 +299,8 @@ public sealed partial class Simulation
             if (recipe.Product is { } product && LocalStock(factory, product) >= DepotCapacity(factory, product) - recipe.Output) continue;
             foreach (var (material, amount) in recipe.Inputs)
             {
-                if (LocalStock(factory, material) >= amount * 2 || people.Any(p => p.Freight is { } f &&
+                float target = Math.Min(amount * SupplyBatches, DeliveryCeiling(factory, material));
+                if (LocalStock(factory, material) >= Math.Min(amount * RefillBatches, target) || people.Any(p => p.Freight is { } f &&
                     f.Destination == factory.Id && f.Material == material)) continue;
                 var source = buildings.Where(store => store.Id != factory.Id && store.Complete &&
                         LocalStock(store, material) >= amount + 1 + FactoryPickupReserve(store, material))
@@ -316,7 +317,7 @@ public sealed partial class Simulation
                     Workers(factory.Id)>0 && LocalStock(factory,material)<amount && FoodDays(faction.Id,people.Length)>=8)
                     worker=IndustrialReliefCrew(faction).OrderBy(c=>c.Position.DistanceTo(source.Position))
                         .FirstOrDefault(c=>TravelRoute(c.Position,Entrance(source,c.Id),faction.Id).Count>0);
-                if (worker is not null && AssignFreight(faction.Id, [worker.Id], source.Id, factory.Id, material, FactoryPickupReserve(source, material), amount * 5) > 0)
+                if (worker is not null && AssignFreight(faction.Id, [worker.Id], source.Id, factory.Id, material, FactoryPickupReserve(source, material), target) > 0)
                     return;
             }
         }

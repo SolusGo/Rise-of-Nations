@@ -1,6 +1,8 @@
-# 0.18.19 Windows compatibility
+# 0.18.20 Windows compatibility
 
-The [official launcher](../../Play%20SOVEREIGN.cmd) opens `.tools/seat-01819-final` with the standard Windows campaign library and save format 31. The previous releases and development profiles remain in their own installation folders. See [Open a checkpoint](Playing.md#open-a-checkpoint) for continuing a preview campaign and [Shared designs](../NationPresets.md#shared-designs-on-windows) for personal nations.
+The [official launcher](../../Play%20SOVEREIGN.cmd) opens `.tools/seat-01820-final` with the standard Windows campaign library and save format 31. The previous releases and development profiles remain in their own installation folders. See [Open a checkpoint](Playing.md#open-a-checkpoint) for continuing a preview campaign and [Shared designs](../NationPresets.md#shared-designs-on-windows) for personal nations.
+
+The [0.18.20 release](Testing.md#01820-windows-release) calculates delivery limits from the active recipe and known orders. Continuing a campaign keeps stored goods, stock settings, manual routes and cargo already in transit. A worker whose automatic destination can no longer take a load seeks another store. Existing stock may exceed the new intake limit until it is used or moved. The [0.18.19 launcher](../../Play%20SOVEREIGN%200.18.19.cmd) remains available.
 
 The [0.18.19 release](Testing.md#01819-windows-release) reads existing orders and cargo without conversion. Workers check the new spacing on their next step. Arrival times can change in a crowded street. The [0.18.18 launcher](../../Play%20SOVEREIGN%200.18.18.cmd) remains available.
 

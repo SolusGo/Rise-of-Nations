@@ -215,9 +215,9 @@ public sealed partial class Simulation
             return;
         }
 
-        if ((order.StorageMove || order.ReliefSupply) && (source.StoragePolicy != null || target.StoragePolicy != null))
+        if (order.StorageMove || order.ReliefSupply)
         {
-            order.Reserve = Math.Max(order.Reserve, StockSettings(source, order.Material)?.Minimum ?? 0);
+            order.Reserve = Math.Max(order.Reserve, TransferReserve(source, order.Material));
             order.Target = Math.Min(order.Target, LocalStock(target, order.Material) + DeliveryRoom(target, order.Material));
         }
         float shipment = order.Workshop is {} run ? WorkshopDemand(source,target,order,run) :

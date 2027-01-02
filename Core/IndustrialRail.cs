@@ -124,7 +124,8 @@ public sealed partial class Simulation
     // are covered. Protect outbound and return departures at shared stations.
     private float FactoryPickupReserve(Building store, Resource material)
     {
-        if (material != Resource.Fuel || store.Kind != BuildingKind.FreightStation) return 3;
+        if (material != Resource.Fuel || store.Kind != BuildingKind.FreightStation)
+            return Math.Max(3, TransferReserve(store, material));
         float keep = 3;
         foreach (var line in State.Railways.Values)
         {

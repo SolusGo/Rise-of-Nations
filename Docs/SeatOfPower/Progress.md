@@ -1,6 +1,8 @@
-# The Seat of Power · 0.18.19
+# The Seat of Power · 0.18.20
 
-[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01819-windows-release)
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01820-windows-release)
+
+0.18.20 limits [production deliveries](Playing.md#deliveries-to-production-buildings) to materials the building uses. The Storage panel shows each limit. Idle workers and dedicated haulers can replenish inputs and collect finished goods.
 
 0.18.19 reduces [worker spacing](Playing.md#worker-spacing) and applies the same clearance when finding a way through a barracks queue.
 

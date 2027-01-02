@@ -69,6 +69,29 @@ $report | Set-Content -Encoding utf8 Docs/SeatOfPower/Coverage.csv
 
 Use the Windows Desktop preset in the existing Godot .NET 4.4.1 editor. In an isolated staging directory include the same Core, View, Data, Audio, scenes and resource imports as the original project. Keep development packages in new versioned locations. Keep the original export template directory available to the editor. Run the resulting console executable with a disposable profile for `--headless --audio-driver Dummy -- --smoke`. Check its log for both a success message and errors. A package must include the console and graphical executables, pack, Sovereign.dll, GodotSharp.dll, coreclr.dll and runtime settings. Match exported input hashes against working sources. The C# compiler can fail while the exporter still produces a pack and executable. Do not rely on export exit status alone.
 
+## 0.18.20 Windows release
+
+[Play 0.18.20](../../Play%20SOVEREIGN%200.18.20.cmd) applies the [automatic delivery limits](Playing.md#deliveries-to-production-buildings) to existing and new campaigns. It keeps save format 31.
+
+Godot 4.4.1 .NET exported the Windows x64 build from 1,863 matching inputs. The pack contains 1,472 resources. The three JSON files, four shaders and 18 music streams matched their staged assets. All 189 installed files matched the export byte for byte.
+
+| File | SHA-256 |
+| --- | --- |
+| SOVEREIGN-0.18.20-Windows-x64.zip | `1A2909F15665A41D23D6889FFF41DE64EF625DD15DD748137032CB7A9B0ED4F4` |
+| SOVEREIGN.exe | `00B78800DEF67EFEBF60AA3CDFB52C9F8D2DF89E5AD6096E95D7F8AA8A06606F` |
+| SOVEREIGN.pck | `588640372E22824E3F29900390F6D5BC1F97071153D770E3F960FFE63C403BF4` |
+| Sovereign.dll | `F96FCBFC085FF6BBAADCF885895B1E5E20249F7F3AA73501E864F6691E8E1D2F` |
+
+### Delivery rules and save compatibility
+
+* `Tests/SimulationChecks.csproj` with `--freight-routes` covered both inventory modes, a partial arrival, a full receiver, an older platform load, ingredient reserves, finished goods, idle workers, dedicated haulers, manual freight and a production line change while loaded. The tests checked stock conservation and identical continuation after a reload.
+* A staffed Steel Foundry in an isolated local campaign ran for 195 simulation seconds with redistribution enabled. Using idle workers, it made 16 batches (64 steel). With two dedicated haulers it made 17 batches (68 steel). Both runs delivered output to the Town Hall, accounted for all steel in storage and in transit, and peaked at 10 iron and 6 fuel. No other inputs arrived.
+* Three test saves written by 0.18.19 had a wood delivery bound for a Steel Foundry. The shared harvest, local harvest and loaded warehouse trip all found a suitable store in 0.18.20. Stored stone, priorities, staffing settings and carried wood survived the upgrade. Replaying each test from a new save produced identical campaign data.
+* `Tests/Measure-SeatCarryover.ps1 -From 0.18.19 -To 0.18.20` checked four campaigns through the next dawn. `Tests/Measure-NationLibrary.ps1 -Build 0.18.20` verified shared designs. An additional seven-wood delivery in each inventory mode reached a newly prioritised warehouse exactly once after a reload.
+* The administration, workplace, construction, rally, food industry, industrial fuel, station link, research freight, grain partner and foundation checks passed.
+* The installed EXE passed `--smoke` with `--storage-check`, `--auto-work-check`, `--rally-check` and `--workplace-check` individually. The Storage panel accepted iron and fuel for the standard foundry, disabled other inputs, showed the local caps and retained filters for inactive recipes.
+* The full Windows `--smoke` suite passed, including all 748 district registers, campaign recovery, combat, formation orders, demolition and worker animation.
+
 ## 0.18.19 Windows release
 
 [Play 0.18.19](../../Play%20SOVEREIGN%200.18.19.cmd) uses [smaller worker collision radii](Playing.md#worker-spacing) in new and existing campaigns. The save format remains at version 31.

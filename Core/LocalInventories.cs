@@ -162,11 +162,12 @@ public sealed partial class Simulation
         // Explicit freight keeps its own contract. Harvest and warehouse
         // transfers recheck the receiver at the door, even on a partial load.
         float limit = hauler.Cargo;
-        if (store.StoragePolicy != null && (hauler.Freight == null || hauler.Freight.StorageMove || hauler.Freight.ReliefSupply))
+        if (hauler.Freight == null || hauler.Freight.StorageMove || hauler.Freight.ReliefSupply)
         {
-            if (!AcceptsHarvest(store, material)) return 0;
-            if (HasLocalInventories && StockSettings(store, material)?.Maximum is float max)
-                limit = Math.Min(limit, max - StorageUsed(store, material));
+            float ceiling = DeliveryCeiling(store, material);
+            if (ceiling <= 0) return 0;
+            if (HasLocalInventories && float.IsFinite(ceiling))
+                limit = Math.Min(limit, ceiling - StorageUsed(store, material));
             if (limit <= 0) return 0;
         }
         if (HasFood && material == Resource.Food) return DepositHarvest(hauler, store, limit);

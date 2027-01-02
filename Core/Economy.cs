@@ -17,9 +17,12 @@ public sealed partial class Simulation
             var owner = State.Nations[depot.Nation];
             foreach (var (kind, quantity) in queue)
             {
-                if (!AcceptsHarvest(depot, kind)) continue;
+                // Loads left on a platform before a recipe change or upgrade
+                // are already here. Account for them under the owner's limits.
+                // MayStage prevents new loads from bypassing an input cap.
+                if (!AllowsDelivery(depot, kind)) continue;
                 float capacity = HasLocalInventories
-                    ? owner.Amount(kind) + DeliveryRoom(depot, kind)
+                    ? owner.Amount(kind) + RoomUnderLimit(depot, kind, StockSettings(depot, kind)?.Maximum ?? float.PositiveInfinity)
                     : Storage(depot.Nation, kind);
                 if (capacity <= owner.Amount(kind)) continue;
                 float accepted = owner.Store(kind, quantity, capacity);
@@ -479,7 +482,7 @@ public sealed partial class Simulation
         bool typed = HasFood && HasLocalInventories && c.CargoKind==Resource.Food;
         bool Room(Building b) => DeliveryRoom(b, c.CargoKind) > .001f;
         if (!State.Buildings.TryGetValue(c.Storehouse, out var store) || store.Nation != c.Nation ||
-            !AcceptsHarvest(store, c.CargoKind) || saturated && !MayStage(store, c) ||
+            !HasLocalInventories && !AcceptsHarvest(store, c.CargoKind) || saturated && !MayStage(store, c) ||
             !store.Complete || store.Health <= 0 ||
             HasLocalInventories && !Room(store))
         {
@@ -519,8 +522,8 @@ public sealed partial class Simulation
                         .OrderByDescending(StorageRank).ThenBy(b=>b.Position.DistanceTo(c.Position)).ThenBy(b=>b.Id).FirstOrDefault(Reachable);
             }
             store = trainingStore ?? DeliverySites(c.Nation).Where(b => b.Complete && b.Health > 0 &&
-                AcceptsHarvest(b, c.CargoKind) && (!saturated || MayStage(b, c)) &&
-                (HasLocalInventories ? Room(b) : StorageSite(b, c.CargoKind)))
+                (HasLocalInventories ? Room(b) : StorageSite(b, c.CargoKind) &&
+                    (saturated ? MayStage(b, c) : AcceptsHarvest(b, c.CargoKind))))
                 .OrderByDescending(StorageRank)
                 .ThenByDescending(b => NeedsStock(b, c.CargoKind))
                 .ThenByDescending(b => typed && DeliveryRoom(b, c.CargoKind) >= c.Cargo - .001f)
