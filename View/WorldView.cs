@@ -316,6 +316,7 @@ internal sealed partial class WorldView
                 previous.Root.Visible=false;
                 previous.Root.QueueFree();
                 _sites.Remove(site.Id);
+                _lastLights = -1;
                 previous = null;
             }
             if (previous != null) retained++;
@@ -567,6 +568,7 @@ internal sealed partial class WorldView
         var structure = Art.BuildingModel(site.Kind, Nations.Color(site.Nation), Nations.Flag(site.Nation), site.Level, architecture, _structureMeshes,site.Design?.Installed??0);
         if (structure is BuildingParts shell) shell.SetClose(NearDetails(site.Position));
         view.Attach(structure);
+        _lastLights = -1;
         if (Simulation.IsPort(site.Kind) && _sim.Berth(site.Position) is Point berth)
             AddPier(structure, view.Root.Position, site.Position, berth);
     }
@@ -883,67 +885,48 @@ internal sealed partial class WorldView
     {
         _windows.Visible = WindowLights && Land.Night && !_wide;
         long second = _sim.Tick / _sim.Rules.TickRate;
-        if (!_windows.Visible || _lastLights == second) return;
+        if (!_windows.Visible) { _lastLights = -1; return; }
+        if (_lastLights == second) return;
         _lastLights = second;
         _litOpenings.Clear();
         _lightsChanged = true;
         using var windows = new SurfaceTool();
         windows.Begin(Mesh.PrimitiveType.Triangles);
+        bool any = false;
         foreach (var site in _sim.State.Buildings.Values)
         {
-            if (!site.Complete || site.Health <= 0 || site.Kind is BuildingKind.Wall or BuildingKind.Road ||
-                !_sites.TryGetValue(site.Id, out var view) || !_sim.CanSeeBuilding(_sim.ObservationNation, site)) continue;
-            var placement = view.Root.Transform;
-            var origin = placement.Origin;
-            if (site.Kind == BuildingKind.TownHall && (site.Design?.Installed ?? 0) is 0 or >=4 and <=8)
+            if (!site.Complete || site.Health <= 0 ||
+                !_sites.TryGetValue(site.Id, out var view) || !view.Root.Visible ||
+                view.Structure is not BuildingParts { Visible: true } shell || shell.Openings.Length == 0 ||
+                !_sim.CanSeeBuilding(_sim.ObservationNation, site)) continue;
+            var placement = view.Root.Transform * shell.Transform;
+            bool hall = site.Kind == BuildingKind.TownHall;
+            bool occupied = hall || _sim.Residents(site.Id) > 0 || _sim.Workers(site.Id) > 0;
+            bool lit = false;
+            foreach (var opening in shell.Openings)
             {
-                var theme = site.Architecture ?? _sim.State.Nations[site.Nation].Profile!.Architecture;
-                float height = (theme == ArchitectureTheme.Nordic ? 8.25f : 6.93f) - .58f;
-                for (int side = -1; side <= 1; side += 2)
+                if (!opening.Lantern && !occupied) continue;
+                var normal = placement.Basis * opening.Normal;
+                var at = placement * opening.Face;
+                if (opening.Lantern)
                 {
-                    var pane = origin + new Vector3(side * .39f, height, 1.68f);
-                    Quad(pane, Vector3.Right * .176f, Vector3.Up * .383f, 0);
-                    Quad(pane + Vector3.Back * .038f, Vector3.Right * .74f, Vector3.Up * .85f, 1);
-                    Lamp(placement, Art.HallLamp, side);
+                    _litOpenings.Add((at + normal * .12f, true));
+                    Quad(at, Vector3.Right * 1.55f, Vector3.Up * 1.55f, 3);
+                    Pool(new Point(at.X, at.Z), 2.65f);
+                    continue;
                 }
+
+                var x = placement.Basis * opening.Across;
+                var y = placement.Basis * opening.Up;
+                // Leave a small depth bias on the glass. The timber, mullions
+                // and eaves are still depth-tested in front of the lit panel.
+                Quad(at + normal * .012f, x, y, 0);
+                Quad(at + normal * .044f, x * 4, y * 3.4f, 1);
+                if (hall || site.Kind is BuildingKind.House or BuildingKind.Farmhouse)
+                    _litOpenings.Add((at + normal * .45f, false));
+                lit = true;
             }
-            if (site.Kind is BuildingKind.Gate or BuildingKind.Marketplace)
-            {
-                var lamp = site.Kind == BuildingKind.Gate ? Art.GateLamp : Art.MarketLamp;
-                Lamp(placement, lamp, 1);
-                Lamp(placement, lamp, -1);
-                continue;
-            }
-            if (site.Kind == BuildingKind.Watchtower) Lamp(placement, Art.TowerLamp, 1);
-            if (site.Kind != BuildingKind.TownHall && _sim.Residents(site.Id) == 0 && _sim.Workers(site.Id) == 0 ||
-                _sim.BuildingFootprint(site.Kind, site.Position) is not Footprint plan) continue;
-            var (x, y, z) = site.Kind switch
-            {
-                BuildingKind.TownHall => (2.42f, 2.47f, 2.71f),
-                BuildingKind.Watchtower => (.78f, 5.66f, 1.35f),
-                BuildingKind.House => (.88f, 1.13f, 1.568f),
-                BuildingKind.Farmhouse => (.89f, 1.36f, 1.68f),
-                _ => (plan.HalfExtents.X * .52f, 1.31f, plan.HalfExtents.Y - .13f)
-            };
-            for (int side = -1; side <= 1; side += 2)
-            {
-                if (side == 1 && site.Kind is BuildingKind.House or BuildingKind.Farmhouse) continue;
-                var at = origin + new Vector3(side * x, y, z);
-                if (site.Kind is BuildingKind.House or BuildingKind.Farmhouse or BuildingKind.TownHall)
-                    _litOpenings.Add((at + Vector3.Back*.49f,false));
-                float size = site.Kind == BuildingKind.TownHall ? 1.51f : 1;
-                Quad(at, Vector3.Right * .235f * size, Vector3.Up * .294f * size, 0);
-                Quad(at + Vector3.Back * .09f, Vector3.Right * size, Vector3.Up * size, 1);
-            }
-            var front = _sim.BuildingEntrance(site);
-            Pool(front, site.Kind == BuildingKind.TownHall ? 3.48f : 2.36f);
-        }
-        void Lamp(Transform3D placement, Vector3 local, int side)
-        {
-            var at = placement * (local * new Vector3(side, 1, 1));
-            _litOpenings.Add((at + Vector3.Back*.12f,true));
-            Quad(at, Vector3.Right * 1.55f, Vector3.Up * 1.55f, 3);
-            Pool(new Point(at.X, at.Z), 2.65f);
+            if (lit) Pool(_sim.BuildingEntrance(site), hall ? 3.48f : 2.36f);
         }
         void Pool(Point centre, float radius)
         {
@@ -959,6 +942,7 @@ internal sealed partial class WorldView
         {
             void Corner(int u, int v)
             {
+                any = true;
                 windows.SetUV(new Vector2(u, v));
                 windows.SetUV2(new Vector2(mode, mode == 3 ? x.X : 0));
                 windows.AddVertex(at + x * u + y * v);
@@ -967,7 +951,7 @@ internal sealed partial class WorldView
             Corner(-1,-1); Corner(1,1); Corner(-1,1);
         }
         _windowMesh.ClearSurfaces();
-        windows.Commit(_windowMesh);
+        if (any) windows.Commit(_windowMesh);
     }
 
 

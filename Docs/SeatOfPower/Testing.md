@@ -69,6 +69,28 @@ $report | Set-Content -Encoding utf8 Docs/SeatOfPower/Coverage.csv
 
 Use the Windows Desktop preset in the existing Godot .NET 4.4.1 editor. In an isolated staging directory include the same Core, View, Data, Audio, scenes and resource imports as the original project. Keep development packages in new versioned locations. Keep the original export template directory available to the editor. Run the resulting console executable with a disposable profile for `--headless --audio-driver Dummy -- --smoke`. Check its log for both a success message and errors. A package must include the console and graphical executables, pack, Sovereign.dll, GodotSharp.dll, coreclr.dll and runtime settings. Match exported input hashes against working sources. The C# compiler can fail while the exporter still produces a pack and executable. Do not rely on export exit status alone.
 
+## 0.18.15 Windows release
+
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.15](../../Play%20SOVEREIGN%200.18.15.cmd) use the standard campaign library and save format 31.
+
+The Godot 4.4.1 .NET Windows x64 export matched 1,838 source inputs. The pack contains 1,447 resources. All nine imported music streams, three JSON files and four shaders matched the build inputs. Extracting the ZIP to `.tools/seat-01815-final` reproduced all 189 exported files byte for byte.
+
+| File | SHA-256 |
+| --- | --- |
+| SOVEREIGN-0.18.15-Windows-x64.zip | `C13A216277372F8F99F0D2A660CD6EC97978F3176ED36BD2EEB6E394CAC5A667` |
+| SOVEREIGN.exe | `00B78800DEF67EFEBF60AA3CDFB52C9F8D2DF89E5AD6096E95D7F8AA8A06606F` |
+| SOVEREIGN.pck | `9F56CC79EAF620479C6D229D362C39EF646D003A51F179C09D60A58C40B95156` |
+| Sovereign.dll | `858D06AC9150CF9435ABE5B5A93987AA36A7B161332101EB743433EBAB9F60AD` |
+
+Verification used isolated profiles and synthetic campaigns.
+
+* The full `--smoke` run passed, including 748 district registers, the **Next track** control and title, music mute state, saved sound levels, campaign controls and government navigation.
+* `--smoke --scenery-check --architecture-check` checked cached light positions and mesh detail, including 2,280 models across 57 architectural styles. The music test played a full rotation of nine distinct entries by skipping between tracks, muted and resumed during fades, then triggered an automatic transition near the end of a track.
+* The nine pieces total 1,277.24 seconds before crossfades. Godot’s mixer registered audio at the start and midpoint of each packaged piece with the dummy output driver. During uninterrupted title screen playback in the installed EXE, **Copper and Linen** started at 139.6 seconds of **Harvest Tables** (143.5 seconds). Both players contributed to the fade and the new track reached the default −9 dB level.
+* `--render-check --night --era=1 --close-capital` captured the [round Town Hall](../Graphics/round-hall-night.jpg). Close views of the Age 5 and Age 14 halls showed the lights within their window frames. `--render-check --sound-mix --opening` showed the title and **Next track** at 1280×720.
+* `--smoke --workplace-check` verified the indoor work indicator and age research. `--smoke --input-only` checked camera controls, unit selection and orders with 4,781 visible units.
+* `Tests/Measure-NationLibrary.ps1 -Build 0.18.15` verified the shared library. `Tests/Measure-SeatCarryover.ps1 -From 0.18.14 -To 0.18.15` loaded, advanced and resaved four campaigns.
+
 ## 0.18.14 Windows release
 
 [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.14](../../Play%20SOVEREIGN%200.18.14.cmd) use the standard campaign library and save format 31.

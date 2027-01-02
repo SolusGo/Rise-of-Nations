@@ -552,6 +552,7 @@ public sealed partial class Game : Node
 
     public override void _Process(double delta)
     {
+        _music?.Update(delta, _view?.Land.Night == true);
         FinishDrawWork();
         if (_benchmarkPresentation != null) _trace.Process = System.Diagnostics.Stopwatch.GetTimestamp();
         _drawReady = false;
@@ -2063,7 +2064,7 @@ public sealed partial class Game : Node
         {
             if (OS.GetCmdlineUserArgs().Contains("--scenery-check"))
             {
-                VerifyScenery();
+                await VerifyScenery();
                 if (OS.GetCmdlineUserArgs().Contains("--architecture-check")) VerifyArchitectureMeshes();
                 await DrainTestAudio();
                 GetTree().Quit();
@@ -2122,7 +2123,7 @@ public sealed partial class Game : Node
             if (_music is not { Playing: true, Muted: false })
                 throw new InvalidOperationException("The soundtrack did not start at the title screen.");
             if (DisplayServer.GetName() != "headless")
-                await VerifyMixer("The soundtrack did not reach the Windows audio mixer.");
+                await VerifyMixer("The soundtrack did not reach the Windows audio mixer.", 80);
             Press(_overlay!, "Mute music");
             if (!_music.Muted) throw new InvalidOperationException("The music mute control did not respond.");
             Press(_overlay!, "Unmute music");
@@ -2719,10 +2720,10 @@ public sealed partial class Game : Node
         GD.Print("Embassy smoke verified wartime costs, patrol selection and recall, trade, emergency grain, settlement peace, vassalage and independence.");
     }
 
-    private async Task VerifyMixer(string failure)
+    private async Task VerifyMixer(string failure, int attempts = 12)
     {
         int master = AudioServer.GetBusIndex("Master");
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < attempts; i++)
         {
             await ToSignal(GetTree().CreateTimer(0.025), SceneTreeTimer.SignalName.Timeout);
             if (Math.Max(AudioServer.GetBusPeakVolumeLeftDb(master, 0), AudioServer.GetBusPeakVolumeRightDb(master, 0)) > -70)
@@ -3487,6 +3488,14 @@ public sealed partial class Game : Node
                     ((SpinBox)_overlay!.FindChild("ImportTariff", true, false)).Value = 15;
             }
             if (args.Contains("--opening")) FrameNewCampaign();
+            if (args.Contains("--close-capital"))
+            {
+                SetSpeed(0);
+                Camera.Focus(Sim.State.Nations[0].Capital + new Point(0, .65f), true);
+                Camera.Zoom(15);
+                Camera.Animate(1, Vector2.Zero, 0);
+                _hud!.Root.Hide();
+            }
             if (args.Contains("--minimap-check"))
             {
                 try { await VerifyWorldMap(args.Contains("--map-detail")); }

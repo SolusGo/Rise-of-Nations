@@ -119,6 +119,15 @@ public sealed partial class Game
         Channel("Ambience", "Village, water and wildlife", draft.Ambience, v => draft = draft with { Ambience = v });
         Channel("Voices", "Civilian and military replies", draft.Voices, v => draft = draft with { Voices = v });
         Channel("Music", "Campaign score", draft.Music, v => draft = draft with { Music = v });
+        var score = Ui.Row(main, 10);
+        var music = _music!;
+        var title = Ui.Text(score, music.Title, 16, Ui.Gold);
+        title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        void TrackChanged() => title.Text = music.Title;
+        music.Changed += TrackChanged;
+        title.TreeExiting += () => music.Changed -= TrackChanged;
+        Ui.Button(score, "Next track", () => music.Next(_view.Land.Night),
+            "Skip this piece. Each of the nine tracks plays once per rotation.");
         var previews = Ui.Row(main);
         Ui.Button(previews, "Test effects", () => _audio?.Survey(SurveyCue.Save));
         Ui.Button(previews, "Test combat", () => _audio?.Battle(BattleCue.RaiseShield,_view.Land.Ground(Camera.FocusPoint,1),Sim.ObservationNation));
@@ -166,6 +175,12 @@ public sealed partial class Game
         try
         {
             Press(_overlay!, "Sound mix");
+            var previousTitle = _music!.Title;
+            bool paused = _music.Muted;
+            Press(_overlay!, "Next track");
+            if (_music.Title == previousTitle || _music.Muted != paused ||
+                !_overlay!.FindChildren("*", "Label", true, false).OfType<Label>().Any(l => l.Text == _music.Title))
+                throw new InvalidOperationException("Next track failed to update the sound panel or changed mute.");
             void Adjust(string id, int gain) => ((HSlider)_overlay!.FindChild(id + "Level", true, false)).Value = gain;
             Adjust("Effects", 0);
             if (_audio!.Survey(SurveyCue.Save) || !_audio.CitizenReply(1, Reply.Select))

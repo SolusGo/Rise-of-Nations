@@ -13,6 +13,7 @@ internal static partial class Art
 
     private static void Lantern(Node3D model, Vector3 centre, bool post)
     {
+        if (model is BuildingParts shell) shell.Lamp(centre);
         Color iron = Dark.Darkened(.24f);
         if (post)
         {

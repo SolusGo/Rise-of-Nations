@@ -34,7 +34,7 @@ public sealed partial class Game
         for(int i=0;i<16;i++) CombatFrame(1/30f);
     }
 
-    private void VerifyScenery()
+    private async System.Threading.Tasks.Task VerifyScenery()
     {
         static int Triangles(Mesh mesh)
         {
@@ -52,16 +52,51 @@ public sealed partial class Game
         }
 
         if (_music is not { Playing: true, Muted: false }) throw new InvalidOperationException("No title music.");
-        var track=_music.Score ?? throw new InvalidOperationException("Expected the installed music stream.");
-        if (!track.Stereo || Math.Abs(track.GetLength()-130)>.05 ||
-            track.LoopBegin!=0 || track.LoopMode!=AudioStreamWav.LoopModeEnum.Forward ||
-            Math.Abs(track.LoopEnd-track.GetLength()*track.MixRate)>1)
-            throw new InvalidOperationException($"Music loop {track.GetLength():F3}s, end {track.LoopEnd}, mode {track.LoopMode}");
+        var titles = new HashSet<string>();
+        double duration = 0;
+        string firstTitle = _music.Title;
+        for (int i = 0; i < GameMusic.Count; i++)
+        {
+            var track = _music.Score ?? throw new InvalidOperationException("Missing music stream.");
+            if (!titles.Add(_music.Title) || track.GetLength() < 120 ||
+                track is AudioStreamOggVorbis { Loop: true } ||
+                track is AudioStreamWav wav && (!wav.Stereo || wav.LoopMode != AudioStreamWav.LoopModeEnum.Disabled))
+                throw new InvalidOperationException($"Invalid score entry {_music.Title}.");
+            duration += track.GetLength();
+            if (i == GameMusic.Count - 1) break;
+            _music.Next(i % 2 == 0);
+            _music.Update(.4, false);
+            _music.Toggle();
+            _music.Update(10, false);
+            if (!_music.Muted) throw new InvalidOperationException("Mute during transition failed.");
+            _music.Toggle();
+            _music.Update(.5, false);
+            if (!_music.Playing || _music.Muted) throw new InvalidOperationException("Resume failed.");
+        }
+        var last = _music.Title;
         _music.Toggle();
-        if (!_music.Muted) throw new InvalidOperationException("Mute failed");
+        _music.Next(false);
+        if (_music.Title == last || !_music.Muted || titles.Count != 9 || !titles.Contains("Still Harbour") ||
+            duration is < 1270 or > 1290) throw new InvalidOperationException("Music rotation incomplete.");
         _music.Toggle();
-        if (!_music.Playing || _music.Muted) throw new InvalidOperationException("Resume failed");
-        GD.Print($"Stereo score passed · {track.GetLength():F2} seconds, {track.MixRate} Hz, full loop, mute and resume.");
+        // Exercise real mixer playback, including the threaded request and
+        // both sides of the automatic overlap, without a two-minute wait.
+        var outgoing = GetChildren().OfType<AudioStreamPlayer>().Single(p => p.Stream == _music.Score);
+        string before = _music.Title;
+        outgoing.Seek((float)outgoing.Stream.GetLength() - 8);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        _music.Update(.2, true);
+        if (_music.Title != before) throw new InvalidOperationException("Music advanced before the overlap.");
+        outgoing.Seek((float)outgoing.Stream.GetLength() - 3);
+        var timeout = Time.GetTicksMsec() + 6000;
+        while (_music.Title == before && Time.GetTicksMsec() < timeout)
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        if (_music.Title == before || !_music.Playing || !outgoing.Playing)
+            throw new InvalidOperationException("Automatic crossfade did not start.");
+        _music.Update(4, true);
+        if (outgoing.Stream != null || !_music.Playing)
+            throw new InvalidOperationException("Automatic crossfade did not finish.");
+        GD.Print($"Score passed · {titles.Count} tracks, {duration:F1}s, {firstTitle} first, skip, mute, resume and automatic crossfade.");
 
         Mount(Simulation.New(_rules,42,world:new(MapSize.Small,1,Ages:new())),true);
         var saved=Sim.Save();
@@ -100,6 +135,14 @@ public sealed partial class Game
             var second=Model();
             try
             {
+                if (!ReferenceEquals(first.Openings, second.Openings))
+                    throw new InvalidOperationException("The light layout was not cached with the model.");
+                if (kind is BuildingKind.House or BuildingKind.TownHall && !first.Openings.Any(o => !o.Lantern))
+                    throw new InvalidOperationException($"Missing lit panes for {kind}, age {era}.");
+                if (kind == BuildingKind.TownHall && era == 1 &&
+                    (first.Openings.Length != 2 || first.Openings.Any(o => o.Face.Length() > 3.1f ||
+                        Math.Abs(o.Normal.X) < .5f || o.Face.Dot(o.Normal) < 2.7f)))
+                    throw new InvalidOperationException("Roundhouse glass does not follow the curved wall.");
                 var shell=Body(first);
                 var original=shell.Mesh;
                 int low=Triangles(original);

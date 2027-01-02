@@ -52,6 +52,15 @@ internal static partial class Art
         // A shaded entrance with hide panels, lashings and a timber threshold.
         for(int side=-1;side<=1;side+=2)
         {
+            // Set a framed opening between posts. The pane and its glow
+            // share the same tangent on this curved wall.
+            float yaw = side * 1.5f * Mathf.Tau / 16;
+            var normal = new Basis(Vector3.Up, yaw).Z;
+            var centre = normal * (r * .975f) + Vector3.Up * (.38f * r);
+            float w = r * .21f, h = r * .23f;
+            Box(m, new(w + .105f, h + .105f, .145f), centre, binding, yaw);
+            Box(m, new(w, h, .04f), centre + normal * .078f, Glass, yaw);
+            m.Pane(centre + normal * .098f, w, h, yaw);
             float x = r * .345f * side;
             Box(m,new(.159f,r*.76f,.17f),new(x,.37f*r,r+.13f),binding);
             Box(m,new(.17f,.094f,.18f),new(x,r*.57f,r+.13f),ash);

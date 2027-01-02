@@ -1,6 +1,8 @@
-# The Seat of Power · 0.18.14
+# The Seat of Power · 0.18.15
 
-[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01814-windows-release)
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01815-windows-release)
+
+0.18.15 aligns [night lights with the building models](Playing.md#sound-and-scenery) and expands the campaign soundtrack to nine pieces. Use **Next track** in the sound settings to skip a piece.
 
 0.18.14 fills all four slots on the [103 built-in nations](../NationPresets.md). Each preset keeps its original choices and gains two complementary traits.
 

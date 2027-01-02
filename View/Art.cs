@@ -259,7 +259,9 @@ internal static partial class Art
                 for (int post = -1; post <= 1; post += 2)
                 {
                     Box(model, new(.18f, .78f, .13f), new(post * .54f, 3.28f, 1.08f), Dark);
-                    Box(model, new(.51f, .58f, .11f), new(post * .78f, 5.66f, 1.28f), Dark);
+                    var towerPane = new Vector3(post * .78f, 5.66f, 1.28f);
+                    Box(model, new(.51f, .58f, .11f), towerPane, Dark);
+                    model.Pane(towerPane + Vector3.Back * .055f, .51f, .58f);
                     Box(model, new(.21f, 4.6f, .23f), new(post * 1.01f, 2.46f, 1.02f), pale.Darkened(.23f));
                 }
                 Box(model, new(2.92f, 0.5f, 2.92f), new(0, 4.95f, 0), Wood);
@@ -602,7 +604,10 @@ internal static partial class Art
             Box(model, new(0.14f, height, 0.13f), new(side * (width / 2 - 0.06f), height / 2, depth / 2), Wood);
             Box(model, new(0.10f, height, 0.13f), new(side * (width / 2 - 0.06f), height / 2, -depth / 2), Wood);
             Box(model, new(0.11f, 0.55f, 0.6f), new(side * (width / 2 + 0.035f), height * 0.63f, 0), Wood);
-            Box(model, new(0.122f, 0.36f, 0.41f), new(side * (width / 2 + 0.045f), height * 0.63f, 0), new Color("#4b6266"));
+            var pane = new Vector3(side * (width / 2 + .045f), height * .63f, 0);
+            Box(model, new(.122f, .36f, .41f), pane, new Color("#4b6266"));
+            if (model is BuildingParts shell)
+                shell.Pane(pane + Vector3.Right * (side * .061f), .41f, .36f, side * Mathf.Pi / 2);
         }
         Box(model, new(width + 0.13f, 0.13f, 0.11f), new(0, height * 0.82f, depth / 2 + 0.03f), Wood);
         TimberFrame(model, width, depth, height);

@@ -59,7 +59,16 @@ internal static partial class Art
                 Box(m,new(width+.22f,.13f,z+.21f),new(0,y+1.06f,0),i%3==0?colour:edge);
                 foreach(int s in new[]{-1,1})
                 {
-                    Glaze(m,new(width-.46f,.57f,.06f),new(0,y+.57f,s*(z*.5f+.04f)),age>=13?glass.Lightened(.17f):Dark);
+                    var strip = new Vector3(0, y + .57f, s * (z * .5f + .04f));
+                    Glaze(m,new(width-.46f,.57f,.06f),strip,age>=13?glass.Lightened(.17f):Dark);
+                    // Set the glow inside the actual mullions, clear of the canopy.
+                    if (s > 0 && (i == 1 || i == floors - 1 && floors > 3))
+                    {
+                        float bay = width / (seat ? 7 : 4);
+                        float x = bay * (seat ? 2 : .5f);
+                        for (int side = -1; side <= 1; side += 2)
+                            m.Pane(strip + new Vector3(side * x, 0, .03f), bay - .16f, .54f);
+                    }
                     Glaze(m,new(.08f,.54f,z-.57f),new(s*(width*.5f+.04f),y+.59f,0),glass);
                     for(int j=1;j<(seat?7:4);j++)Box(m,new(.12f,.78f,.13f),new(width*(j/(seat?7f:4f)-.5f),y+.57f,s*(z*.5f+.04f)),edge);
                 }

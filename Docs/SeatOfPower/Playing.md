@@ -1,4 +1,4 @@
-# Playing The Seat of Power · 0.18.14
+# Playing The Seat of Power · 0.18.15
 
 Use [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) in the installed checkout. If you have the Windows archive, extract the entire folder before starting **SOVEREIGN.exe**.
 
@@ -40,7 +40,7 @@ Double-click a foundation to select unfinished sites in view. Choose **Assign cr
 
 ### Building upgrades
 
-[Play 0.18.14](../../Play%20SOVEREIGN%200.18.14.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
+[Play 0.18.15](../../Play%20SOVEREIGN%200.18.15.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
 
 With **Auto work** on, free builders take the orders as crews become available. To review just the skipped sites, place the order in the [Batch panel](../Graphics/Command/README.md#upgrade-several-buildings) and choose **Inspect** beside the skipped count.
 
@@ -70,7 +70,16 @@ Choose **Performance → Buildings → High** or **Ultra**. Zoom in at a marketp
 
 ### Sound and scenery
 
-[Play 0.18.4](../../Play%20SOVEREIGN%200.18.4.cmd) to hear **Still Harbour** on the title screen and during play. Use **Menu → Sound mix** to adjust the music level. The official build uses your regular campaign library. For a world started in the [development build](../../Play%20SOVEREIGN%200.18.4%20Dev.cmd), see [Open a checkpoint](#open-a-checkpoint).
+Open **Menu → Sound mix → General** to see the current title, use **Next track** or change the **Music** level. **Mute music** pauses playback, including a crossfade in progress. You can skip while muted and unmute to hear the new selection.
+
+The game plays all nine pieces once per shuffle. Each transition blends up to four seconds of music. When the next piece is due, the game favours unplayed tracks that fit the time of day.
+
+* **Daytime** · The Valley Wakes, Copper and Linen, The Cartographer, Harvest Tables
+* **Nighttime** · Still Harbour, Lanterns on the Quay, Among the Cedars, Distant Watchfires, An Atlas of Stars
+
+At night, the window lights follow the shape of the building. On the round Town Hall, look for the two small windows either side of the doorway.
+
+![Night lights fitted to the round Town Hall](../Graphics/round-hall-night.jpg)
 
 New profiles start on **High**. Zoom in on a town or harbour to see the new models. In **Performance**, set **Buildings** to **Ultra** for 4× multisample anti-aliasing. **Citizen detail** controls faces, clothes and armour separately. For a lighter GPU load, try **Medium**.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.15 · Window lights and campaign music
+
+* Night lights follow the window panes and lanterns on each model. The round Town Hall has framed windows set into its curved wall. Buildings without windows no longer show floating panes.
+* Eight new instrumental tracks bring the campaign score to nine pieces and 21 minutes of music. The game shuffles the playlist, favours music that suits the time of day and crossfades between tracks.
+* Open **Menu → Sound mix** to see the title and choose **Next track**. Skipping while muted keeps the music paused.
+
 ## 0.18.14 · Nation preset traits
 
 * All 103 built-in nations now fill four trait slots. The three founders gain a government signature pair. Each of the other 100 keeps its two signatures and gains two shared traditions with an active synergy.

@@ -10,6 +10,26 @@ internal readonly record struct StructureKey(BuildingKind Kind, int Level, Color
 internal sealed partial class BuildingParts : Node3D
 {
     private readonly List<(Mesh Shape, Transform3D Pose, Color Tint, int Finish)> _parts = [];
+    // Keep luminous surfaces in model space, next to the mesh that owns them.
+    // The house fast path skips geometry collection on a cache hit.
+    internal readonly record struct Opening(Vector3 Face, Vector3 Across, Vector3 Up, bool Lantern)
+    {
+        internal Vector3 Normal => Across.Cross(Up).Normalized();
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ArrayMesh, Opening[]> LightLayouts = new();
+    private List<Opening>? _openings;
+    internal Opening[] Openings { get; private set; } = [];
+
+    internal void Pane(Vector3 face, float width, float height, float yaw = 0)
+    {
+        var across = new Basis(Vector3.Up, yaw).X;
+        (_openings ??= []).Add(new(face, across * (width * .47f), Vector3.Up * (height * .47f), false));
+    }
+
+    internal void Lamp(Vector3 centre) =>
+        (_openings ??= []).Add(new(centre, Vector3.Right, Vector3.Up, true));
+
     private bool _sealed;
     private MeshInstance3D? _shell;
     private ArrayMesh? _standard;
@@ -22,6 +42,7 @@ internal sealed partial class BuildingParts : Node3D
     internal void Install(ArrayMesh mesh, bool crops = false)
     {
         _standard = mesh;
+        Openings = LightLayouts.TryGetValue(mesh, out var layout) ? layout : [];
         _shell = new MeshInstance3D { Mesh = mesh, MaterialOverride = crops ? Art.Harvest : Art.BuildingFinish };
         AddChild(_shell);
     }
@@ -68,6 +89,7 @@ internal sealed partial class BuildingParts : Node3D
             var parts = _parts.ToArray();
             mesh = Bake(parts, false);
             cache.Add(key, mesh);
+            if (_openings is { Count: > 0 }) LightLayouts.Add(mesh, _openings.ToArray());
             if (key.Crops) CloseMeshes.Add(mesh, new Lazy<ArrayMesh>(() => Art.Wheat(true)));
             else CloseMeshes.Add(mesh, new Lazy<ArrayMesh>(() =>
             {
@@ -85,6 +107,7 @@ internal sealed partial class BuildingParts : Node3D
             }));
         }
         _parts.Clear();
+        _openings = null;
         if (!key.Crops && key.Kind == BuildingKind.Farm) _field = GetNodeOrNull<BuildingParts>("Crops");
         Install(mesh, key.Crops);
     }

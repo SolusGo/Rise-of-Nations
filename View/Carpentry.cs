@@ -21,7 +21,11 @@ internal static partial class Art
     {
         Box(model, new(width + .115f, height + .13f, .12f), centre, Oak);
         var inner = centre + Vector3.Back * .058f;
-        if (model is BuildingParts parts) Glaze(parts, new(width,height,.094f), inner, Glass);
+        if (model is BuildingParts parts)
+        {
+            Glaze(parts, new(width,height,.094f), inner, Glass);
+            parts.Pane(inner + Vector3.Back * .047f, width, height);
+        }
         else Box(model, new(width,height,.094f), inner, Glass);
         Box(model, new(width + .16f, .068f, .19f), centre + new Vector3(0, height*.5f+.065f, .046f), Oak);
         foreach (int side in new[] { -1,1 })
@@ -80,7 +84,10 @@ internal static partial class Art
             {
                 Box(hall, new(.15f, 1.24f, .14f), new(x, top - .6f, z + end * 1.08f), Oak);
                 Box(hall, new(.12f, .81f, .45f), new(side * 1.086f, top - .58f, z + end * .36f), Glass);
-                Box(hall, new(.36f, .79f, .12f), new(side * .39f, top - .58f, z + end * 1.086f), Glass);
+                var pane = new Vector3(side * .39f, top - .58f, z + end * 1.086f);
+                Box(hall, new(.36f, .79f, .12f), pane, Glass);
+                if (end > 0 && hall is BuildingParts shell)
+                    shell.Pane(pane + Vector3.Back * .06f, .36f, .79f);
             }
             Box(hall, new(.045f, .75f, .08f), new(side * .39f, top - .58f, z + 1.17f), bronze);
         }
