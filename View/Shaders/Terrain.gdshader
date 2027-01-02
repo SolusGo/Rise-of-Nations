@@ -2,6 +2,7 @@ shader_type spatial;
 uniform sampler2D strokes : repeat_enable, filter_linear_mipmap;
 uniform sampler2D plots : repeat_disable, filter_linear;
 uniform float span;
+uniform float cliff_up = .789;
 uniform sampler2D surface_relief : repeat_enable, filter_linear_mipmap;
 uniform sampler2D fractures : repeat_enable, filter_linear_mipmap;
 uniform bool fine_ground = false;
@@ -52,6 +53,8 @@ void fragment() {
     float bare = (1.-slope)*2.08 + smoothstep(19.,37.,ground.y)*.6;
     float rock = smoothstep(.39,.84,bare+.46*(leaf.r-.5)+.31*(patch.g-.5));
     vec3 shale = mix(vec3(.132,.143,.153),vec3(.415,.366,.286),.62*patch.r+.38*leaf.g);
+    // Expose rock as the ground approaches the simulation's walking limit.
+    rock = max(rock, 1. - smoothstep(cliff_up - .035, cliff_up + .04, slope));
     land = mix(land,shale*grit,rock);
 
     // Wind ripples run along the actual tideline. Darker, damp sand carries

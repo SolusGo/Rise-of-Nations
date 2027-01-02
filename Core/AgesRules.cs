@@ -19,7 +19,7 @@ public sealed partial class Balance
         rules.Units[UnitKind.Infantry].Cost=new(){[Resource.Food]=7,[Resource.Wood]=4,[Resource.Gold]=2};
         var sites=rules.Buildings=JsonSerializer.Deserialize<Dictionary<BuildingKind,BuildingRule>>(
             JsonSerializer.Serialize(Buildings,Json),Json)!;
-        foreach(var kind in Enum.GetValues<BuildingKind>().Where(k=>k>BuildingKind.PowerStation))
+        foreach(var kind in Enum.GetValues<BuildingKind>().Where(k=>k>BuildingKind.PowerStation && k!=BuildingKind.TreeFarm))
         {
             var name=System.Text.RegularExpressions.Regex.Replace(kind.ToString(),"([a-z])([A-Z])","$1 $2");
             var tech=book.Unlocks.GetValueOrDefault(kind);
@@ -56,13 +56,11 @@ public sealed partial class Balance
 
         Form(BuildingKind.University,"University",25,16);
         Form(BuildingKind.ResearchInstitute,"Research Institute",34,20);
-        // The primitive collection sites work without ore or an iron tool.
-        foreach(var kind in new[]{BuildingKind.LumberCamp,BuildingKind.Quarry})
-        {
-            sites[kind].Product=sites[kind].DropOff;
-            sites[kind].Yield=kind==BuildingKind.LumberCamp?3.2f:2.2f;
-            sites[kind].Description+=" Away from deposits, workers hand-collect smaller loads.";
-        }
+        // Stone can be collected by hand. Woodcutters always need a living tree.
+        var quarry = sites[BuildingKind.Quarry];
+        quarry.Product = quarry.DropOff;
+        quarry.Yield = 2.2f;
+        quarry.Description += " Away from deposits, workers hand-collect smaller loads.";
         sites[BuildingKind.Forge].Storage=40;
         sites[BuildingKind.Spaceport].Storage=24;
         sites[BuildingKind.Airfield].Storage=16;
@@ -111,7 +109,7 @@ public sealed partial class Simulation
                 throw new InvalidDataException("Invalid ruined design " + ruin.Id);
         if(state.World.Ages is not {} settings)
         {
-            if(state.Frontier!=null || state.Nations.Any(n=>n.Knowledge!=null) || state.Buildings.Values.Any(b=>b.Kind>BuildingKind.PowerStation||b.Design!=null)||
+            if(state.Frontier!=null || state.Nations.Any(n=>n.Knowledge!=null) || state.Buildings.Values.Any(b=>b.Kind>BuildingKind.PowerStation&&b.Kind!=BuildingKind.TreeFarm||b.Design!=null)||
                 state.Citizens.Values.Any(c=>c.CareerStudy!=null||c.Kit!=null)||state.Companies.Values.Any(c=>c.Armour!=null))
                 throw new InvalidDataException("Missing progression settings.");
             return;

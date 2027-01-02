@@ -6,6 +6,71 @@ namespace Sovereign.View;
 
 public sealed partial class Game
 {
+    private async Task CheckTreeFarms(Func<string, Task>? capture = null)
+    {
+        static void Check(bool ok, string reason)
+        {
+            if (!ok) throw new InvalidOperationException("Tree Farm · " + reason);
+        }
+        Mount(Simulation.New(_rules, 42, world: new(MapSize.Small, 1)), true);
+        SetSpeed(0);
+        var home = Sim.State.Nations[0].Capital;
+        var site = home + new Point(-11, 0);
+        Check(Sim.Place(0, BuildingKind.TreeFarm, site, out var why), why);
+        var farm = Sim.State.Buildings.Values.Last();
+        var people = Sim.IdleWorkers(0).Take(3).Select(c => c.Id).ToArray();
+        Sim.OrderConstruction(0, people, farm.Id);
+        for (int i = 0; i < 48 * Sim.Rules.TickRate && !farm.Complete; i++) Sim.Advance();
+        Check(farm.Complete, "Construction");
+        ChooseSites([farm.Id]);
+        Camera.Focus(site, true);
+        Camera.Zoom(2);
+        Camera.Animate(1, Vector2.Zero, 0);
+        var root = _hud!.Root;
+        Press(root, "Set planting area");
+        Check(_rallyArmed, "Placement failed to arm");
+        MapOrder(home + new Point(44, 0), false);
+        Check(farm.PlantingArea == null && _rallyArmed, "Out of range order");
+        var point = home + new Point(-17, 9);
+        MapOrder(point, false);
+        Check(farm.PlantingArea == point && !_rallyArmed, "Minimap area");
+        Press(root, "Plant around farm");
+        Check(farm.PlantingArea == null, "Reset area");
+        var command = Resolve(Vector2.Zero, point, false);
+        Check(command.Action == "Plant trees", "Right-click action");
+        Execute(command);
+        Check(farm.PlantingArea == point, "Context area");
+        if (capture != null) await capture("grove");
+        int before = Sim.Trees.Count;
+        Check(Sim.AssignWorkplace(0, [people[0]], farm.Id).Accepted > 0 || Sim.Workers(farm.Id) > 0, "Assign forester");
+        var wild = Sim.Trees.Where(t => t.Harvestable).MinBy(t => t.Position.DistanceTo(home))!;
+        var source = new GatherSource(Resource.Wood, wild.Position, .6f);
+        Check(Sim.OrderWorkers(0, [people[1]], wild.Position, source) == 1, "Manual logging");
+        void Render()
+        {
+            _view.Render(.016f, 0, false, Soldiers, Workers, 0, farm.Id, null, null, true, null);
+            _hud!.Refresh();
+        }
+        for (int i = 0; i < 30 * Sim.Rules.TickRate && Sim.Trees.Count == before; i++) Sim.Advance();
+        Check(Sim.Trees.Count > before, "No new roots");
+        var seedling = Sim.Trees[before];
+        Render();
+        Check(!seedling.Harvestable, "Sapling");
+        if (capture != null) await capture("saplings");
+        for (int i = 0; i < 90 * Sim.Rules.TickRate && wild.Loads > 0; i++) Sim.Advance();
+        Check(wild.Loads == 0 && Sim.TreeAt(wild.Position, .2f) == null, "Felling");
+        Render();
+        if (capture != null) await capture("clearing");
+        for (int i = 0; i < 60 * Sim.Rules.TickRate && wild.Loads == 0; i++) Sim.Advance();
+        Check(wild.Loads == Simulation.LoadsPerTree && !wild.Harvestable, "Replant a felled root");
+        Render();
+        for (int i = 0; i < 60 * Sim.Rules.TickRate && !wild.Harvestable; i++) Sim.Advance();
+        Check(seedling.Harvestable && wild.Harvestable, "Maturity");
+        Render();
+        if (capture != null) await capture("woodland");
+        GD.Print("PASS Tree Farm controls · placement, reset, right-click, planting, growth and cutting");
+    }
+
     private async Task CheckRallyControls(Func<string, Task>? capture = null)
     {
         static void Check(bool valid, string issue)

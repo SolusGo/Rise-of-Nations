@@ -5,7 +5,7 @@ param(
     [ValidateRange(3,24)][int]$Days=6,
     [ValidateRange(1,8)][int]$Pairs=1,
     [switch]$SmallTowns,
-    [ValidateSet('0.17.19','0.17.20','0.17.21','0.17.22','0.17.23','0.18.0','0.18.1','0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10','0.18.11','0.18.12')][string]$Build='0.18.0'
+    [ValidateSet('0.17.19','0.17.20','0.17.21','0.17.22','0.17.23','0.18.0','0.18.1','0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10','0.18.11','0.18.12','0.18.13')][string]$Build='0.18.0'
 )
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/SeatPreviewHost.ps1"
@@ -84,20 +84,20 @@ foreach(int size in sizes)
         AllocatedMiB=Math.Round(bytes/1048576d,3),State=end}));
 }
 '@
-$previous = if($Build -eq '0.18.12'){'0.18.11'}elseif($Build -eq '0.18.11'){'0.18.10'}elseif($Build -eq '0.18.10'){'0.18.9'}elseif($Build -eq '0.18.9'){'0.18.8'}elseif($Build -eq '0.18.8'){'0.18.7'}elseif($Build -eq '0.18.7'){'0.18.6'}elseif($Build -eq '0.18.6'){'0.18.5'}elseif($Build -eq '0.18.5'){'0.18.4'}elseif($Build -eq '0.18.4'){'0.18.3'}elseif($Build -eq '0.18.3'){'0.18.2'}elseif($Build -eq '0.18.2'){'0.18.1'}elseif($Build -eq '0.18.1'){'0.18.0'}elseif($Build -eq '0.18.0'){'0.17.23'}else{'0.17.' + (([version]$Build).Build - 1)}
+$previous = if($Build -eq '0.18.13'){'0.18.12'}elseif($Build -eq '0.18.12'){'0.18.11'}elseif($Build -eq '0.18.11'){'0.18.10'}elseif($Build -eq '0.18.10'){'0.18.9'}elseif($Build -eq '0.18.9'){'0.18.8'}elseif($Build -eq '0.18.8'){'0.18.7'}elseif($Build -eq '0.18.7'){'0.18.6'}elseif($Build -eq '0.18.6'){'0.18.5'}elseif($Build -eq '0.18.5'){'0.18.4'}elseif($Build -eq '0.18.4'){'0.18.3'}elseif($Build -eq '0.18.3'){'0.18.2'}elseif($Build -eq '0.18.2'){'0.18.1'}elseif($Build -eq '0.18.1'){'0.18.0'}elseif($Build -eq '0.18.0'){'0.17.23'}else{'0.17.' + (([version]$Build).Build - 1)}
 $versions=@('0.15.6',$previous,$Build)
 Invoke-SeatPreviewCheck -Source $source -Versions $versions -Run {
-    param($sdk,$hosts,$directory)
+    param($sdk,$hosts,$directory,$rulesByVersion)
     $folder=$env:TEMP
     $mode=if($SmallTowns){'small'}else{'all'}
     $expected=if($SmallTowns){3}else{7}
-    & $sdk $hosts['0.15.6'] $directory '0.15.6' $Days 0 $folder $mode
+    & $sdk $hosts['0.15.6'] $rulesByVersion['0.15.6'] '0.15.6' $Days 0 $folder $mode
     if($LASTEXITCODE){throw 'Could not prepare the comparison worlds.'}
     $hashes=@{}
     for($run=1;$run -le 2*$Pairs;$run++){
         $order=if($run%2){$versions}else{$versions[2..0]}
         foreach($version in $order){
-            $lines=@(& $sdk $hosts[$version] $directory $version $Days $run $folder $mode)
+            $lines=@(& $sdk $hosts[$version] $rulesByVersion[$version] $version $Days $run $folder $mode)
             if($LASTEXITCODE -or $lines.Count -ne $expected){throw "Incomplete scale results for $version run $run"}
             foreach($line in $lines){
                 $sample=$line|ConvertFrom-Json

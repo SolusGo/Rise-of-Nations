@@ -1,6 +1,8 @@
-# 0.18.12 Windows compatibility
+# 0.18.13 Windows compatibility
 
-The [official launcher](../../Play%20SOVEREIGN.cmd) opens `.tools/seat-01812-final` with the standard Windows campaign library and save format 31. The previous releases and development profiles remain in their own installation folders. See [Open a checkpoint](Playing.md#open-a-checkpoint) for continuing a preview campaign and [Shared designs](../NationPresets.md#shared-designs-on-windows) for personal nations.
+The [official launcher](../../Play%20SOVEREIGN.cmd) opens `.tools/seat-01813-final` with the standard Windows campaign library and save format 31. The previous releases and development profiles remain in their own installation folders. See [Open a checkpoint](Playing.md#open-a-checkpoint) for continuing a preview campaign and [Shared designs](../NationPresets.md#shared-designs-on-windows) for personal nations.
+
+The [0.18.13 release](Testing.md#01813-windows-release) preserves the hills, resources and movement limits of existing campaigns. Tree Farms and finite timber work on those maps too. Keep a separate save from before the update if you plan to use the [0.18.12 launcher](../../Play%20SOVEREIGN%200.18.12.cmd). That build predates Tree Farms and the new terrain rules.
 
 The [0.18.12 release](Testing.md#01812-windows-release) uses the existing campaign and nation libraries. Older imported flags use the flag accent as their background. The new background colour and worker rally settings are optional. Scout provisions use the existing ration balance. Keep an earlier save slot when switching back to an older build.
 

@@ -123,11 +123,12 @@ if (args is ["--seat-programmes" or "--seat" or "--seat-collections" or "--seat-
     return;
 }
 
-if(args is ["--field-soak" or "--field-balance" or "--demolition" or "--construction" or "--rallies", ..])
+if(args is ["--field-soak" or "--field-balance" or "--demolition" or "--construction" or "--rallies" or "--forestry", ..])
 {
     var balance=Balance.Read(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"balance.json")),
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"nations.json")));
-    if(args[0]=="--rallies")RallyChecks.Run(balance);
+    if(args[0]=="--forestry") ForestryChecks.Run(balance);
+    else if(args[0]=="--rallies")RallyChecks.Run(balance);
     else if(args[0]=="--construction")ConstructionChecks.Run(balance);
     else if(args[0]=="--demolition")Simulation.VerifyDemolition(balance);
     else if(args[0]=="--field-balance")Simulation.VerifyFieldBalance(balance);
@@ -721,6 +722,11 @@ rules.Buildings[BuildingKind.TownHall].Housing = 32;
 // The rival nations are building real armies. Keep the initial economy
 // and training assertions independent of the timing of their first raid.
 var game = Simulation.New(rules, 2412, world: WorldSettings.Standard with { Diplomacy = true });
+foreach (var neighbour in new[] { 1, 2 })
+{
+    var pact = game.ProposeTreaty(0, neighbour, TreatyKind.NonAggression, 32).Offer;
+    Require(pact != null && game.AnswerTreaty(neighbour, pact.Id, true) == null, "Truce during recruitment");
+}
 int playerStrikes = 0;
 var deliveries = new List<Point>();
 game.Sound += (cue, point, nation) => { if (cue == GameCue.Delivery && nation == 0) deliveries.Add(point); };

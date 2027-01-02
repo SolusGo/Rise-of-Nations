@@ -46,6 +46,8 @@ public sealed partial class Simulation
         if (State.Ruins.Count != 0 && RuinAt(p) is { } ruin && SalvageSource(nation, ruin.Id) is { } salvage)
             return salvage;
         if (HasFood && WildAt(p,nation) is { } target) return target;
+        if (TreeAt(p, 1.15f) is { } trunk)
+            return trunk.Harvestable ? new GatherSource(Resource.Wood, trunk.Position, 10) : null;
         Deposit? match = null;
         float nearest = float.PositiveInfinity;
         foreach (var deposit in Terrain.Deposits)
@@ -57,6 +59,7 @@ public sealed partial class Simulation
                 nearest = distance / deposit.Radius;
             }
         }
+        if (match is { Kind: DepositKind.Forest } grove && TimberIn(grove.Position, grove.Radius).Trees == 0) return null;
         return match is Deposit node ? new GatherSource(DepositResource(node.Kind), node.Position, node.Radius) : null;
     }
 
@@ -171,11 +174,25 @@ public sealed partial class Simulation
         {
             if (!State.Citizens.TryGetValue(id, out var worker) || !CanOrder(worker, nation))
                 continue;
-            var target = WorkDestination(worker,nation,destination,source);
-            var route = TravelRoute(worker.Position, target, worker.Nation);
+            Point target;
+            List<Point> route;
+            int timber = 0;
+            if (source is { Resource: Resource.Wood, Ruin: 0 } area)
+            {
+                var tree = ChooseTree(worker, area, area.Position, out route);
+                if (tree == null) continue;
+                target = tree.Position;
+                timber = tree.Id;
+            }
+            else
+            {
+                target = WorkDestination(worker,nation,destination,source);
+                route = TravelRoute(worker.Position, target, worker.Nation);
+            }
             if (route.Count == 0)
                 continue;
             BeginWorkOrder(worker, source is null ? WorkerOrder.Hold : WorkerOrder.Gather, preserveQueue);
+            worker.TimberTarget = timber;
             worker.GatherTarget = source;
             worker.WorkPoint = target;
             FollowRoute(worker, target, route);
@@ -259,16 +276,18 @@ public sealed partial class Simulation
         if (changed) RefreshAssignments();
     }
 
-    // Natural deposits are fixed for the lifetime of this terrain. Farm stock remains live.
+    // Mineral positions are fixed. Farms and woodland use live stock.
     private readonly Dictionary<(Point, DepositKind), GatherSource> _gatherSources = [];
 
     private GatherSource? SourceForBuilding(Building building)
     {
+        if (building.Kind == BuildingKind.LumberCamp)
+            return new(Resource.Wood, building.Position, LoggingRange);
         if (Rules.Buildings[building.Kind].Crops > 0)
             return new(Resource.Food, building.Position, Rules.Buildings[building.Kind].Radius, building.Id);
         if (Rules.Buildings[building.Kind].Deposit is not DepositKind kind)
             return null;
-        if(HasAges&&building.Kind is BuildingKind.LumberCamp or BuildingKind.Quarry&&!Terrain.NearDeposit(building.Position,kind))return null;
+        if(HasAges && building.Kind == BuildingKind.Quarry && !Terrain.NearDeposit(building.Position,kind))return null;
         var key = (building.Position, kind);
         if (_gatherSources.TryGetValue(key, out var cached)) return cached;
         return CacheGatherSource(building.Position, kind);
@@ -329,16 +348,6 @@ public sealed partial class Simulation
             source = current;
             worker.GatherTarget = current;
         }
-        else if (source.Resource == Resource.Wood && State.Nations[worker.Nation].Seat is { Number:113 or 259 } seat &&
-            (seat.Number==113 || seat.Read("buffer")>0) &&
-            seat.Read(seat.Number==113?"grove":"forest") is int key && key>0 && key<=Terrain.Deposits.Count &&
-            Terrain.Deposits[key-1] is {Kind:DepositKind.Forest} grove &&
-            grove.Position.DistanceTo(source.Position)<=grove.Radius+1)
-        {
-            worker.Activity=Activity.Resting;
-            worker.NextAction=Time+2;
-            return;
-        }
         else if (source.Resource == Resource.Iron && MineWorkSuspended(worker.Nation, source.Position))
         {
             worker.Activity = Activity.Resting;
@@ -361,7 +370,14 @@ public sealed partial class Simulation
             if (worker.WorkOrder==WorkerOrder.Gather && field.Kind==BuildingKind.Pasture && GuideLivestock(worker,field))
                 return;
         }
-        target = AccessiblePoint(worker.Nation, target, 3.3f, worker.Position);
+        ForestTree? tree = null;
+        if (source is { Resource: Resource.Wood, Ruin: 0 })
+        {
+            tree = ReachTree(worker, source, target);
+            if (tree == null) return;
+            target = tree.Position;
+        }
+        else target = AccessiblePoint(worker.Nation, target, 3.3f, worker.Position);
         if (worker.Position.DistanceTo(target) > 0.75f)
         {
             worker.Activity = Activity.GoingToWork;
@@ -378,7 +394,7 @@ public sealed partial class Simulation
         rate *= Policy(worker.Nation).YieldFactor(resource, field is not null);
         if(resource==Resource.Wood && source.Ruin==0)
         {
-            rate*=ManagedTimber(worker.Nation,source.Position);
+            rate*=ManagedTimber(worker.Nation,tree!.Position);
             if(rate<=0){worker.NextAction=Time+1;worker.Worked=0;return;}
         }
         rate *= ResearchFactor(worker.Nation, resource == Resource.Food ? NationEffect.Food : NationEffect.Materials);
@@ -440,6 +456,13 @@ public sealed partial class Simulation
             }
             var nation = State.Nations[worker.Nation];
             if (!nation.Computer) nation.HarvestToday += rate;
+        }
+        if (tree != null && rate > 0)
+        {
+            // Commit only after the receiving-space check. A second cutter
+            // must reselect if the first took the last load this tick.
+            ChangeTree(tree, tree.Loads - 1);
+            if (tree.Loads == 0) worker.TimberTarget = 0;
         }
         if (source.Ruin != 0) rate = LoadSalvage(worker, source, rate);
         if (rate > 0)

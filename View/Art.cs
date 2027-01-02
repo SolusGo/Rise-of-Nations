@@ -189,6 +189,23 @@ internal static partial class Art
                         Box(model, new(.16f, .79f, .18f), new(sign * 3.10f, .37f, i * .97f), Wood);
                 }
                 break;
+            case BuildingKind.TreeFarm:
+                // Low potting shed, timber seed trays and nursery rows.
+                Shed(model, 2.25f, 2.55f, 1.45f, Wood, new Color("#547965"));
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Box(model, new(.84f, .25f, 3.24f), new(side * 1.64f, .14f, 0), Wood);
+                    Box(model, new(.72f, .09f, 3.08f), new(side * 1.64f, .29f, 0), new("#554331"));
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float z = .74f * i - 1.12f;
+                        float h = .48f + .09f * i;
+                        Cone(model, .05f, .03f, .4f, new(side * 1.64f, .49f, z), Wood.Darkened(.25f));
+                        Cone(model, .32f, .025f, h, new(side * 1.64f, .54f + h * .5f, z), new("#5d914b"));
+                        Cone(model, .24f, .01f, h * .84f, new(side * 1.64f, .75f + h * .5f, z), new("#8dbb56"));
+                    }
+                }
+                break;
             case BuildingKind.LumberCamp:
                 Shed(model, 2.6f, 2.2f, 1.6f, Wood, roof);
                 for (int i = 0; i < 5; i++)

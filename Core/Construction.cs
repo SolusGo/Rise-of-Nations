@@ -45,7 +45,9 @@ public sealed partial class Simulation
             return "Build closer to a completed settlement";
         if (kind is BuildingKind.Farm or BuildingKind.Pasture && Terrain.Fertility(p) < 0.31f)
             return "Farms require fertile ground";
-        if (rule.Deposit is DepositKind deposit && !(HasAges&&kind is BuildingKind.LumberCamp or BuildingKind.Quarry) && !Terrain.NearDeposit(p, deposit))
+        if (kind == BuildingKind.LumberCamp && !HasAges && TimberIn(p, LoggingRange) is { Trees: 0, Saplings: 0 })
+            return "Choose a site within 22 m of trees or plant a grove first";
+        if (rule.Deposit is DepositKind deposit && kind != BuildingKind.LumberCamp && !(HasAges && kind == BuildingKind.Quarry) && !Terrain.NearDeposit(p, deposit))
             return $"Build near a {deposit.ToString().ToLowerInvariant()} deposit";
         if (!planning && FootprintProblem(kind, p, rule.Radius, replacing) is { } conflict) return conflict;
         return AccessProblem(kind, p, nation);
@@ -335,6 +337,7 @@ public sealed partial class Simulation
             building.Health=MaxStructureHealth(building);
         }
         State.Buildings.Add(building.Id, building);
+        ClearTrees(building);
         _deliveryNextId = -1;
         _sites.Add(p, building);
         if(building.Complete && (uint)nation<State.Nations.Count && State.Nations[nation].Seat.Number==191)NoteGuildWork(building);
@@ -356,6 +359,8 @@ public sealed partial class Simulation
     private static void ClearJob(Citizen c)
     {
         c.WorkerRallySite = 0;
+        c.TimberTarget = 0;
+        c.PlantingTarget = null;
         c.Tactics = null;
         c.Wild = null;
         c.ManualGround = 0;

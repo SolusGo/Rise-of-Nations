@@ -111,6 +111,22 @@ public sealed partial class Game
             }
             else if (site.Complete) Circle(site.Position,Sim.Rules.Buildings[site.Kind].Radius,Ui.Gold,.85f);
             if (range || tactical) BuildingRanges(site);
+            if (site.Complete && site.Nation == 0 && site.Kind == BuildingKind.TreeFarm)
+            {
+                var centre = site.PlantingArea ?? site.Position;
+                Circle(centre, Simulation.GroveRadius, Ui.Green, .95f);
+                if (centre != site.Position) d.DrawDashedLine(Project(site.Position), Project(centre), Ui.Green, 2, 6);
+                if (_rallyArmed)
+                {
+                    Circle(site.Position, Simulation.PlantingRange, Ui.Gold, .65f);
+                    var pointer = GetViewport().GetMousePosition();
+                    if (!DragBlocked(pointer) && Camera.PickGround(pointer) is Point candidate)
+                        Circle(candidate, Simulation.GroveRadius, candidate.DistanceTo(site.Position) <= Simulation.PlantingRange &&
+                            Sim.Terrain.Walkable(candidate) ? Ui.Green : Ui.Red, .7f);
+                }
+            }
+            if (site.Complete && site.Nation == 0 && site.Kind == BuildingKind.LumberCamp)
+                Circle(site.Position, Simulation.LoggingRange, Ui.Green, .7f);
             Rally(site);
         }
         if (tactical)

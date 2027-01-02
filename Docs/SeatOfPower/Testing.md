@@ -69,6 +69,34 @@ $report | Set-Content -Encoding utf8 Docs/SeatOfPower/Coverage.csv
 
 Use the Windows Desktop preset in the existing Godot .NET 4.4.1 editor. In an isolated staging directory include the same Core, View, Data, Audio, scenes and resource imports as the original project. Keep development packages in new versioned locations. Keep the original export template directory available to the editor. Run the resulting console executable with a disposable profile for `--headless --audio-driver Dummy -- --smoke`. Check its log for both a success message and errors. A package must include the console and graphical executables, pack, Sovereign.dll, GodotSharp.dll, coreclr.dll and runtime settings. Match exported input hashes against working sources. The C# compiler can fail while the exporter still produces a pack and executable. Do not rely on export exit status alone.
 
+## 0.18.13 Windows release
+
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.13](../../Play%20SOVEREIGN%200.18.13.cmd) use the standard campaign library and save format 31. Existing worlds retain their terrain and movement limits.
+
+The Godot 4.4.1 .NET Windows x64 export matched 1,822 source inputs. The pack contains 1,431 resources. All three packaged JSON files and four shaders matched their sources. All 189 installed files in `.tools/seat-01813-final` matched the ZIP.
+
+| File | SHA-256 |
+| --- | --- |
+| SOVEREIGN-0.18.13-Windows-x64.zip | `B465460EDC04CB34B84572EFDF3670B6ED0D1EA411BCAC4EDDE839E379602BA7` |
+| SOVEREIGN.exe | `00B78800DEF67EFEBF60AA3CDFB52C9F8D2DF89E5AD6096E95D7F8AA8A06606F` |
+| SOVEREIGN.pck | `BAF75D037C3D0503F1F5EBD1C6F8B7BCC009B0ED60AE78ECEBA608CEBB33F3C4` |
+| Sovereign.dll | `276999BECECE990F6C321C4B5B4A008CE9FC2831EEF5140791FD9FD1D8648465` |
+
+Windows verification used temporary profiles and synthetic campaigns.
+
+* The installed game passed Tree Farm placement, resetting and moving the planting area, planting, growth and cutting. The render checks captured each stage at 1280 × 720 and 1440 × 900.
+* Other checks covered construction, batch upgrades, Auto work, indoor workers, age research, scenery, campaign setup, flags, worker rallies, scout packs and input for large formations.
+* The full Windows smoke run verified 748 district registers, government decisions, campaign navigation, demolition and checkpoint import.
+* `Tests/Measure-NationLibrary.ps1 -Build 0.18.13` checked shared designs and flags. `Tests/Measure-SeatCarryover.ps1 -From 0.18.12 -To 0.18.13` checked paid orders, stock, the next dawn and saving again in four older campaigns.
+* `Tests/Measure-SeatMigration.ps1 -From 0.18.12 -To 0.18.13` advanced and reloaded 39 worlds covering 765 governments and 1,530 traits. All 26,775 named adjustments matched. The preview host reads the balance and nation files from each build’s own resource pack so older builds can create saves with their original rules.
+
+### Forestry and terrain checks
+
+* Run `dotnet $runner --forestry` to compare tree density with the previous generation on seed 42, test all four geographies and check that a scout reaches its destination by going around an impassable ridge. The AI scenario starts with a depleted camp and requires a staffed Tree Farm to restore harvestable trees.
+* The same check follows individual cuts, delivery, exhaustion, construction, planting, growth and logging the replacement grove. It runs with both inventory systems, both food models and with and without Ages. A separate reload checks a campaign without the new relief setting.
+* `--expanded-worlds` checks all map sizes, initial resources, docks and island separation. `--pacing-checks` compares terrain shortcuts to direct height and slope samples.
+* In an isolated Windows profile, run `--smoke --forestry-check` for planting controls. Use `--render-check --command-check --forestry-check --output=<path>.jpg` to capture the designated area, young trees, felled tree and regrowth.
+
 ## 0.18.12 Windows release
 
 [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.12](../../Play%20SOVEREIGN%200.18.12.cmd) use the standard campaign library. Save format 31 is unchanged.

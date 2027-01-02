@@ -2,24 +2,14 @@ namespace Sovereign.Core;
 
 public sealed partial class Simulation
 {
-    // Terrain deposits are fixed by the map seed. Index their bounding squares
-    // once so a mounted column never scans every forest on every stride.
-    private SpatialIndex<Deposit>? _fieldForests;
+    // Use the same live spatial buckets as logging. A handful of close
+    // mature crowns gives cover. Stumps and seedlings do not slow cavalry.
     private bool FieldForest(Point p)
     {
-        if(_fieldForests==null)
-        {
-            _fieldForests=new(16);
-            foreach(var grove in Terrain.Deposits)
-            {
-                if(grove.Kind!=DepositKind.Forest)continue;
-                var size=new Point(grove.Radius,grove.Radius);
-                _fieldForests.Cover(grove.Position-size,grove.Position+size,grove);
-            }
-        }
-        var entries=_fieldForests.CellSpan(p);
-        for(int i=0;i<entries.Length;i++)
-            if((entries[i].Position-p).LengthSquared<entries[i].Radius*entries[i].Radius)return true;
+        int count = 0;
+        foreach (var cell in _timber.NearbyCells(p, 3.8f))
+        foreach (var tree in cell)
+            if (tree.Harvestable && (tree.Position - p).LengthSquared < 3.8f * 3.8f && ++count == 2) return true;
         return false;
     }
 

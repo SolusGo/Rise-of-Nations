@@ -5,7 +5,7 @@ namespace Sovereign.View;
 
 internal sealed partial class Minimap
 {
-    // Keep the detailed height and woodland relief static. Scouting and
+    // Keep the topography static and repaint only changed trees. Scouting and
     // territory use a separate transparent layer at their own update rates.
     private const int Pixels = 512;
     private const int OverlaySize = 256;
@@ -16,34 +16,49 @@ internal sealed partial class Minimap
     private int _revision = -1;
     private bool _coloured;
 
-    private static ImageTexture Relief(Terrain terrain)
+    private byte[] _land = [], _relief = [];
+    private readonly int[] _treeCover = new int[Pixels * Pixels];
+    private readonly HashSet<int> _canopy = [];
+    private bool _repaintTrees;
+
+    private void UpdateForest(ForestTree tree)
+    {
+        // Overlapping crowns retain their tint until the last tree falls.
+        if (tree.Harvestable ? !_canopy.Add(tree.Id) : !_canopy.Remove(tree.Id)) return;
+        float scale = Pixels / (_sim.Terrain.Half * 2);
+        float cx = (tree.Position.X + _sim.Terrain.Half) * scale - .5f;
+        float cy = (tree.Position.Y + _sim.Terrain.Half) * scale - .5f;
+        float radius = Math.Max(.8f, 1.85f * tree.Size * scale);
+        for (int y = Math.Max(0, (int)(cy - radius)); y <= Math.Min(Pixels - 1, cy + radius); y++)
+        for (int x = Math.Max(0, (int)(cx - radius)); x <= Math.Min(Pixels - 1, cx + radius); x++)
+        {
+            if ((x - cx) * (x - cx) + (y - cy) * (y - cy) > radius * radius) continue;
+            int i = y * Pixels + x;
+            _treeCover[i] += tree.Harvestable ? 1 : -1;
+            if (_treeCover[i] == 0) Array.Copy(_land, i * 3, _relief, i * 3, 3);
+            else
+            {
+                float darkness = _treeCover[i] > 1 ? .45f : .65f;
+                _relief[i*3] = (byte)(_land[i*3] * darkness * .74f);
+                _relief[i*3+1] = (byte)(_land[i*3+1] * darkness);
+                _relief[i*3+2] = (byte)(_land[i*3+2] * darkness);
+            }
+        }
+        _repaintTrees = true;
+    }
+
+    private ImageTexture Relief(Terrain terrain)
     {
         float step = terrain.Half * 2 / Pixels;
         var heights = new float[Pixels * Pixels];
-        var trees = new bool[heights.Length];
         var pixels = new byte[heights.Length * 3];
         for (int y = 0; y < Pixels; y++)
         for (int x = 0; x < Pixels; x++)
             heights[y * Pixels + x] = terrain.Height(new Point(
                 (x + .5f) * step - terrain.Half, (y + .5f) * step - terrain.Half));
 
-        foreach (var grove in terrain.Deposits)
-        {
-            if (grove.Kind != DepositKind.Forest) continue;
-            float radius = grove.Radius / step;
-            float cx = (grove.Position.X + terrain.Half) / step - .5f;
-            float cy = (grove.Position.Y + terrain.Half) / step - .5f;
-            for (int y = Math.Max(0, (int)(cy - radius)); y <= Math.Min(Pixels - 1, cy + radius); y++)
-            for (int x = Math.Max(0, (int)(cx - radius)); x <= Math.Min(Pixels - 1, cx + radius); x++)
-            {
-                float dx = x - cx, dy = y - cy;
-                float cover = .68f + .6f * terrain.Noise(new Point(x, y), 3);
-                if (dx * dx + dy * dy <= radius * radius * cover) trees[y * Pixels + x] = true;
-            }
-        }
-
         Color deep = new("#102d48"), shoal = new("#257189"), surf = new("#69b9bb");
-        Color grass = new("#83a66c"), stone = new("#bbad84"), sand = new("#e3ce96"), forest = new("#315f47");
+        Color grass = new("#83a66c"), stone = new("#bbad84"), sand = new("#e3ce96");
         for (int y = 0; y < Pixels; y++)
         for (int x = 0; x < Pixels; x++)
         {
@@ -61,14 +76,20 @@ internal sealed partial class Minimap
                 float north = heights[y > 0 ? i - Pixels : i], south = heights[y + 1 < Pixels ? i + Pixels : i];
                 float slope = Math.Clamp((east + south - west - north) / (step * 5), -.32f, .24f);
                 colour = grass.Lerp(stone, Math.Clamp((h - 7) / 11, 0, 1));
-                if (trees[i]) colour = forest.Lerp(grass, .36f * terrain.Noise(new Point(x, y), 2));
+                float dx = east - west, dy = south - north;
+                float limit = 2 * step * terrain.MaximumGrade;
+                if (dx * dx + dy * dy >= limit * limit) colour = new Color("#716969");
                 if (h < 1.25f * step || Math.Min(Math.Min(north, south), Math.Min(west, east)) <= 0)
                     colour = sand;
                 else colour = slope < 0 ? colour.Darkened(-slope) : colour.Lightened(slope);
             }
             Store(pixels, i * 3, colour);
         }
-        using var image = Image.CreateFromData(Pixels, Pixels, false, Image.Format.Rgb8, pixels);
+        _land = pixels;
+        _relief = (byte[])pixels.Clone();
+        foreach (var tree in _sim.Trees) UpdateForest(tree);
+        _repaintTrees = false;
+        using var image = Image.CreateFromData(Pixels, Pixels, false, Image.Format.Rgb8, _relief);
         return ImageTexture.CreateFromImage(image);
     }
 
@@ -82,6 +103,12 @@ internal sealed partial class Minimap
     private void DrawTerrain(bool masked, bool viewpointChanged)
     {
         var rect = new Rect2(Vector2.Zero, Size);
+        if (_repaintTrees)
+        {
+            using var image = Image.CreateFromData(Pixels, Pixels, false, Image.Format.Rgb8, _relief);
+            _ground.Update(image);
+            _repaintTrees = false;
+        }
         DrawTextureRectRegion(_ground, rect, new Rect2(_origin * Pixels, Vector2.One * Pixels / Zoom));
         if (!Political && !masked)
         {

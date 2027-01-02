@@ -201,12 +201,51 @@ public sealed partial class Game
         return (m & Mod("Force move"))==Mod("Force move") && m!=Mod("Context");
     }
 
+    private bool TreeFarmSelected => CountSelected == 0 && _sites.Count > 0 &&
+        _sites.All(id => Sim.State.Buildings.GetValueOrDefault(id) is { Kind: BuildingKind.TreeFarm, Nation: 0, Complete: true });
+
+    internal void ArmTreeFarm()
+    {
+        if (Spectating || !TreeFarmSelected) return;
+        CancelCommand();
+        _rallyArmed = true;
+        _hud?.Log("Tree Farm · choose open ground within 36 m. Escape cancels.");
+    }
+
+    internal void ResetTreeFarm(int id)
+    {
+        if (Spectating) return;
+        CancelCommand();
+        _hud?.Log(Sim.SetPlantingArea(0, id, null) ?? "Foresters will plant around the farm.");
+        _hud?.Refresh(true);
+    }
+
+    private void PlantingOrder(Point point)
+    {
+        if (Spectating || !TreeFarmSelected) return;
+        string? problem = null;
+        int accepted = 0;
+        foreach (int id in _sites)
+        {
+            if (Sim.SetPlantingArea(0, id, point) is string issue) problem ??= issue;
+            else accepted++;
+        }
+        if (accepted != 0) _rallyArmed = false;
+        string report = accepted == 0 ? problem ?? "Select a Tree Farm" :
+            $"Planting area set · {accepted}/{_sites.Count} farms · 10 m radius" + (problem == null ? "" : $" · {problem}");
+        Pulse(point, accepted == 0 ? "Invalid" : "Wood");
+        _pulseCaption = report;
+        _hud?.Log(report);
+        _hud?.Refresh(true);
+    }
+
     private Request Resolve(Vector2 screen,Point p,bool force)
     {
         bool seen=Sim.VisibilityAt(0,p)==Sight.Visible;
         var person=PickCitizen(screen);
         var site=person==null || Workers.Count>0 || _rallyArmed?PickBuilding(screen):null;
         if (person is {Nation:0} && Workers.Count>0 && site?.Nation==0 && _armed==null) person=null;
+        if (TreeFarmSelected) return new("Plant trees", p);
         if (_rallyArmed || CountSelected==0 && _sites.Any(id=>Sim.State.Buildings.TryGetValue(id,out var b) && Simulation.CanRally(b)))
             return new("Rally",site is {Nation:0}?site.Position:p,Target:person?.Nation==0?person.Id:0);
         if (_armed is Tactic choice)
@@ -246,7 +285,8 @@ public sealed partial class Game
                     Resource.Wood=>"Wood",Resource.Stone=>"Stone",Resource.Iron=>"Mine",_=>"Forage"
                 },source.Position,Source:source);
         }
-        return new("Move",p,Tactic.Move,Block:Sim.Terrain.Walkable(p)?null:"Destination is not traversable land");
+        return new("Move",p,Tactic.Move,Block:Sim.Terrain.Walkable(p)?null:
+            Sim.Terrain.Height(p) > .36f ? "Slope too steep for units" : "Destination is not traversable land");
     }
 
     private WorkplaceReport? Staff(Request order,bool preview)
@@ -259,6 +299,9 @@ public sealed partial class Game
     private string Hint(Request r)
     {
         if (r.Block!=null) return r.Block;
+        if (r.Action=="Plant trees") return "10 m planting area · up to 36 m from the farm";
+        if (r.Source is { Resource: Resource.Wood, Ruin: 0 } source && Sim.TreeAt(source.Position) is { Harvestable: true } tree)
+            return $"Tree · {tree.Loads} of {Simulation.LoadsPerTree} loads left";
         if (r.Site!=0 || r.Ground!=0)
         {
             var site=Sim.State.Buildings.GetValueOrDefault(r.Site);
@@ -399,6 +442,7 @@ public sealed partial class Game
     {
         if (_courseEdit is {} edit && CommandVessel is {} ship) CommitCourseEdit(ship,edit,position);
         else if (_selectedVessel!=0) VesselOrder(position,queue);
+        else if (TreeFarmSelected) PlantingOrder(position);
         else if (_rallyArmed || CountSelected==0 && _sites.Count!=0) Execute(new("Rally",position));
         else if (CountSelected>0)
         {
@@ -458,6 +502,7 @@ public sealed partial class Game
     {
         if (Spectating) return;
         FinishMarch();
+        if (r.Action=="Plant trees") { PlantingOrder(r.At); return; }
         if (r.Action=="Rally") { ApplyRally(r.At,r.Target); return; }
         if (CountSelected==0) { _hud?.Log("Select units first."); return; }
         _armed=null;

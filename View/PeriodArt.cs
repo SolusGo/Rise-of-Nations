@@ -107,7 +107,7 @@ internal static partial class Art
             for(int i=-1;i<=1;i++)Cone(m,.27f,.07f,2.7f,new(.41f*i,1.25f,0),Wood);
             Box(m,new(1.34f,.17f,.14f),new(0,1.51f,.22f),colour);return true;
         }
-        if(kind<=BuildingKind.PowerStation)return false;
+        if(kind<=BuildingKind.PowerStation || kind==BuildingKind.TreeFarm)return false;
         if(kind is BuildingKind.HuntingCamp or BuildingKind.GatheringCamp or BuildingKind.EldersCircle)
         {
             for(int j=0;j<8;j++)

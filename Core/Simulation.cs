@@ -34,7 +34,7 @@ public sealed partial class Simulation
     {
         Rules = state.World.Ages is { } options ? balance.OriginalRules.ForAges(options) : balance.OriginalRules;
         State = state;
-        Terrain = new Terrain(state.GenerationSeed ?? state.Seed, state.World);
+        Terrain = new Terrain(state.GenerationSeed ?? state.Seed, state.World, state.VariedRelief);
         // The daily census, site searches and wall checks reuse these
         // cells throughout the tick. Keep each dense array below 80 KiB.
         // SpatialIndex retains its sparse fringe for large and coastal maps.
@@ -54,6 +54,7 @@ public sealed partial class Simulation
             _policies[nation.Id] = new NationPolicy(balance.Nations, nation.Profile!);
         foreach (var building in State.Buildings.Values)
             _sites.Add(building.Position, building);
+        PrepareWoodland();
         RefreshAssignments();
         RefreshPeople();
         Borders.Update();
@@ -74,7 +75,7 @@ public sealed partial class Simulation
         profiles ??= balance.Nations.CampaignProfiles(world.Nations, seed);
         if (profiles.Count != world.Nations)
             throw new ArgumentException($"This campaign requires {world.Nations} nation profiles.", nameof(profiles));
-        var state = new GameState { Seed = seed, LastDay = 1, World = world, Frontier = world.Ages is { } start ? new() { Open=start.Start } : null };
+        var state = new GameState { Seed = seed, VariedRelief = true, LastDay = 1, World = world, Frontier = world.Ages is { } start ? new() { Open=start.Start } : null };
         Simulation simulation = new(balance, state);
         if (!world.StandardGeometry)
         {
@@ -590,6 +591,7 @@ public sealed partial class Simulation
         }
         if (Day > State.LastDay)
         {
+            GrowWoodland();
             StartVisits();
             if (HasLocalInventories) RecountLocalStocks();
             ReviewWeather();

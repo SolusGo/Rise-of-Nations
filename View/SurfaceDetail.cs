@@ -86,8 +86,6 @@ internal sealed partial class Landscape
     private void UpdateGround()
     {
         Array.Clear(_wear);
-        for (int i = 0; i < _treeRoots.Count; i++)
-            if (!_hiddenTrees.Contains(i)) GroundMark(_treeRoots[i], 0, 0, 2.35f, .18f, .82f);
         foreach (int id in _visiblePlots)
         {
             var site = game.State.Buildings[id];
@@ -105,14 +103,45 @@ internal sealed partial class Landscape
             Point front = game.BuildingEntrance(site);
             GroundMark(front + new Point(0, .62f), .32f, .94f, 1.48f, 1, .09f);
         }
+        _wear.CopyTo(_plotWear, 0);
+        foreach (var tree in game.Trees) TreeShade(tree);
+        UploadWear();
+    }
+
+    private readonly byte[] _plotWear = new byte[MaskSize * MaskSize * 2];
+
+    private void TreeShade(ForestTree tree)
+    {
+        if (tree.Loads > 0) GroundMark(tree.Position, 0, 0, tree.Harvestable ? 2.35f : .78f, .18f, .82f);
+    }
+
+    // Redraw overlapping shadows in just the affected patch and submit one
+    // mask per frame, even if several foresters finish together.
+    private void UpdateTreeShade()
+    {
+        float scale = MaskSize / (2 * Terrain.Half);
+        int r = Mathf.CeilToInt(2.35f * scale) + 1;
+        foreach (int id in _treeUpdates)
+        {
+            Point at = game.Trees[id - 1].Position;
+            int x = (int)(at.X * scale + MaskSize * .5f), y = (int)(at.Y * scale + MaskSize * .5f);
+            int x0 = Math.Max(0, x - r), x1 = Math.Min(MaskSize - 1, x + r);
+            for (int row = Math.Max(0, y - r); row <= Math.Min(MaskSize - 1, y + r); row++)
+            {
+                int start = (row * MaskSize + x0) * 2;
+                Array.Copy(_plotWear, start, _wear, start, (x1 - x0 + 1) * 2);
+            }
+            foreach (var nearby in game.TreesAround(at, (r + 1) / scale + 2.35f)) TreeShade(nearby);
+        }
+        UploadWear();
+    }
+
+    private void UploadWear()
+    {
         using var mask = Image.CreateFromData(MaskSize, MaskSize, false, Image.Format.Rg8, _wear);
         _plots.Update(mask);
     }
 
-    private Footprint? PlotArea(Building site) => site.Kind switch
-    {
-        BuildingKind.Farm => new Footprint(site.Position, new Point(3.12f, 2.4f)),
-        BuildingKind.Pasture => new Footprint(site.Position, new Point(3.18f, 2.4f)),
-        _ => game.BuildingFootprint(site.Kind, site.Position)
-    };
+    private Footprint? PlotArea(Building site) =>
+        site.Kind == BuildingKind.Road ? null : game.TreeClearance(site);
 }

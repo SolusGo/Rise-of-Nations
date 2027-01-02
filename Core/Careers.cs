@@ -4,7 +4,7 @@ public sealed partial class Simulation
 {
     private static string TradeAt(BuildingKind kind) => kind switch
     {
-        BuildingKind.Farm => "Farmer", BuildingKind.LumberCamp => "Forester",
+        BuildingKind.Farm => "Farmer", BuildingKind.LumberCamp or BuildingKind.TreeFarm => "Forester",
         BuildingKind.Quarry => "Quarrier", BuildingKind.IronMine => "Miner",
         BuildingKind.Marketplace => "Merchant", BuildingKind.Barracks => "Trainer",
         BuildingKind.Watchtower => "Sentinel", BuildingKind.MeetingHouse => "Attendant",

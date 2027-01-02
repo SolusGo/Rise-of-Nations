@@ -113,7 +113,7 @@ public sealed partial class Simulation
     private void PrepareReconnaissance()
     {
         if (!HasReconnaissance) return;
-        _recon = new ReconGrid(Terrain, Rules.Vision, Math.Max(State.World.Nations, State.Nations.Count));
+        _recon = new ReconGrid(Terrain, Rules.Vision, Math.Max(State.World.Nations, State.Nations.Count), this);
         foreach (var nation in State.Nations)
         {
             if (nation.Intel.Explored.Length != _recon.ByteCount)
@@ -255,7 +255,7 @@ internal sealed class ReconGrid
     public int Size { get; }
     public int ByteCount => (Size * Size + 7) / 8;
 
-    public ReconGrid(Terrain terrain, VisionRules rules, int nations)
+    public ReconGrid(Terrain terrain, VisionRules rules, int nations, Simulation? simulation = null)
     {
         _terrain = terrain;
         _rules = rules;
@@ -271,8 +271,30 @@ internal sealed class ReconGrid
             // Observers and targets on water are measured from the sea
             // surface. Bathymetry cannot obstruct sight between two ships.
             _heights[i] = Math.Max(Terrain.Sea, terrain.Height(centre));
-            _forest[i] = terrain.NearDeposit(centre, DepositKind.Forest, -1);
+            _forest[i] = simulation == null ? terrain.NearDeposit(centre, DepositKind.Forest, -1) :
+                simulation.TimberIn(centre, 3.8f).Trees >= 2;
         }
+    }
+
+    internal void RefreshTrees(Point p, Simulation sim)
+    {
+        int cell = Cell(p);
+        if (cell < 0) return;
+        bool changed = false;
+        int reach = (int)MathF.Ceiling(3.8f / Step);
+        for (int y = Math.Max(0, cell / Size - reach); y <= Math.Min(Size - 1, cell / Size + reach); y++)
+        for (int x = Math.Max(0, cell % Size - reach); x <= Math.Min(Size - 1, cell % Size + reach); x++)
+        {
+            int i = y * Size + x;
+            bool trees = sim.TimberIn(Center(i), 3.8f).Trees >= 2;
+            changed |= trees != _forest[i];
+            _forest[i] = trees;
+        }
+        if (!changed) return;
+        _stamps.Clear();
+        _previous.Clear();
+        _cachedCells = 0;
+        _rotateStamps = false;
     }
 
     public int Cell(Point at)
@@ -287,7 +309,7 @@ internal sealed class ReconGrid
     public bool CanDetect(int nation, int cell) => _sight[nation][cell] == Identified;
     public bool Visible(int nation, int cell) => _sight[nation][cell] != 0;
 
-    // Terrain and canopy are fixed for the life of this grid. Keep the
+    // Canopy changes invalidate cached sight lines. Otherwise keep the
     // previous generation of rays when the current budget fills. Returning
     // scouts and workers can reuse a ray even after several surveys away.
     // Visibility, detection and exploration are still rebuilt per viewer.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.13 · Forests and terrain
+
+* Seeded hills form paired peaks and lower passes. New maps have irregular lakes, more woodland and impassable slopes at a grade of 0.78 or steeper. Existing campaigns keep their previous terrain and walking limits.
+* A tree supplies four loads of wood. Manual gatherers and Lumber Camps draw from the same trees. Clearing a building or railway footprint also removes trees.
+* Build a **Tree Farm** from **Construction → Economy**. Assign up to two foresters and right-click to move their planting area. Saplings mature in three days.
+* The map, scouting cover and mounted movement respond to clearing and regrowth. Campaigns remember cut trees, saplings and planting areas.
+
 ## 0.18.12 · Flags, worker rallies and scout supplies
 
 * Choose a **Flag background** in the nation designer for transparent and translucent parts of imported images. The original image stays editable.

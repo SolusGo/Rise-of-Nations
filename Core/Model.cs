@@ -11,7 +11,7 @@ public enum BuildingKind
     MeetingHouse, CivicOffice, Pasture, Windmill, School, University, Dock, Shipyard, CharcoalKiln, Foundry, Toolworks, TextileMill,
     ResearchInstitute, FreightStation, TerracedReservoir, MeridianObservatory, HarbourBeacon, HallOfRecords, PowerStation,
     GatheringCamp, HuntingCamp, EldersCircle, Forge, Granary, Clinic, Hospital, Bank, PrintingHouse,
-    VehiclePlant, ComputingCentre, Substation, Airfield, RoboticsWorks, Spaceport, Observatory
+    VehiclePlant, ComputingCentre, Substation, Airfield, RoboticsWorks, Spaceport, Observatory, TreeFarm
 }
 public enum UnitKind { Infantry, Archer, Scout, FlagBearer, Militia, Spearman, Slinger, Clubman }
 public enum Order { Move, AttackMove, Hold, Explore, Patrol, Escort, Focus }
@@ -59,7 +59,7 @@ public sealed partial class Balance
     {
         var balance = JsonSerializer.Deserialize<Balance>(json, Json) ?? throw new InvalidDataException("Balance file is empty.");
         if (balance.TickRate is < 1 or > 60 || balance.SecondsPerDay <= 0 ||
-            !Enum.GetValues<BuildingKind>().Where(k=>k<=BuildingKind.PowerStation).All(balance.Buildings.ContainsKey) ||
+            !Enum.GetValues<BuildingKind>().Where(k=>k<=BuildingKind.PowerStation || k==BuildingKind.TreeFarm).All(balance.Buildings.ContainsKey) ||
             !Enum.GetValues<UnitKind>().All(balance.Units.ContainsKey))
             throw new InvalidDataException("Invalid simulation frequency or missing building or unit definitions.");
         foreach (var (kind, rule) in balance.Buildings)
@@ -285,6 +285,7 @@ public sealed class Building
     public int MinimumWorkers { get; set; }
     public int? MaximumWorkers { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public OpeningCrew? OnCompletion { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Point? PlantingArea { get; set; }
     public Point? Rally { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<int, RallyOrder>? RallyOrders { get; set; }
@@ -383,6 +384,8 @@ public sealed class Citizen
     public WorkerOrder WorkOrder { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public DailyBudget LastBudget { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CourtJourney? Court { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TimberTarget { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Point? PlantingTarget { get; set; }
     public GatherSource? GatherTarget { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int HarvestShiftEnds { get; set; }
     public Point WorkPoint { get; set; }
@@ -468,6 +471,8 @@ public sealed class GameState
     public int RoadRevision { get; set; }
     public int Seed { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? GenerationSeed { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool VariedRelief { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public WoodlandChanges? Woodland { get; set; }
     public WorldSettings World { get; set; } = WorldSettings.Standard;
     public long Tick { get; set; }
     public int LastDay { get; set; }

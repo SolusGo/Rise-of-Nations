@@ -261,6 +261,7 @@ public sealed partial class Simulation
     private bool AutomaticJob(Nation nation, Building site)
     {
         if (!site.Complete) return CanAutoStaff(site);
+        if (site.Kind == BuildingKind.LumberCamp && TimberIn(site.Position, LoggingRange).Trees == 0) return false;
         if (nation.Computer) return true;
         var policy = nation.Administration;
         if (policy.Paused || site.BlockAutomaticCrew) return false;
@@ -270,7 +271,7 @@ public sealed partial class Simulation
             BuildingKind.GatheringCamp or BuildingKind.HuntingCamp or BuildingKind.Farm or BuildingKind.Pasture => local?.Food ?? (policy.ProduceFood || policy.EmergencyFood && nation.MealCoverage < .99f ||
                 HasFood && FoodPlan(nation.Id) is { Automation:true } food && (site.Kind switch {
                     BuildingKind.Farm=>food.Farm, BuildingKind.Pasture=>food.Herd, BuildingKind.GatheringCamp=>food.Forage, _=>food.Hunt })),
-            BuildingKind.LumberCamp or BuildingKind.Quarry or BuildingKind.IronMine => local?.Gathering ?? policy.Gather,
+            BuildingKind.LumberCamp or BuildingKind.TreeFarm or BuildingKind.Quarry or BuildingKind.IronMine => local?.Gathering ?? policy.Gather,
             _ => local?.Jobs ?? policy.AllocateJobs
         };
     }

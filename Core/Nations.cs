@@ -185,6 +185,10 @@ public sealed partial class Simulation
                 priority.Remove(BuildingKind.Marketplace);
                 priority.Insert(0, BuildingKind.Marketplace);
             }
+            var depletedCamp = !survival && !foodPressure && Count(BuildingKind.TreeFarm) == 0
+                ? buildings.FirstOrDefault(b => b.Complete && b.Kind == BuildingKind.LumberCamp &&
+                    TimberIn(b.Position, LoggingRange).Loads < 88) : null;
+            if (depletedCamp != null) priority.Insert(0, BuildingKind.TreeFarm);
             bool ordinaryPlan = buildings.Count(b => !b.Complete && b.Kind != BuildingKind.House) < 2 ||
                 survival && !buildings.Any(b => !b.Complete && b.Kind is BuildingKind.Farm or BuildingKind.Farmhouse);
             if (ordinaryPlan || expandMarket)
@@ -209,6 +213,7 @@ public sealed partial class Simulation
                         continue;
                     Point focus = kind switch
                     {
+                        BuildingKind.TreeFarm when depletedCamp != null => depletedCamp.Position,
                         BuildingKind.Watchtower => Point.Lerp(nation.Capital, new Point(0, 0), 0.35f + 0.12f * Count(kind)),
                         BuildingKind.Farmhouse when remote is not null => remote.Position,
                         BuildingKind.PowerStation => buildings.Where(b => b.Factory is { LastWorkedDay: > 0 })

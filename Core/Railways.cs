@@ -98,6 +98,7 @@ public sealed partial class Simulation
         foreach (var (resource, quantity) in survey.Cost) SpendNear(nation, resource, quantity, depot);
         var line = new RailLine { Id = State.NextId++, Nation = nation, From = from, To = to, Path = survey.Path, Length = survey.Length };
         State.Railways.Add(line.Id, line);
+        ClearTrack(line.Path);
         return null;
     }
 

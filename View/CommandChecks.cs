@@ -157,6 +157,13 @@ public sealed partial class Game
 
             _options=new() { WarnFood=false };
             _visualOptions=_visualOptions with {Daylight=true};
+            if (args.Contains("--forestry-check"))
+            {
+                await CheckTreeFarms(Shot);
+                await DrainTestAudio();
+                GetTree().Quit(0);
+                return;
+            }
             if (args.Contains("--rally-check"))
             {
                 await CheckRallyControls(Shot);

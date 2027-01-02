@@ -527,7 +527,7 @@ internal sealed class Hud
         BuildingKind.Spaceport or BuildingKind.Airfield => BuildTab.Transport,
         BuildingKind.Bank or BuildingKind.PrintingHouse => BuildTab.Economy,
         BuildingKind.Observatory => BuildTab.Monuments,
-        BuildingKind.LumberCamp or BuildingKind.Quarry or BuildingKind.IronMine or BuildingKind.Warehouse or BuildingKind.Marketplace => BuildTab.Economy,
+        BuildingKind.LumberCamp or BuildingKind.TreeFarm or BuildingKind.Quarry or BuildingKind.IronMine or BuildingKind.Warehouse or BuildingKind.Marketplace => BuildTab.Economy,
         BuildingKind.Barracks or BuildingKind.Watchtower or BuildingKind.Wall or BuildingKind.Gate => BuildTab.Defence,
         BuildingKind.Road or BuildingKind.Dock or BuildingKind.Shipyard or BuildingKind.FreightStation => BuildTab.Transport,
         BuildingKind.CharcoalKiln or BuildingKind.Foundry or BuildingKind.Toolworks or BuildingKind.TextileMill or
@@ -1041,6 +1041,15 @@ internal sealed class Hud
                 _details.AddChild(_siteScroll);
                 controls = Ui.Column(_siteScroll, 4);
                 controls.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                if (site.Kind == BuildingKind.TreeFarm)
+                {
+                    var area = Ui.Button(controls, "Set planting area", _game.ArmTreeFarm,
+                        "Click open ground within 36 m. Foresters replant a 10 m circle and seedlings mature after three days.");
+                    area.Icon = Heraldry.Icon("Wood", 18);
+                    area.AddThemeColorOverride("font_color", Ui.Green);
+                    if (site.PlantingArea != null)
+                        Ui.Button(controls, "Plant around farm", () => _game.ResetTreeFarm(site.Id));
+                }
                 if (Simulation.CanRallyWorkers(site))
                 {
                     var rally = Ui.Button(controls, "Free worker rally point", _game.ShowRally,
@@ -1240,6 +1249,14 @@ internal sealed class Hud
                     if (site.Factory is { } factory)
                         work += $"\n{factory.Batches} batches · Local pollution {factory.Pollution:0.0}";
                 }
+            }
+            if (site.Complete && site.Kind is BuildingKind.TreeFarm or BuildingKind.LumberCamp)
+            {
+                bool nursery = site.Kind == BuildingKind.TreeFarm;
+                var stock = sim.TimberIn(site.PlantingArea ?? site.Position, nursery ? Simulation.GroveRadius : Simulation.LoggingRange);
+                work += $"\n{stock.Trees} mature  ·  {stock.Saplings} saplings  ·  {stock.Loads} loads";
+                work += nursery ? "\n10 m planting radius" :
+                    stock.Trees == 0 ? "\nOut of timber. Plant a Tree Farm nearby." : "\n22 m cutting range  ·  4 loads per tree";
             }
             if (sim.HasLocalInventories)
             {

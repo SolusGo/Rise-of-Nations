@@ -1,6 +1,8 @@
-# The Seat of Power · 0.18.12
+# The Seat of Power · 0.18.13
 
-[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01812-windows-release)
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01813-windows-release)
+
+0.18.13 adds [Tree Farms and finite timber](Playing.md#forests-and-tree-farms). New maps have denser woodland, irregular lakes and steep ridges with lower passes. Existing campaigns keep their original terrain.
 
 0.18.12 adds [flag backgrounds, free worker rally points and scout packs](Playing.md#flags-workers-and-scouts). The new controls work in existing campaigns, and the nation designer keeps the chosen flag background with the imported image.
 

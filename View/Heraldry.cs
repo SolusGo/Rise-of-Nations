@@ -138,7 +138,7 @@ internal static class Heraldry
         BuildingKind.Wall => "wall",
         BuildingKind.Farm or BuildingKind.GatheringCamp => "Food",
         BuildingKind.HuntingCamp or BuildingKind.EldersCircle => "tent",
-        BuildingKind.LumberCamp => "Wood",
+        BuildingKind.LumberCamp or BuildingKind.TreeFarm => "Wood",
         BuildingKind.Foundry => "Steel",
         BuildingKind.Quarry or BuildingKind.IronMine => "mine",
         BuildingKind.Barracks => "sword",

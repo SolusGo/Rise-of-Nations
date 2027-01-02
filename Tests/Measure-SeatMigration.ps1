@@ -2,8 +2,8 @@
 # Each writer uses its own roster. Avoid collecting the whole archive in memory.
 [CmdletBinding()]
 param(
-    [ValidateSet('0.15.6','0.16.0','0.16.9','0.17.0','0.17.1','0.17.2','0.17.3','0.17.4','0.17.5','0.17.6','0.17.7','0.17.8','0.17.9','0.17.10','0.17.11','0.17.12','0.17.13','0.17.14','0.17.15','0.17.16','0.17.17','0.17.18','0.17.19','0.17.20','0.17.21','0.17.22','0.17.23','0.18.0','0.18.1','0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10','0.18.11')][string]$From='0.15.6',
-    [ValidateSet('0.17.4','0.17.5','0.17.6','0.17.7','0.17.8','0.17.9','0.17.10','0.17.11','0.17.12','0.17.13','0.17.14','0.17.15','0.17.16','0.17.17','0.17.18','0.17.19','0.17.20','0.17.21','0.17.22','0.17.23','0.18.0','0.18.1','0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10','0.18.11','0.18.12')][string]$To='0.18.0',
+    [ValidateSet('0.15.6','0.16.0','0.16.9','0.17.0','0.17.1','0.17.2','0.17.3','0.17.4','0.17.5','0.17.6','0.17.7','0.17.8','0.17.9','0.17.10','0.17.11','0.17.12','0.17.13','0.17.14','0.17.15','0.17.16','0.17.17','0.17.18','0.17.19','0.17.20','0.17.21','0.17.22','0.17.23','0.18.0','0.18.1','0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10','0.18.11','0.18.12')][string]$From='0.15.6',
+    [ValidateSet('0.17.4','0.17.5','0.17.6','0.17.7','0.17.8','0.17.9','0.17.10','0.17.11','0.17.12','0.17.13','0.17.14','0.17.15','0.17.16','0.17.17','0.17.18','0.17.19','0.17.20','0.17.21','0.17.22','0.17.23','0.18.0','0.18.1','0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10','0.18.11','0.18.12','0.18.13')][string]$To='0.18.0',
     # One evenly spaced set of 20 offices for longer pre- and post-upgrade runs.
     [switch]$Sample,
     [ValidateRange(0,96)][int]$SourceDays=0,
@@ -136,10 +136,10 @@ Console.WriteLine($"Upgrade passed in {worlds} world{(worlds==1?"":"s")} for {id
 Console.WriteLine($"{comparisons} named adjustments, {nonzero} nonzero at source, {adjusted} changed across versions. {string.Join(", ",differences)}");
 '@
 Invoke-SeatPreviewCheck -Source $source -Versions @($From,$To) -Run {
-    param($sdk,$hosts,$directory)
+    param($sdk,$hosts,$directory,$rulesByVersion)
     $old=$hosts[$From]
     $new=$hosts[$To]
     $subset=[int]$Sample.IsPresent
-    & $sdk $old $directory write $From $subset $SourceDays | & $sdk $new $directory read $From $subset $TargetDays
+    & $sdk $old $rulesByVersion[$From] write $From $subset $SourceDays | & $sdk $new $rulesByVersion[$To] read $From $subset $TargetDays
     if($LASTEXITCODE){throw "Failed to verify $From on $To"}
 }

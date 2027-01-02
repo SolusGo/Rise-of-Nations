@@ -14,6 +14,10 @@ public sealed partial class Terrain
     public const float Sea = 0;
     private readonly int _seed;
     private readonly float _coastPhase;
+    private readonly bool _variedRelief;
+    private readonly Point _westPeak, _eastPeak;
+    // Rise over horizontal run. Existing campaigns retain their old routes.
+    public float MaximumGrade => _variedRelief ? .78f : 1.2f;
     private readonly Point[] _lakes;
     private readonly Geography _geography;
     private readonly bool _expandedRealms;
@@ -26,7 +30,7 @@ public sealed partial class Terrain
     public Point[] Capitals { get; }
     public List<Deposit> Deposits { get; } = [];
 
-    public Terrain(int seed, WorldSettings? settings = null)
+    public Terrain(int seed, WorldSettings? settings = null, bool variedRelief = true)
     {
         settings ??= WorldSettings.Standard;
         if (settings.Problem is string problem) throw new ArgumentException(problem, nameof(settings));
@@ -43,6 +47,10 @@ public sealed partial class Terrain
             _noiseGrid[y * _noiseWidth + x] = Hash(x - _noiseOrigin, y - _noiseOrigin);
         _coastPhase = Noise(new Point(7, 12), 1) * 6;
         _geography = settings.Geography;
+        _variedRelief = variedRelief;
+        var axis = Point.Polar(_coastPhase, 23);
+        _westPeak = new Point(-6, 2) - axis;
+        _eastPeak = new Point(-6, 2) + axis;
         float turn = Noise(new Point(9, 14), 1) * MathF.Tau;
         _outerIslands = _geography == Geography.Archipelago ? Enumerable.Range(0, 5).Select(i =>
             (Point.Polar(turn + .31f + MathF.Tau * i / 5, Half * .91f), Half * (.105f + i % 3 * .008f))).ToArray() : [];
@@ -77,7 +85,25 @@ public sealed partial class Terrain
         float reach = _expandedRealms ? 80 : 58;
         var extent = new Point(reach, reach);
         foreach (var capital in Capitals) _towns.Cover(capital - extent, capital + extent, capital);
-        _lakes = realms ? [] : [Point.Polar(turn + 0.9f, 111 * scale), Point.Polar(turn + 3.0f, 122 * scale)];
+        if (!variedRelief || realms)
+            _lakes = realms ? [] : [Point.Polar(turn + 0.9f, 111 * scale), Point.Polar(turn + 3.0f, 122 * scale)];
+        else
+        {
+            // A pair of overlapping basins gives each lake an inlet. Preserve
+            // the sheltered approach to home settlements and offshore islands.
+            var water = new List<Point>();
+            int count = Math.Clamp((int)(scale * 2), 2, 6);
+            for (int i = 0; i < count; i++)
+            {
+                float angle = turn + .9f + i * MathF.Tau / count + .36f * Hash(74, i);
+                float range = _geography == Geography.Archipelago ? .38f : .58f;
+                var centre = Point.Polar(angle, Half * (range + .14f * Hash(i, 54)));
+                if (Capitals.Any(c => c.DistanceTo(centre) < 62)) continue;
+                water.Add(centre);
+                water.Add(centre + Point.Polar(angle + 1.3f, 8 + 8 * Hash(17, i)));
+            }
+            _lakes = water.ToArray();
+        }
 
         for (int i = 0; i < Capitals.Length; i++)
         {
@@ -105,6 +131,24 @@ public sealed partial class Terrain
             Deposits.Add(new(DepositKind.Stone, centre + new Point(-radius * .28f, 0), radius * .18f));
             Deposits.Add(new(DepositKind.Forage, centre + new Point(0, radius * .28f), radius * .21f));
         }
+        if (variedRelief)
+        {
+            // Secondary woodlots on the far side of each town. Scatter
+            // smaller stands along fertile valley floors, leaving glades.
+            foreach (var seat in seats)
+            {
+                var point = seat.Position + Point.Polar(seat.Bearing - 2.1f, 32);
+                if (Walkable(point) && Deposits.All(d => point.DistanceTo(d.Position) >= d.Radius + 6))
+                    Deposits.Add(new(DepositKind.Forest, point, 7));
+            }
+            for (int i = 0; i < (int)(100 * scale * scale); i++)
+            {
+                var p = new Point(random.Next(-limit, limit + 1), random.Next(-limit, limit + 1));
+                if (Capitals.Any(c => c.DistanceTo(p) < 47) || !Walkable(p) || Fertility(p) < .42f ||
+                    Deposits.Any(d => d.Position.DistanceTo(p) < d.Radius + 7)) continue;
+                Deposits.Add(new(DepositKind.Forest, p, random.Next(5, 10)));
+            }
+        }
         for (int i = 0; i < Capitals.Length; i++)
             Deposits.Add(new(DepositKind.Forage, Capitals[i] + Point.Polar(seats[i].Bearing + 2.95f, 21), 6));
     }
@@ -115,7 +159,11 @@ public sealed partial class Terrain
     {
         float gentle = 3.8f + Noise(p, 40) * 4 + Noise(p, 12) * 1.8f;
         float hills = MathF.Pow(Noise(p, 30), 3) * 16;
-        float ridge = MathF.Max(0, 1 - p.DistanceTo(new Point(-9, 1)) / 63);
+        // Two seeded spurs with a lower saddle between them. Both lie
+        // inside the same 73 m envelope used by the slope fast paths.
+        float ridge = _variedRelief
+            ? MathF.Max(0, 1 - Math.Min(p.DistanceTo(_westPeak), p.DistanceTo(_eastPeak)) / 42)
+            : MathF.Max(0, 1 - p.DistanceTo(new Point(-9, 1)) / 63);
         float height = gentle + hills;
         if (ridge != 0) height += ridge * (12 + 25 * Noise(p, 15));
         float land;
@@ -238,7 +286,8 @@ public sealed partial class Terrain
     public float Slope(Point p)
     {
         if (Vector128.IsHardwareAccelerated && _geography == Geography.ClassicIsland &&
-            Half > 142 && p.LengthSquared < (Half - 142) * (Half - 142))
+            Half > 142 && p.LengthSquared < (Half - 142) * (Half - 142) &&
+            (!_variedRelief || p.LengthSquared > 76 * 76))
         {
             var h = SlopeHeights(p);
             float east = h[0], west = h[1], north = h[2], south = h[3];
@@ -318,7 +367,7 @@ public sealed partial class Terrain
 
         // Towns multiply only the 16 h^3 term by the remaining hill weight.
         // Every town can reduce the weight and add at most 1.5/14 to
-        // either component of its derivative. Keep slack below 1.2.
+        // either component of its derivative. Keep slack below the walk limit.
         var limit = gentle + gradient * (48 * h * h);
         foreach (var town in Capitals)
         {
@@ -326,7 +375,8 @@ public sealed partial class Terrain
             if (d + reach < 42) return true;
             if (d < 56 + reach) limit += new Point(.108f, .108f) * hill;
         }
-        return limit.LengthSquared < 1.15f * 1.15f;
+        float safe = MaximumGrade - .05f;
+        return limit.LengthSquared < safe * safe;
     }
 
     // Smoothstep's derivative is at most 1.5. Along each axis the
@@ -365,7 +415,7 @@ public sealed partial class Terrain
         ref var sample = ref GroundSample(x, y);
         if (sample.Result != 0 && sample.X == x && sample.Y == y) return sample.Result == 1;
         float slope = Height(p) > 0.36f ? Slope(p) : float.PositiveInfinity;
-        bool walkable = slope < 1.2f;
+        bool walkable = slope < MaximumGrade;
         sample = new WalkabilitySample(x, y, walkable ? (byte)1 : (byte)2, slope);
         return walkable;
     }

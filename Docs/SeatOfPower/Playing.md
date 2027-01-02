@@ -1,6 +1,16 @@
-# Playing The Seat of Power · 0.18.12
+# Playing The Seat of Power · 0.18.13
 
 Use [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) in the installed checkout. If you have the Windows archive, extract the entire folder before starting **SOVEREIGN.exe**.
+
+### Forests and Tree Farms
+
+A mature tree yields **four loads** of wood before it falls. Right-click a tree with workers selected to start chopping. They look for another nearby tree after the last load. A **Lumber Camp** serves trees within 22 m. Select it to check remaining timber.
+
+Build a **Tree Farm** in **Construction → Economy** for 8 food. Up to two foresters plant a circle with a 10 m radius, starting around the farm. To move the circle, select the farm and right-click open ground within 36 m, or choose **Set planting area**. **Plant around farm** restores the default. Existing saplings keep growing when you move the circle.
+
+Foresters replant cleared roots first, then fill gaps. Keep the green circle inside a Lumber Camp’s range for a renewable wood supply. A sapling needs three in-game days to mature. The site panel shows mature trees, saplings and remaining loads.
+
+New maps mark steep slopes with exposed rock. Units must take a pass or go around where the land rises by 0.78 m or more per horizontal metre. Older campaigns retain their original hills, deposits and movement limits.
 
 ### Flags, workers and scouts
 
@@ -26,7 +36,7 @@ Double-click a foundation to select unfinished sites in view. Choose **Assign cr
 
 ### Building upgrades
 
-[Play 0.18.12](../../Play%20SOVEREIGN%200.18.12.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
+[Play 0.18.13](../../Play%20SOVEREIGN%200.18.13.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
 
 With **Auto work** on, free builders take the orders as crews become available. To review just the skipped sites, place the order in the [Batch panel](../Graphics/Command/README.md#upgrade-several-buildings) and choose **Inspect** beside the skipped count.
 

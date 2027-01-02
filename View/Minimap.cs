@@ -44,6 +44,8 @@ internal sealed partial class Minimap : Control
         MouseDefaultCursorShape = CursorShape.Cross;
         TextureFilter = TextureFilterEnum.Linear;
         _ground = Relief(sim.Terrain);
+        sim.TreeChanged += UpdateForest;
+        TreeExiting += () => sim.TreeChanged -= UpdateForest;
         _eventCursor = sim.State.History.Count;
     }
 

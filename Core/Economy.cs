@@ -165,6 +165,11 @@ public sealed partial class Simulation
                 return;
             }
         }
+        if (job.Complete && job.Kind == BuildingKind.TreeFarm)
+        {
+            TendWoodland(c, job, dt);
+            return;
+        }
         if (job.Complete && SourceForBuilding(job) is GatherSource source)
         {
             Harvest(c, source, GatheringPoint(c, source), dt);

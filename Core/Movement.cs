@@ -419,7 +419,7 @@ public sealed partial class Simulation
             bool clear = c.TrafficWait > 0 && hints.Clear && obstacle.Passage==hints.Passage && hints.Nation==c.Nation &&
                 hints.Revision == State.RoadRevision && hints.From == c.Position && hints.Next == next;
             if (!clear) clear = ClearStride(c.Position, next, obstacle);
-            if (!clear && !(obstacle.Blocks(c.Position) && Navigation.Clear(c.Position, waypoint, obstacle)))
+            if (!clear && !(obstacle.Blocks(c.Position) && Terrain.Walkable(next) && Navigation.Clear(c.Position, waypoint, obstacle)))
             {
                 // A long leg may clear a corner while its rounded first
                 // stride clips it. Replanning gives the same leg forever.

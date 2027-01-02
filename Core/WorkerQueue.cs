@@ -37,6 +37,8 @@ public sealed partial class Simulation
             field.Health > 0 && field.Nation == nation && Rules.Buildings[field.Kind].Crops > 0;
         if (source.WildGroup != 0) return WildById(source.WildGroup) != null;
         if (source.Ruin != 0) return State.Ruins.ContainsKey(source.Ruin);
+        if (source.Resource == Resource.Wood)
+            return source.Radius <= LoggingRange && TimberIn(source.Position, source.Radius).Trees > 0;
         return Terrain.Deposits.Any(d => d.Position == source.Position && DepositResource(d.Kind) == source.Resource);
     }
 
