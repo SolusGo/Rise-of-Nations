@@ -306,14 +306,14 @@ public sealed partial class Simulation
         Reconcile(s);
         return DrawLots(s,amount,null,military);
     }
-    private float DepositHarvest(Citizen c,Building store)
+    private float DepositHarvest(Citizen c,Building store,float limit)
     {
         if(c.CargoLots is { Count:>0 } lots)
         {
             float unloaded=0;
             foreach(var l in lots)
             {
-                float accepted=CreditFood(c.Nation,store.Id,l.Kind,Math.Min(l.Amount,c.Cargo-unloaded),l.Freshness,l.Origin,false);
+                float accepted=CreditFood(c.Nation,store.Id,l.Kind,Math.Min(l.Amount,limit-unloaded),l.Freshness,l.Origin,false);
                 l.Amount-=accepted;
                 unloaded+=accepted;
                 if(l.Amount>0)break;
@@ -322,6 +322,6 @@ public sealed partial class Simulation
             if(lots.Count==0)c.CargoLots=null;
             return unloaded;
         }
-        return CreditFood(c.Nation,store.Id,c.FoodLoad??FoodKind.Berries,c.Cargo,c.FoodFreshness>0?c.FoodFreshness:1,c.Nation,!c.CargoAlreadyCounted);
+        return CreditFood(c.Nation,store.Id,c.FoodLoad??FoodKind.Berries,limit,c.FoodFreshness>0?c.FoodFreshness:1,c.Nation,!c.CargoAlreadyCounted);
     }
 }

@@ -243,7 +243,7 @@ public sealed partial class Game
             var row = Ui.Row(body, 11);
             Heraldry.Mark(row, title switch
             {
-                "All items" => "stock", "Campaign saves" => "book", "Construction catalogue" or "Selected buildings" => "hammer",
+                "All items" or "Storage priority" => "stock", "Campaign saves" => "book", "Construction catalogue" or "Selected buildings" => "hammer",
                 "Government" => "crown", "Housing" => "home", "National overview" => "hall",
                 _ => "compass"
             }, 26);

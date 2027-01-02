@@ -204,7 +204,7 @@ public sealed partial class Simulation
             if(local)
             {
                 porter.Cargo=3;
-                route.Need(sim.DepositHarvest(porter,sim.State.Buildings[destination])==3,"Milk not deposited.");
+                route.Need(sim.DepositHarvest(porter,sim.State.Buildings[destination],porter.Cargo)==3,"Milk not deposited.");
                 porter.Cargo=0;
             }
             else route.Need(sim.PutFood(0,0,F.Milk,3)==3,"National milk delivery failed.");

@@ -190,7 +190,7 @@ public sealed partial class Simulation
     }
 
     public IEnumerable<Citizen> IdleWorkers(int nation) => (_inTick ? (IEnumerable<Citizen>)ReviewRoster(nation, national:true) : State.Citizens.Values).Where(person =>
-        CanOrder(person, nation) && (!person.Moving || person.WorkerRallySite != 0) && person.Cargo <= 0 && person.Workplace == 0 &&
+        CanOrder(person, nation) && person.WarehousePost == 0 && (!person.Moving || person.WorkerRallySite != 0) && person.Cargo <= 0 && person.Workplace == 0 &&
         person.WorkOrder is WorkerOrder.Automatic or WorkerOrder.Hold && person.Activity == Activity.Idle);
 
     private bool EligibleGroupUnit(int nation, int id) => State.Citizens.TryGetValue(id, out var person) &&

@@ -154,6 +154,10 @@ internal static class AdministrationChecks
         // The route to a farmhouse in the seed 19 campaign grazed a steep
         // patch that lay between the long segment's two navigation samples.
         var coast = Simulation.New(rules, 19, world: WorldSettings.Standard with { LocalStores = true, Diplomacy = true });
+        // These recorded waypoints belong to the legacy terrain. Recreate
+        // that surface before replaying them, including the post-load leg.
+        coast.State.VariedRelief = false;
+        coast = Simulation.Load(rules, coast.Save());
         var scout = coast.State.Citizens.Values.First(c => c.Nation == 0);
         scout.Unit = UnitKind.Scout;
         scout.Position = new Point(32.622173f, -131.95334f);
@@ -318,15 +322,18 @@ internal static class AdministrationChecks
     {
         foreach (var geography in Enum.GetValues<Geography>())
         foreach (var world in new[] { WorldSettings.Standard, new WorldSettings(MapSize.Huge, 20) })
+        foreach (bool varied in new[] { false, true })
         {
-            var terrain = new Terrain(2412, world with { Geography = geography });
+            var terrain = new Terrain(2412, world with { Geography = geography }, varied);
+            float limit = varied ? .78f : 1.2f;
+            Check(terrain.MaximumGrade == limit, "Campaign grade limit");
             foreach (var town in terrain.Capitals)
             for (int i = 0; i < 128; i++)
             foreach (float radius in new[] { i % 41, 40.99f, 41f, 41.01f, 42f, 56f })
             {
                 Point p = town + Point.Polar(i * MathF.Tau / 128, radius);
                 bool expected = Math.Abs(p.X) < terrain.Half - 1 && Math.Abs(p.Y) < terrain.Half - 1 &&
-                    terrain.Height(p) > .36f && terrain.Slope(p) < 1.2f;
+                    terrain.Height(p) > .36f && terrain.Slope(p) < limit;
                 Check(terrain.Walkable(p) == expected, $"Walkability at {p} in {geography}");
             }
         }

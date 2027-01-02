@@ -147,7 +147,7 @@ public sealed partial class Game
         {
             if (Sim.InspectFreight(0, person.Id) is not { } trip || person.Freight is not { } order) continue;
             var card = Ui.Column(rows, 5);
-            string mode = person.CartInUse ? "Cart" : order.Loaded ? "Pack" : "Collecting";
+            string mode = order.StorageMove ? "Redistributing" : person.CartInUse ? "Cart" : order.Loaded ? "Pack" : "Collecting";
             Ui.Text(card, $"{person.PersonalName}    ·    {mode}    ·    {order.Material}   #{order.Origin} → #{order.Destination}", 18, Ui.Gold);
             string progress = person.Moving ? $"≈ {trip.Seconds:0.#} s to {(order.Loaded ? "delivery" : "pickup")}" :
                 order.Loaded ? "Unloading or waiting for access" : "Waiting for stock, demand or access";

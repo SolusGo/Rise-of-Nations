@@ -314,6 +314,7 @@ public sealed partial class Simulation
         if (c.Resupply is not null) return "Company supply carrier";
         if (c.Court is { } court) return court.Returning ? "Returning from exile" :
             court.Arrived ? "Governing in exile" : "Travelling to refuge";
+        if (c.WarehousePost != 0) return "Warehouse hauler";
         if (c.WorkOrder == WorkerOrder.Hold) return "Directed worker";
         if (!State.Buildings.TryGetValue(c.Workplace, out var site)) return "Unemployed";
         if (!site.Complete || c.WorkOrder == WorkerOrder.Build) return "Builder";
@@ -358,6 +359,7 @@ public sealed partial class Simulation
 
     private static void ClearJob(Citizen c)
     {
+        c.WarehousePost = 0;
         c.WorkerRallySite = 0;
         c.TimberTarget = 0;
         c.PlantingTarget = null;

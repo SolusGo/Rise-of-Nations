@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.17 · Storage priorities
+
+* Select a completed store and open **Storage** to set Critical, High, Normal, Low or Disabled and choose which resources it accepts. Automatic workers can change destination on the way back from a harvest.
+* With **Local inventories**, set a minimum and maximum for each resource. A partial delivery leaves the remainder with its carrier.
+* Enable **Redistribute stock** to refill shortages and move surplus. Use idle workers or dedicate up to eight haulers per store. Stock rules, posts and trips persist when you save.
+* Existing stores start at Normal, accept compatible goods and leave redistribution off.
+* Idle automatic workers and dedicated haulers step away from a wall under construction so they can reach their next pickup.
+
 ## 0.18.16 · Forest lo-fi
 
 * Nine new pieces bring 22 minutes and 41 seconds of soft piano, bells and quiet beats to the title screen and campaigns. Forest lo-fi is the default for new and existing players.

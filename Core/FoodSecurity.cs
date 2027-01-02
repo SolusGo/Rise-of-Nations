@@ -136,12 +136,12 @@ public sealed partial class Simulation
         bool saturated = !HasLocalInventories && person.WorkOrder == WorkerOrder.Automatic &&
             NationalStoreFull(person.Nation, person.CargoKind);
         var options = _sites.Around(person.Position, 44).Where(site => site.Id != person.Storehouse &&
-            (!saturated || PlatformRoom(site, person)) &&
+            AcceptsHarvest(site, person.CargoKind) && (!saturated || MayStage(site, person)) &&
             site.Nation == person.Nation && site.Health > 0 && site.Complete &&
             site.Position.DistanceTo(person.Position) <= 44 &&
-            (HasLocalInventories ? DepotCapacity(site, person.CargoKind) - LocalStock(site, person.CargoKind) >= person.Cargo :
-                Rules.Buildings[site.Kind].Storage > 0 || Rules.Buildings[site.Kind].DropOff == person.CargoKind))
-            .OrderBy(site => site.Position.DistanceTo(person.Position)).ThenBy(site => site.Id).Take(6).ToArray();
+            (HasLocalInventories ? DeliveryRoom(site, person.CargoKind) >= person.Cargo :
+                StorageSite(site, person.CargoKind)))
+            .OrderByDescending(StorageRank).ThenBy(site => site.Position.DistanceTo(person.Position)).ThenBy(site => site.Id).Take(6).ToArray();
         // Several depots can share the same first waypoint. After an extended
         // delay, try to leave the queue before routing to another entrance.
         Point? bypass = options.Length > 0 && person.WorkOrder == WorkerOrder.Automatic &&

@@ -424,7 +424,7 @@ public sealed partial class Simulation
         if(porters.Length==0) { yield return "No free carrier. Release a worker or lower the workforce reserve."; yield break; }
         var stores=DeliverySites(nation).Where(b=>b.Health>0 && b.Complete && DepotCapacity(b,Resource.Food)>0 &&
             SettlementOf(b)?.OccupyingNation==null).Select(b=>(Site:b,Door:BuildingEntrance(b),
-                Free:LocalStock(b,Resource.Food)-ReservedAt(b.Id,Resource.Food),Room:FoodSpace(nation,b.Id))).ToArray();
+                Free:LocalStock(b,Resource.Food)-ReservedAt(b.Id,Resource.Food),Room:DeliveryRoom(b,Resource.Food))).ToArray();
         // Count residents at their meal location, including workers away at
         // their jobs. A household with several depots contributes demand once.
         var demand=new Dictionary<int,float>();
@@ -480,16 +480,18 @@ public sealed partial class Simulation
         {
             IEnumerable<Citizen> incoming = carriers is null ? State.Citizens.Values : carriers;
             if(incoming.Any(c=>c.Freight?.Destination==dest.Site.Id&&c.Freight.Material==Resource.Food))continue;
-            foreach(var source in routes.Where(r=>r.Free>Math.Max(3,r.Daily)*5+5 && SameShore(r.Door,dest.Door))
+            foreach(var source in routes.Where(r=>r.Free>Math.Max(Math.Max(3,r.Daily)*5+5,
+                    StockSettings(r.Site,Resource.Food)?.Minimum ?? 0) && SameShore(r.Door,dest.Door))
                 .OrderBy(r=>r.Door.DistanceTo(dest.Door)).ThenBy(r=>r.Site.Id))
             {
                 if (SliceDue) yield return null;
                 if(QueryTravelRoute(source.Door,dest.Door,nation,nameof(RequestFoodRelief)).Count==0)continue;
                 var porter=porters.OrderBy(c=>c.Position.DistanceTo(source.Door)).ThenBy(c=>c.Id)
                     .FirstOrDefault(c=>SameShore(c.Position,source.Door)&&QueryTravelRoute(c.Position,Entrance(source.Site,c.Id),nation,nameof(RequestFoodRelief)).Count>0);
-                float target=dest.Daily*5+ReservedAt(dest.Site.Id,Resource.Food);
+                float target=Math.Min(dest.Daily*5+ReservedAt(dest.Site.Id,Resource.Food),
+                    LocalStock(dest.Site,Resource.Food)+dest.Room);
                 if(porter==null || AssignFreight(nation,[porter.Id],source.Site.Id,dest.Site.Id,Resource.Food,
-                    Math.Max(3,source.Daily)*4,target,true)==0)continue;
+                    Math.Max(Math.Max(3,source.Daily)*4,StockSettings(source.Site,Resource.Food)?.Minimum ?? 0),target,true)==0)continue;
                 porter.Freight!.ReliefSupply=true;
                 carriers?.Add(porter);
                 p.LastRelief=Day;

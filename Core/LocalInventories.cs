@@ -159,9 +159,19 @@ public sealed partial class Simulation
     {
         var faction = State.Nations[hauler.Nation];
         var material = hauler.CargoKind;
-        if (HasFood && material == Resource.Food) return DepositHarvest(hauler, store);
+        // Explicit freight keeps its own contract. Harvest and warehouse
+        // transfers recheck the receiver at the door, even on a partial load.
+        float limit = hauler.Cargo;
+        if (store.StoragePolicy != null && (hauler.Freight == null || hauler.Freight.StorageMove || hauler.Freight.ReliefSupply))
+        {
+            if (!AcceptsHarvest(store, material)) return 0;
+            if (HasLocalInventories && StockSettings(store, material)?.Maximum is float max)
+                limit = Math.Min(limit, max - StorageUsed(store, material));
+            if (limit <= 0) return 0;
+        }
+        if (HasFood && material == Resource.Food) return DepositHarvest(hauler, store, limit);
         if (!HasLocalInventories) return faction.Store(material, hauler.Cargo, Storage(hauler.Nation, material));
-        float received = Math.Min(hauler.Cargo, Math.Max(0, DepotCapacity(store, material) - LocalStock(store, material)));
+        float received = Math.Min(limit, Math.Max(0, DepotCapacity(store, material) - LocalStock(store, material)));
         if (received <= 0) return 0;
         store.Inventory ??= new float[Nation.ResourceCount];
         store.Inventory[(int)material] += received;

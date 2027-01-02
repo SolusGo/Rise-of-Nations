@@ -89,6 +89,12 @@ public sealed partial class Simulation
         // trips. Do not return goods already in transit to the lost depot.
         if (person.Supply is { Collected: false } pickup && pickup.Source == id)
             person.Supply = null;
+        if (person.WarehousePost == id || person.Freight is { StorageMove: true } move &&
+            (move.Origin == id || move.Destination == id))
+        {
+            if (person.WarehousePost == id) person.WarehousePost = 0;
+            FinishStorageMove(person);
+        }
         if (person.PreviousWorkplace == id) person.PreviousWorkplace = 0;
         if (person.RallySource == id) person.RallySource = 0;
         if (person.PendingTasks is { } queue)

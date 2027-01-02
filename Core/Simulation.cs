@@ -34,6 +34,9 @@ public sealed partial class Simulation
     {
         Rules = state.World.Ages is { } options ? balance.OriginalRules.ForAges(options) : balance.OriginalRules;
         State = state;
+        _storageOrders = state.Buildings.Values.Where(b => b.StoragePolicy != null).Select(b => b.Nation).ToHashSet();
+        _warehouseService = state.Buildings.Values.Any(b => b.StoragePolicy?.Redistribute == true) ||
+            state.Citizens.Values.Any(c => c.WarehousePost != 0 || c.Freight?.StorageMove == true);
         Terrain = new Terrain(state.GenerationSeed ?? state.Seed, state.World, state.VariedRelief);
         // The daily census, site searches and wall checks reuse these
         // cells throughout the tick. Keep each dense array below 80 KiB.
@@ -850,6 +853,8 @@ public sealed partial class Simulation
                 DeployRecruit(soldier, rally);
             }
             ReceiveWaitingHarvest();
+            if (_warehouseService && HasLocalInventories && Tick % (2 * Rules.TickRate) == 0)
+                ReviewStorage();
             if (ProfileTicks is not null) service = ProfileTicks.Detail("Services.Rallies and harvests", service);
             foreach (var step in ResearchSteps())
             {

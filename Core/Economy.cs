@@ -17,8 +17,9 @@ public sealed partial class Simulation
             var owner = State.Nations[depot.Nation];
             foreach (var (kind, quantity) in queue)
             {
+                if (!AcceptsHarvest(depot, kind)) continue;
                 float capacity = HasLocalInventories
-                    ? owner.Amount(kind) + Math.Max(0, DepotCapacity(depot, kind) - LocalStock(depot, kind))
+                    ? owner.Amount(kind) + DeliveryRoom(depot, kind)
                     : Storage(depot.Nation, kind);
                 if (capacity <= owner.Amount(kind)) continue;
                 float accepted = owner.Store(kind, quantity, capacity);
@@ -307,6 +308,8 @@ public sealed partial class Simulation
         float previous = site.Progress;
         site.Progress = Math.Min(1, site.Progress + dt * speed / (rule.Seconds * rule.Builders));
         TrackConstructionUse(site, site.Progress - previous);
+        if (site.Kind == BuildingKind.Wall && previous < .5f && site.Progress >= .5f)
+            ClearIdleWorkersFromWall(site);
         if (!site.Complete)
             return;
         if (HasAges && !IsRouteSegment(site.Kind)) Studies(site.Nation).ImprovedDay=Day;
@@ -474,10 +477,9 @@ public sealed partial class Simulation
         Point checkedDoor = default;
         bool saturated = automatic && !HasLocalInventories && NationalStoreFull(c.Nation, c.CargoKind);
         bool typed = HasFood && HasLocalInventories && c.CargoKind==Resource.Food;
-        bool Room(Building b) => typed ? FoodSpace(c.Nation,b.Id)>.001f :
-            DepotCapacity(b,c.CargoKind)>LocalStock(b,c.CargoKind);
+        bool Room(Building b) => DeliveryRoom(b, c.CargoKind) > .001f;
         if (!State.Buildings.TryGetValue(c.Storehouse, out var store) || store.Nation != c.Nation ||
-            saturated && !PlatformRoom(store, c) ||
+            !AcceptsHarvest(store, c.CargoKind) || saturated && !MayStage(store, c) ||
             !store.Complete || store.Health <= 0 ||
             HasLocalInventories && !Room(store))
         {
@@ -512,30 +514,31 @@ public sealed partial class Simulation
                     AvailableNearby(c.Nation,Resource.Wood,BuildingEntrance(b))<kit);
                 if(yard!=null)
                     trainingStore=DeliverySites(c.Nation)
-                        .Where(b=>SiteOpen(b) && DepotCapacity(b,Resource.Wood)-LocalStock(b,Resource.Wood)>=c.Cargo &&
+                        .Where(b=>SiteOpen(b) && DeliveryRoom(b,Resource.Wood)>=c.Cargo &&
                             StoreReachable(c.Nation,BuildingEntrance(yard),BuildingEntrance(b),LocalReach))
-                        .OrderBy(b=>b.Position.DistanceTo(c.Position)).ThenBy(b=>b.Id).FirstOrDefault(Reachable);
+                        .OrderByDescending(StorageRank).ThenBy(b=>b.Position.DistanceTo(c.Position)).ThenBy(b=>b.Id).FirstOrDefault(Reachable);
             }
             store = trainingStore ?? DeliverySites(c.Nation).Where(b => b.Complete && b.Health > 0 &&
-                (!saturated || PlatformRoom(b, c)) &&
-                (HasLocalInventories ? Room(b) :
-                    Rules.Buildings[b.Kind].Storage > 0 || Rules.Buildings[b.Kind].DropOff == c.CargoKind))
-                .OrderByDescending(b => typed && FoodSpace(c.Nation,b.Id)>=c.Cargo-.001f)
-                .ThenBy(b => b.Position.DistanceTo(c.Position) - (Rules.Buildings[b.Kind].DropOff == c.CargoKind ? 9 : 0))
+                AcceptsHarvest(b, c.CargoKind) && (!saturated || MayStage(b, c)) &&
+                (HasLocalInventories ? Room(b) : StorageSite(b, c.CargoKind)))
+                .OrderByDescending(StorageRank)
+                .ThenByDescending(b => NeedsStock(b, c.CargoKind))
+                .ThenByDescending(b => typed && DeliveryRoom(b, c.CargoKind) >= c.Cargo - .001f)
+                .ThenBy(b => b.Position.DistanceTo(c.Position) - (Rules.Buildings[b.Kind].DropOff == c.CargoKind ? 9 : 0)).ThenBy(b => b.Id)
                 .FirstOrDefault(Reachable);
             // A local harvest that left the field before the last free
             // space was taken can wait on a compatible receiving platform.
             // Prefer any reachable open store, even if it is further away.
             if (store is null && automatic && HasLocalInventories && !typed)
-                store = DeliverySites(c.Nation).Where(b => PlatformRoom(b, c) &&
+                store = DeliverySites(c.Nation).Where(b => MayStage(b, c) &&
                         DepotCapacity(b, c.CargoKind) > 0)
-                    .OrderBy(b => b.Position.DistanceTo(c.Position)).ThenBy(b => b.Id)
+                    .OrderByDescending(StorageRank).ThenBy(b => b.Position.DistanceTo(c.Position)).ThenBy(b => b.Id)
                     .FirstOrDefault(Reachable);
             if (store is null && alternate)
             {
                 var options = DeliverySites(c.Nation).Where(b =>
-                        DepotCapacity(b, c.CargoKind) > 0 && (!typed && PlatformRoom(b,c) || Room(b)))
-                    .OrderBy(b => b.Position.DistanceTo(c.Position)).ThenBy(b => b.Id).Take(3);
+                        DepotCapacity(b, c.CargoKind) > 0 && (!typed && MayStage(b,c) || Room(b)))
+                    .OrderByDescending(StorageRank).ThenBy(b => b.Position.DistanceTo(c.Position)).ThenBy(b => b.Id).Take(3);
                 foreach (var candidate in options)
                 {
                     if (!SameShore(c.Position, BuildingEntrance(candidate)) ||
@@ -568,7 +571,7 @@ public sealed partial class Simulation
         float delivered = AcceptDelivery(c, store);
         if (HasFood && delivered > 0 && c.CargoKind == Resource.Food) WildDelivery(c, store, delivered);
         c.Cargo -= delivered;
-        if (!(HasFood && c.CargoKind == Resource.Food) && automatic && (!HasLocalInventories || delivered <= 0) && c.Cargo > .001f && PlatformRoom(store, c))
+        if (!(HasFood && c.CargoKind == Resource.Food) && automatic && (!HasLocalInventories || delivered <= 0) && c.Cargo > .001f && MayStage(store, c))
         {
             store.WaitingHarvest ??= [];
             store.WaitingHarvest[c.CargoKind] = store.WaitingHarvest.GetValueOrDefault(c.CargoKind) + c.Cargo;

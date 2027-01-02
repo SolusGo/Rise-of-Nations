@@ -172,7 +172,8 @@ public sealed partial class Simulation
         var worker=game.State.Citizens.Values.First(c=>c.Nation==0);
         float space=game.FoodSpace(0,hall.Id);
         game.PutFood(0,hall.Id,FoodKind.Manure,space);
-        if(space<=0 || game.RoomForHarvest(worker,Resource.Food,3))
+        float load=3;
+        if(space<=0 || game.RoomForHarvest(worker,Resource.Food,ref load))
             throw new InvalidOperationException("A pantry full of inedible bulk requested another load.");
         var store=game.AddBuilding(0,BuildingKind.Farmhouse,hall.Position+new Point(12,0),1);
         game.RefreshAssignments();

@@ -994,7 +994,7 @@ internal sealed class Hud
         sim.State.Citizens.TryGetValue(_game.Person, out var person);
         sim.State.Buildings.TryGetValue(_game.Site, out var site);
         string military = string.Join(",", _game.Soldiers.Order());
-        string key = $"{person?.Id}/{site?.Id}/{_game.SelectedBuildingCount}/{site?.Nation}/{_game.Spectating}/{site?.Kind}/{site?.Complete}/{site?.Level}/{site?.Improvement?.Kind}/{site?.GateClosed}/{site?.Priority}/{sim.State.Nations[0].ConstructionAutomation}/{sim.State.Nations[0].StaffManualConstruction}/{military}";
+        string key = $"{person?.Id}/{site?.Id}/{_game.SelectedBuildingCount}/{site?.Nation}/{_game.Spectating}/{site?.Kind}/{site?.Complete}/{site?.Level}/{site?.Improvement?.Kind}/{site?.GateClosed}/{site?.Priority}/{site?.StoragePolicy?.Priority}/{sim.State.Nations[0].ConstructionAutomation}/{sim.State.Nations[0].StaffManualConstruction}/{military}";
         _inspector.Visible = person is not null || site is not null || _game.Soldiers.Count > 0 || _game.Workers.Count > 0;
         if (!_inspector.Visible)
             return;
@@ -1041,6 +1041,13 @@ internal sealed class Hud
                 _details.AddChild(_siteScroll);
                 controls = Ui.Column(_siteScroll, 4);
                 controls.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+                if (sim.StorageSite(site))
+                {
+                    var storage = Ui.Button(controls, $"Storage · {Simulation.StorageRank(site)}", () => _game.ShowStorage(site.Id),
+                        "Choose where workers deliver goods and set rules for this store.");
+                    storage.Icon = Heraldry.Icon("stock", 18);
+                    storage.AddThemeColorOverride("font_color", Ui.Gold);
+                }
                 if (site.Kind == BuildingKind.TreeFarm)
                 {
                     var area = Ui.Button(controls, "Set planting area", _game.ArmTreeFarm,
@@ -1136,6 +1143,8 @@ internal sealed class Hud
                 $"{sim.Occupation(person)} · {(sim.IndoorWorkplace(person) != null ? "Working inside" : ActivityText(person.Activity))}\nAge {person.Age:0.0}    Health {person.Health:0}\n" +
                 $"Happiness {person.Happiness:0}%    Hunger {person.Hunger:0}%\nHome  {home}\nWorkplace  {workplace}\n" +
                 $"Wealth  {person.Wealth:0.0} gold" + (person.Cargo > 0 ? $"\n{(person.CartInUse ? "Horse cart" : "Carrying")}  {person.Cargo:0.0} {person.CargoKind}" : "");
+            if (person.WarehousePost != 0)
+                _summary.Text += $"\nDedicated hauler · Depot #{person.WarehousePost}";
             if (person.Freight is FreightOrder route)
                 _summary.Text += $"\nFreight {route.Origin} → {route.Destination} · {route.Delivered:0.#} delivered";
             if (person.StrikeUntilDay > sim.Day)
@@ -1270,6 +1279,14 @@ internal sealed class Hud
                 else if (materials.Any(resource => sim.DepotCapacity(site, resource) > 0))
                     work += "\nLocal stock  " + string.Join(" · ", materials.Where(resource => sim.DepotCapacity(site, resource) > 0)
                         .Select(resource => $"{resource} {sim.LocalStock(site, resource):0.#}/{sim.DepotCapacity(site, resource):0.#}"));
+            }
+            if (site.Nation == 0 && site.StoragePolicy is { } storage)
+            {
+                work += $"\nStorage · {storage.Priority}";
+                if (storage.Redistribute) work += storage.Haulers > 0 ?
+                    $" · Haulers {sim.AssignedHaulers(site.Id)}/{storage.Haulers}" : " · Idle haulers";
+                if (storage.Rules.Values.Any(r => !r.Accept))
+                    work += "\nExcluded  " + string.Join(", ", storage.Rules.Where(pair => !pair.Value.Accept).Select(pair => pair.Key));
             }
             if (site.WaitingHarvest is { Count: > 0 } waiting &&
                 (site.Nation == sim.ObservationNation || sim.ObservationNation < 0))

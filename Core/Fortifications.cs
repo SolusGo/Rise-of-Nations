@@ -94,6 +94,29 @@ public sealed partial class Simulation
         Terrain.Walkable(post) && !BlocksMovement(site.Nation, post) &&
         Navigation.Clear(post, site.Position, TravelBarrier(site.Nation));
 
+    // An idle worker may be standing on a future barrier after a supply
+    // run. Give them time to walk to the safe side while the wall is open.
+    private void ClearIdleWorkersFromWall(Building site)
+    {
+        foreach (var c in _people.Around(site.Position, 1))
+        {
+            if (c.Nation != site.Nation || c.Moving || c.Activity != Activity.Idle || c.Workplace != 0 ||
+                c.Cargo > 0 || c.PendingTasks is { Count: > 0 } || c.Position.DistanceTo(site.Position) >= .94f ||
+                !(c.WorkOrder == WorkerOrder.Hold && c.WarehousePost != 0 && CanOrder(c, site.Nation) || FreeForRally(c)))
+                continue;
+            var home = WorkSite(c.WarehousePost != 0 ? c.WarehousePost : c.Home);
+            var toward = home?.Position ?? State.Nations[c.Nation].Capital;
+            for (int i = 0; i < 8; i++)
+            {
+                int turn = (i + 1) / 2 * (i % 2 == 0 ? -1 : 1);
+                var exit = DefencePost(site, toward, turn);
+                if (!ClearPost(site, exit) || !Navigation.Clear(c.Position, exit, TravelBarrier(c.Nation))) continue;
+                FollowRoute(c, exit, [exit]);
+                break;
+            }
+        }
+    }
+
     private List<Point> BuilderRoute(Citizen worker, Building site, out Point target)
     {
         if (site.Complete || !CanJoinWall(site.Kind))

@@ -306,19 +306,28 @@ public sealed partial class Simulation
         DepositKind.Iron => Resource.Iron, _ => Resource.Food
     };
 
-    private bool RoomForHarvest(Citizen worker, Resource resource, float load)
+    private bool RoomForHarvest(Citizen worker, Resource resource, ref float load)
     {
         // Tiny openings in an otherwise full depot should not restart every
         // lumberjack. Give any previous load on its platform first claim.
+        float partial = 0;
         foreach (var depot in DeliverySites(worker.Nation))
         {
-            float room = HasFood && resource==Resource.Food ? FoodSpace(worker.Nation,depot.Id) :
-                DepotCapacity(depot, resource) - LocalStock(depot, resource)
-                - (depot.WaitingHarvest?.GetValueOrDefault(resource) ?? 0);
-            if (room >= load && SameShore(worker.Position, depot.Position) &&
-                TravelRoute(worker.Position, Entrance(depot, worker.Id), worker.Nation).Count > 0) return true;
+            if (!AcceptsHarvest(depot, resource)) continue;
+            if (!HasLocalInventories && !StorageSite(depot, resource)) continue;
+            float room = HasLocalInventories ? DeliveryRoom(depot, resource)
+                - (depot.WaitingHarvest?.GetValueOrDefault(resource) ?? 0) : load;
+            if (room < load && (room <= Math.Max(partial, .001f) || StockSettings(depot, resource)?.Maximum == null))
+                continue;
+            if (!SameShore(worker.Position, depot.Position) ||
+                TravelRoute(worker.Position, Entrance(depot, worker.Id), worker.Nation).Count == 0) continue;
+            if (room >= load) return true;
+            partial = room;
         }
-        return false;
+        // A deliberately small limit may be less than a single load.
+        if (partial <= .001f) return false;
+        load = partial;
+        return true;
     }
 
     private void Harvest(Citizen worker, GatherSource source, Point target, float dt)
@@ -426,10 +435,10 @@ public sealed partial class Simulation
                 return;
             }
         }
-        if (HasLocalInventories && worker.WorkOrder is WorkerOrder.Automatic or WorkerOrder.Workplace &&
-            !RoomForHarvest(worker, resource, rate))
+        if ((HasLocalInventories || _storageOrders.Contains(worker.Nation)) && worker.WorkOrder is WorkerOrder.Automatic or WorkerOrder.Workplace &&
+            !RoomForHarvest(worker, resource, ref rate))
         {
-            // Hold off on extraction until a full load can be received.
+            // Hold off on extraction until a compatible store can receive it.
             // No crops or raw materials have been taken at this point.
             worker.Worked = Rules.GatherSeconds;
             worker.Activity = Activity.Idle;

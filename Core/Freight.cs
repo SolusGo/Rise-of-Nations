@@ -6,6 +6,7 @@ public sealed class FreightOrder
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public FoodContract? Contract {get;set;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public WorkshopRun? Workshop {get;set;}
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool StorageMove { get; set; }
     public int Origin { get; set; }
     public int Destination { get; set; }
     public Resource Material { get; set; }
@@ -202,7 +203,8 @@ public sealed partial class Simulation
             worker.Cargo = 0;
             worker.CargoAlreadyCounted = false;
             worker.NextAction = Time + .5f;
-            if (order.Workshop!=null || order.RailWorks && LocalStock(target, order.Material) >= order.Target - .05f)
+            if (order.StorageMove) FinishStorageMove(worker);
+            else if (order.Workshop!=null || order.RailWorks && LocalStock(target, order.Material) >= order.Target - .05f)
             {
                 Release(worker);
                 worker.WorkOrder = WorkerOrder.Automatic;
@@ -213,10 +215,20 @@ public sealed partial class Simulation
             return;
         }
 
+        if ((order.StorageMove || order.ReliefSupply) && (source.StoragePolicy != null || target.StoragePolicy != null))
+        {
+            order.Reserve = Math.Max(order.Reserve, StockSettings(source, order.Material)?.Minimum ?? 0);
+            order.Target = Math.Min(order.Target, LocalStock(target, order.Material) + DeliveryRoom(target, order.Material));
+        }
         float shipment = order.Workshop is {} run ? WorkshopDemand(source,target,order,run) :
             FreightDemand(source, target, order.Material, order.Reserve, order.Target);
         if (shipment <= .05f)
         {
+            if (order.StorageMove)
+            {
+                FinishStorageMove(worker);
+                return;
+            }
             if (order.ResearchProject != null)
             {
                 EndResearchDelivery(worker);
@@ -330,6 +342,11 @@ public sealed partial class Simulation
 
     private void UnassignFreight(Citizen worker, string reason)
     {
+        if (worker.Freight?.StorageMove == true)
+        {
+            FinishStorageMove(worker);
+            return;
+        }
         Release(worker);
         worker.WorkOrder = WorkerOrder.Automatic;
         worker.Storehouse = 0;

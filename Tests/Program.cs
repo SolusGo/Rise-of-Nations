@@ -592,6 +592,7 @@ if (args.Contains("--freight-routes"))
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "nations.json")));
     Simulation.VerifyFreightCarts(freightRules);
     Simulation.VerifyFreightRoutes(freightRules);
+    Simulation.VerifyStoragePriority(freightRules);
     return;
 }
 

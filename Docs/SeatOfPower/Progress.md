@@ -1,6 +1,8 @@
-# The Seat of Power · 0.18.16
+# The Seat of Power · 0.18.17
 
-[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01816-windows-release)
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01817-windows-release)
+
+0.18.17 adds [storage priorities and warehouse haulers](Playing.md#storage-priority). Workers follow the selected priority and resource filters in both inventory modes. Physical stock limits and redistribution require Local inventories.
 
 0.18.16 adds [Forest lo-fi and playlist controls](Playing.md#sound-and-scenery). Choose from nine new instrumentals and nine earlier pieces. Your choices follow you between campaigns.
 

@@ -311,6 +311,8 @@ public sealed class Building
     // nor production until the depot actually has room to receive it.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SortedDictionary<Resource, float>? WaitingHarvest { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StoragePolicy? StoragePolicy { get; set; }
     public float[]? Inventory { get; set; }
     public float[]? SiteMaterials { get; set; }
     public List<Training> Queue { get; set; } = [];
@@ -382,6 +384,7 @@ public sealed class Citizen
     public int Workplace { get; set; }
     public float Wealth { get; set; }
     public WorkerOrder WorkOrder { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int WarehousePost { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public DailyBudget LastBudget { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CourtJourney? Court { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TimberTarget { get; set; }

@@ -409,16 +409,17 @@ namespace Sovereign.Core
             var worker = game.State.Citizens.Values.First(c => c.Nation == 0);
             float gold = nation.Amount(Resource.Gold);
             float capacity = game.DepotCapacity(hall, Resource.Wood);
+            float six = 6, seven = 7;
             hall.Inventory![wood] = capacity - 6;
             nation.Stock[wood] = capacity - 5.96f;
             game.RecountLocalStocks();
             if (nation.Amount(Resource.Wood) != capacity - 6 || nation.Amount(Resource.Gold) != gold ||
-                !game.RoomForHarvest(worker, Resource.Wood, 6) || game.RoomForHarvest(worker, Resource.Wood, 7))
+                !game.RoomForHarvest(worker, Resource.Wood, ref six) || game.RoomForHarvest(worker, Resource.Wood, ref seven))
                 throw new InvalidOperationException("Count only available storage space and correct fractional residue.");
             hall.WaitingHarvest = new() { [Resource.Wood] = 3 };
             nation.Stock[wood] += 1;
             game.RecountLocalStocks();
-            if (nation.Amount(Resource.Wood) != capacity - 5 || game.RoomForHarvest(worker, Resource.Wood, 6))
+            if (nation.Amount(Resource.Wood) != capacity - 5 || game.RoomForHarvest(worker, Resource.Wood, ref six))
                 throw new InvalidOperationException("A queued load has first claim. Material ledger errors must remain visible.");
         }
 

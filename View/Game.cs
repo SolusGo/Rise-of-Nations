@@ -2062,6 +2062,13 @@ public sealed partial class Game : Node
         string campaignPath = ProjectSettings.GlobalizePath($"user://campaign-smoke-{Guid.NewGuid():N}.json");
         try
         {
+            if (OS.GetCmdlineUserArgs().Contains("--storage-check"))
+            {
+                VerifyStorage();
+                await DrainTestAudio();
+                GetTree().Quit();
+                return;
+            }
             if (OS.GetCmdlineUserArgs().Contains("--sound-check"))
             {
                 Mount(Simulation.New(_rules, DefaultSeed), true);
@@ -3698,6 +3705,7 @@ public sealed partial class Game : Node
                 for (int i = 0; i < Sim.Rules.TickRate * Sim.Rules.SecondsPerDay * 11; i++) Sim.Advance();
                 ShowStatistics();
             }
+            if (args.Contains("--storage-check")) StageStorage(args.Contains("--shared"));
             if (OS.GetCmdlineUserArgs().Contains("--rail")) StageRailway();
             if (OS.GetCmdlineUserArgs().Contains("--shortcut-check")) ShowSpeedKeys();
             if (OS.GetCmdlineUserArgs().Contains("--harbour")) StageHarbour();

@@ -1,6 +1,23 @@
-# Playing The Seat of Power · 0.18.16
+# Playing The Seat of Power · 0.18.17
 
 Use [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) in the installed checkout. If you have the Windows archive, extract the entire folder before starting **SOVEREIGN.exe**.
+
+### Storage priority
+
+Select your preferred warehouse and open **Storage · Normal**. Choose **Critical**, tick the resources you want and click **Apply storage**. Leave the other stores at Normal. You can change this while a worker is on the way back with a harvest.
+
+![Storage rules for a Critical warehouse](../Graphics/storage-priority.jpg)
+
+Workers try **Critical → High → Normal → Low**. They skip **Disabled** stores and unticked resources. If a store is full or unreachable, they try another one. Within a priority they favour shortages, suitable drop-offs and short trips. If there is nowhere to unload, they keep their goods until space opens. You can still use stock already in a disabled store. Gold goes directly to the treasury.
+
+**Shared stockpile** campaigns use priorities and filters to choose drop-off points. With **Local inventories**, each depot has its own supplies and these additional controls.
+
+* **Minimum** protects an amount from automatic transfers and gives shortages first claim on incoming goods. Residents and builders can still use it.
+* **Maximum** limits incoming harvests and redistribution. Enter 0 to use the full capacity. Lowering a limit leaves the goods intact. A worker carrying more than will fit can deliver the rest elsewhere.
+* **Redistribute stock** lets a store draw from other stores to meet minimums, collect surplus from lower priorities and send away excess. Your regular warehouses, Town Halls, farmhouses, granaries and resource camps can supply the goods. Specialised buildings such as ports only join if you enable redistribution there. Manual freight follows its own route and limits.
+* **Dedicated haulers** reserves up to eight workers for trips to or from this store. Set it to 0 to borrow idle workers. The assigned count can take time to rise if people are busy. Leave **Redistribute stock** off if you only want to direct new harvests.
+
+For example, to keep a building district supplied with wood, give its warehouse High priority. Set a minimum of 20 and a maximum of 90. Set a minimum at the Town Hall too if you want to keep supplies there. Turn on redistribution at the warehouse and assign two haulers. To undo the settings, choose **Reset defaults → Apply storage**.
 
 ### Built-in nation traits
 
@@ -40,7 +57,7 @@ Double-click a foundation to select unfinished sites in view. Choose **Assign cr
 
 ### Building upgrades
 
-[Play 0.18.16](../../Play%20SOVEREIGN%200.18.16.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
+[Play 0.18.17](../../Play%20SOVEREIGN%200.18.17.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
 
 With **Auto work** on, free builders take the orders as crews become available. To review just the skipped sites, place the order in the [Batch panel](../Graphics/Command/README.md#upgrade-several-buildings) and choose **Inspect** beside the skipped count.
 

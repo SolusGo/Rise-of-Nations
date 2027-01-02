@@ -69,9 +69,30 @@ $report | Set-Content -Encoding utf8 Docs/SeatOfPower/Coverage.csv
 
 Use the Windows Desktop preset in the existing Godot .NET 4.4.1 editor. In an isolated staging directory include the same Core, View, Data, Audio, scenes and resource imports as the original project. Keep development packages in new versioned locations. Keep the original export template directory available to the editor. Run the resulting console executable with a disposable profile for `--headless --audio-driver Dummy -- --smoke`. Check its log for both a success message and errors. A package must include the console and graphical executables, pack, Sovereign.dll, GodotSharp.dll, coreclr.dll and runtime settings. Match exported input hashes against working sources. The C# compiler can fail while the exporter still produces a pack and executable. Do not rely on export exit status alone.
 
+## 0.18.17 Windows release
+
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.17](../../Play%20SOVEREIGN%200.18.17.cmd) use the standard campaign library and save format 31. [Storage guide](Playing.md#storage-priority)
+
+The Godot 4.4.1 .NET Windows x64 export matched 1,860 project inputs. The 1,469-resource pack matched all 18 music streams, three JSON files and four shaders checked against those inputs. Extracting the ZIP to `.tools/seat-01817-final` reproduced all 189 exported files byte for byte.
+
+| File | SHA-256 |
+| --- | --- |
+| SOVEREIGN-0.18.17-Windows-x64.zip | `3B867EE286BA85F769B8B9084676D18310A605C56153AE68BCC451FBF1DB4F3F` |
+| SOVEREIGN.exe | `00B78800DEF67EFEBF60AA3CDFB52C9F8D2DF89E5AD6096E95D7F8AA8A06606F` |
+| SOVEREIGN.pck | `E53772316D24F48CDDC1B0DC37AD0B3B439D7734E3146E444B0A0BE9E6E3ACDC` |
+| Sovereign.dll | `21E81C575DC3E98F0269FE0020AC04418667772F8936FC056D9C708F1D7F429C` |
+
+These checks used disposable profiles and synthetic campaigns.
+
+* The full Windows `--smoke` suite passed, including all 748 district registers, Auto Work, campaign saves, formation orders, demolition, spectator controls and music.
+* Both the export and the extracted EXE passed `--smoke --storage-check`. In shared and local modes, automatically assigned farm workers chose the Critical warehouse. Other cases covered changing orders while walking, filters, closed platforms, a one-unit cap, split wood and food loads, stock conservation, reserves, excess, idle and dedicated haulers, saving in transit, demolition and the menu controls.
+* The installed EXE passed `--smoke --auto-work-check`. The `--render-check --storage-check` and `--render-check --storage-check --shared` captures showed the correct options for each inventory mode at 1280×720. All eight resources fit in the [local inventory panel](../Graphics/storage-priority.jpg).
+* The simulation runner passed `--freight-routes`, `--construction`, `--demolition`, `--workplaces`, `--research-freight`, `--food-husbandry`, `--seat-culinary`, `--forestry` and `--administration`. Checks included competing warehouses, pausing dispatch, protected orders, inaccessible islands, closed perimeter walls and a posted worker walking clear of a new wall. The terrain tests check both grade limits. A recorded scout route uses its original terrain.
+* `Tests/Measure-NationLibrary.ps1 -Build 0.18.17` verified shared nations. `Tests/Measure-SeatCarryover.ps1 -From 0.18.16 -To 0.18.17` loaded, advanced and resaved four old campaigns. In both inventory modes an additional 0.18.16 save with a delivery in progress was redirected to the new priority store, saved and reloaded. Each worker delivered exactly seven wood and both continuations matched.
+
 ## 0.18.16 Windows release
 
-[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.16](../../Play%20SOVEREIGN%200.18.16.cmd) use the standard campaign library and save format 31.
+[Play 0.18.16](../../Play%20SOVEREIGN%200.18.16.cmd) uses the standard campaign library and save format 31.
 
 The Godot 4.4.1 .NET Windows x64 export matched 1,856 project inputs. All 18 music streams, three JSON files and four shaders in the 1,465-resource pack matched the build inputs. Extracting the ZIP to `.tools/seat-01816-final` reproduced all 189 exported files byte for byte.
 
