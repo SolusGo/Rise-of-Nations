@@ -1,4 +1,4 @@
-# Playing The Seat of Power · 0.18.15
+# Playing The Seat of Power · 0.18.16
 
 Use [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) in the installed checkout. If you have the Windows archive, extract the entire folder before starting **SOVEREIGN.exe**.
 
@@ -40,7 +40,7 @@ Double-click a foundation to select unfinished sites in view. Choose **Assign cr
 
 ### Building upgrades
 
-[Play 0.18.15](../../Play%20SOVEREIGN%200.18.15.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
+[Play 0.18.16](../../Play%20SOVEREIGN%200.18.16.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
 
 With **Auto work** on, free builders take the orders as crews become available. To review just the skipped sites, place the order in the [Batch panel](../Graphics/Command/README.md#upgrade-several-buildings) and choose **Inspect** beside the skipped count.
 
@@ -70,12 +70,19 @@ Choose **Performance → Buildings → High** or **Ultra**. Zoom in at a marketp
 
 ### Sound and scenery
 
-Open **Menu → Sound mix → General** to see the current title, use **Next track** or change the **Music** level. **Mute music** pauses playback, including a crossfade in progress. You can skip while muted and unmute to hear the new selection.
+The default **Forest lo-fi** score plays on the title screen and during campaigns. Open **Menu → Sound mix → Playlist** to change what plays.
 
-The game plays all nine pieces once per shuffle. Each transition blends up to four seconds of music. When the next piece is due, the game favours unplayed tracks that fit the time of day.
+| Mood | Pieces |
+| --- | --- |
+| Enchanted woodland | The Hidden Glade, Where Fireflies Sleep, Moonlit Water |
+| Wind through tall grass | Wind in the Clover, Watching Clouds Drift, Dandelion Wishes |
+| Childhood memories | Paper Kites, Rain on My Old Window, The Long Way Home |
 
-* **Daytime** · The Valley Wakes, Copper and Linen, The Cartographer, Harvest Tables
-* **Nighttime** · Still Harbour, Lanterns on the Quay, Among the Cedars, Distant Watchfires, An Atlas of Stars
+![Playlist showing the nine Forest lo-fi tracks selected](../Graphics/forest-playlist.jpg)
+
+Choose **Original score** for the nine earlier pieces, or **All tracks** for all 18. Tick or untick individual songs to make your own mix. Leave one selected to play it on repeat. **Next track** skips a song without removing it. The game shuffles the enabled tracks and favours unplayed pieces that fit the time of day.
+
+Changes play immediately. **Save playlist** remembers your selection and levels for future launches. **Cancel** restores the previous settings. **Defaults** restores Forest lo-fi and all volume sliders. Use **General → Music** to adjust the level. **Mute music** pauses playback, including an ongoing crossfade.
 
 At night, the window lights follow the shape of the building. On the round Town Hall, look for the two small windows either side of the doorway.
 

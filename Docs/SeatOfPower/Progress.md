@@ -1,6 +1,8 @@
-# The Seat of Power · 0.18.15
+# The Seat of Power · 0.18.16
 
-[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01815-windows-release)
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01816-windows-release)
+
+0.18.16 adds [Forest lo-fi and playlist controls](Playing.md#sound-and-scenery). Choose from nine new instrumentals and nine earlier pieces. Your choices follow you between campaigns.
 
 0.18.15 aligns [night lights with the building models](Playing.md#sound-and-scenery) and expands the campaign soundtrack to nine pieces. Use **Next track** in the sound settings to skip a piece.
 

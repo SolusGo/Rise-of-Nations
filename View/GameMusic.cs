@@ -4,23 +4,43 @@ namespace Sovereign.View;
 
 internal sealed class GameMusic
 {
-    private readonly record struct Track(string Title, string Path, bool Night);
-    private static readonly Track[] Library =
+    internal sealed record Track(string Id, string Title, bool Night, bool Forest = false)
+    {
+        public string Path { get; } = Id == "harbour" ? "res://Audio/campaign-theme.wav" : $"res://Audio/score-{Id}.ogg";
+    }
+
+    internal static readonly Track[] Library =
     [
-        new("Still Harbour", "res://Audio/campaign-theme.wav", true),
-        new("The Valley Wakes", "res://Audio/score-valley.ogg", false),
-        new("Copper and Linen", "res://Audio/score-market.ogg", false),
-        new("Lanterns on the Quay", "res://Audio/score-lanterns.ogg", true),
-        new("The Cartographer", "res://Audio/score-cartographer.ogg", false),
-        new("Among the Cedars", "res://Audio/score-timber.ogg", true),
-        new("Distant Watchfires", "res://Audio/score-border.ogg", true),
-        new("Harvest Tables", "res://Audio/score-harvest.ogg", false),
-        new("An Atlas of Stars", "res://Audio/score-stars.ogg", true)
+        new("glade", "The Hidden Glade", false, Forest: true),
+        new("moss", "Where Fireflies Sleep", true, Forest: true),
+        new("pool", "Moonlit Water", true, Forest: true),
+        new("clover", "Wind in the Clover", false, Forest: true),
+        new("clouds", "Watching Clouds Drift", true, Forest: true),
+        new("dandelion", "Dandelion Wishes", false, Forest: true),
+        new("kites", "Paper Kites", false, Forest: true),
+        new("window", "Rain on My Old Window", true, Forest: true),
+        new("home", "The Long Way Home", false, Forest: true),
+        new("harbour", "Still Harbour", true),
+        new("valley", "The Valley Wakes", false),
+        new("market", "Copper and Linen", false),
+        new("lanterns", "Lanterns on the Quay", true),
+        new("cartographer", "The Cartographer", false),
+        new("timber", "Among the Cedars", true),
+        new("border", "Distant Watchfires", true),
+        new("harvest", "Harvest Tables", false),
+        new("stars", "An Atlas of Stars", true)
     ];
+
+    // Persist stable IDs so reordering the library never changes a player's choices.
+    internal static string Selection(IEnumerable<Track> tracks) => string.Join(',', tracks.Select(t => t.Id));
+    internal static readonly string Forest = Selection(Library.Where(t => t.Forest));
+    internal static readonly string Original = Selection(Library.Where(t => !t.Forest));
+    internal static readonly string All = Selection(Library);
 
     private const double Overlap = 4;
     private readonly Random _random = new();
-    private readonly int[] _order = Enumerable.Range(0, Library.Length).ToArray();
+    private int[] _order = [];
+    private string? _requested;
     private int _remaining, _current = -1, _queued = -1;
     private AudioStreamPlayer _player = new(), _previous = new();
     private float _volume;
@@ -30,17 +50,45 @@ internal sealed class GameMusic
     public bool Playing => _player.Playing;
     internal AudioStream? Score => _player.Stream;
     internal string Title => Library[_current].Title;
-    internal static int Count => Library.Length;
+    internal int Count => _order.Length;
+    internal bool Includes(Track track) => _order.Any(i => Library[i] == track);
     internal event Action? Changed;
 
-    public GameMusic(Node root, int level)
+    public GameMusic(Node root, int level, string? playlist)
     {
         root.AddChild(_player);
         root.AddChild(_previous);
         SetLevel(level);
-        _current = Draw(false);
-        _player.Stream = Load(_current);
-        _player.Play();
+        SetPlaylist(playlist, false);
+    }
+
+    internal void SetPlaylist(string? playlist, bool night)
+    {
+        if (_stopped || (_current >= 0 && _requested == playlist)) return;
+        _requested = playlist;
+        var ids = (playlist ?? Forest).Split(',').ToHashSet(StringComparer.Ordinal);
+        _order = Enumerable.Range(0, Library.Length).Where(i => ids.Contains(Library[i].Id)).ToArray();
+        if (_order.Length == 0)
+            _order = Enumerable.Range(0, Library.Length).Where(i => Library[i].Forest).ToArray();
+
+        // Retire a pending request before it can bring back a deselected track.
+        ClearQueue();
+        _remaining = 0;
+        if (_current < 0)
+        {
+            _current = Draw(night);
+            _player.Stream = Load(_current);
+            _player.Play();
+        }
+        else if (!_order.Contains(_current)) Next(night);
+        else
+        {
+            // Count the piece already playing as the first in the new rotation.
+            _random.Shuffle(_order.AsSpan());
+            int i = Array.IndexOf(_order, _current);
+            (_order[i], _order[^1]) = (_order[^1], _order[i]);
+            _remaining = _order.Length - 1;
+        }
     }
 
     // Shuffle once per cycle. Prefer a fitting time of day without starving
@@ -156,11 +204,16 @@ internal sealed class GameMusic
         player.Stream = null;
     }
 
+    private void ClearQueue()
+    {
+        if (_queued >= 0) ResourceLoader.LoadThreadedGet(Library[_queued].Path);
+        _queued = -1;
+    }
+
     public void Stop()
     {
         _stopped = true;
-        if (_queued >= 0) ResourceLoader.LoadThreadedGet(Library[_queued].Path);
-        _queued = -1;
+        ClearQueue();
         Release(_player);
         Release(_previous);
     }

@@ -333,7 +333,7 @@ public sealed partial class Game : Node
         ReadCampaignLibrary(smoke || frameBenchmark);
         _presetPath = ProjectSettings.GlobalizePath(smoke ? $"user://nation-presets-smoke-{Guid.NewGuid():N}.json" : PresetFile);
         if (!smoke && !housingCheck && !renderCheck && !frameBenchmark) ReadMix();
-        _music = new GameMusic(this, _mix.Music);
+        _music = new GameMusic(this, _mix.Music, _mix.Playlist);
         Mount(Simulation.New(_rules, DefaultSeed), false);
         ShowFront();
         if (OS.GetCmdlineUserArgs().Contains("--wild-audition")) CallDeferred(MethodName.WildAudition);
@@ -2062,6 +2062,15 @@ public sealed partial class Game : Node
         string campaignPath = ProjectSettings.GlobalizePath($"user://campaign-smoke-{Guid.NewGuid():N}.json");
         try
         {
+            if (OS.GetCmdlineUserArgs().Contains("--sound-check"))
+            {
+                Mount(Simulation.New(_rules, DefaultSeed), true);
+                ShowPause();
+                VerifySoundMix();
+                await DrainTestAudio();
+                GetTree().Quit();
+                return;
+            }
             if (OS.GetCmdlineUserArgs().Contains("--scenery-check"))
             {
                 await VerifyScenery();
@@ -3632,7 +3641,11 @@ public sealed partial class Game : Node
             if (args.Contains("--pasture")) StagePasture();
             if (args.Contains("--market")) StageMarket();
             if (args.Contains("--district-drag")) StageHousingDrag(args);
-            if (args.Contains("--sound-mix")) ShowSoundMix();
+            if (args.Contains("--sound-mix"))
+            {
+                ShowSoundMix();
+                if (args.Contains("--playlist")) Press(_overlay!, "Playlist");
+            }
             if (OS.GetCmdlineUserArgs().Contains("--town-report"))
             {
                 StageSettlement();

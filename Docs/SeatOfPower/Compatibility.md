@@ -1,6 +1,8 @@
-# 0.18.15 Windows compatibility
+# 0.18.16 Windows compatibility
 
-The [official launcher](../../Play%20SOVEREIGN.cmd) opens `.tools/seat-01815-final` with the standard Windows campaign library and save format 31. The previous releases and development profiles remain in their own installation folders. See [Open a checkpoint](Playing.md#open-a-checkpoint) for continuing a preview campaign and [Shared designs](../NationPresets.md#shared-designs-on-windows) for personal nations.
+The [official launcher](../../Play%20SOVEREIGN.cmd) opens `.tools/seat-01816-final` with the standard Windows campaign library and save format 31. The previous releases and development profiles remain in their own installation folders. See [Open a checkpoint](Playing.md#open-a-checkpoint) for continuing a preview campaign and [Shared designs](../NationPresets.md#shared-designs-on-windows) for personal nations.
+
+The [0.18.16 release](Testing.md#01816-windows-release) reads older sound settings and keeps their volume levels. Forest lo-fi plays until you save a different selection. The playlist lives in the sound settings and applies to all campaigns. If none of the saved tracks are available, the player falls back to Forest lo-fi.
 
 The [0.18.15 release](Testing.md#01815-windows-release) updates lighting and music for new and existing campaigns. Your saved music level still applies. The playlist starts a fresh shuffle when the game launches.
 

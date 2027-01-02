@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.16 · Forest lo-fi
+
+* Nine new pieces bring 22 minutes and 41 seconds of soft piano, bells and quiet beats to the title screen and campaigns. Forest lo-fi is the default for new and existing players.
+* Open **Menu → Sound mix → Playlist** to choose **Forest lo-fi**, **Original score** or **All tracks**. Tick individual songs to mix the two sets, or leave just one enabled to repeat it. Choose **Save playlist** to keep your selection.
+* Music volume carries over from previous versions. If you deselect the current track, the next enabled piece fades in.
+
 ## 0.18.15 · Window lights and campaign music
 
 * Night lights follow the window panes and lanterns on each model. The round Town Hall has framed windows set into its curved wall. Buildings without windows no longer show floating panes.

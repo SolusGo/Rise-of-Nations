@@ -52,33 +52,54 @@ public sealed partial class Game
         }
 
         if (_music is not { Playing: true, Muted: false }) throw new InvalidOperationException("No title music.");
-        var titles = new HashSet<string>();
-        double duration = 0;
-        string firstTitle = _music.Title;
-        for (int i = 0; i < GameMusic.Count; i++)
+        void Rotation(bool forest)
         {
-            var track = _music.Score ?? throw new InvalidOperationException("Missing music stream.");
-            if (!titles.Add(_music.Title) || track.GetLength() < 120 ||
-                track is AudioStreamOggVorbis { Loop: true } ||
-                track is AudioStreamWav wav && (!wav.Stereo || wav.LoopMode != AudioStreamWav.LoopModeEnum.Disabled))
-                throw new InvalidOperationException($"Invalid score entry {_music.Title}.");
-            duration += track.GetLength();
-            if (i == GameMusic.Count - 1) break;
-            _music.Next(i % 2 == 0);
-            _music.Update(.4, false);
+            var titles = new HashSet<string>();
+            double duration = 0;
+            var firstTitle = _music.Title;
+            for (int i = 0; i < _music.Count; i++)
+            {
+                var track = _music.Score ?? throw new InvalidOperationException("Missing music stream.");
+                if (!titles.Add(_music.Title) || track.GetLength() < 120 ||
+                    !GameMusic.Library.Any(t => t.Forest == forest && t.Title == _music.Title && t.Path == track.ResourcePath) ||
+                    track is AudioStreamOggVorbis { Loop: true } ||
+                    track is AudioStreamWav wav && (!wav.Stereo || wav.LoopMode != AudioStreamWav.LoopModeEnum.Disabled))
+                    throw new InvalidOperationException($"Invalid score entry {_music.Title}.");
+                duration += track.GetLength();
+                if (i == _music.Count - 1) break;
+                _music.Next(i % 2 == 0);
+                _music.Update(.4, false);
+                _music.Toggle();
+                _music.Update(10, false);
+                if (!_music.Muted) throw new InvalidOperationException("Mute during transition failed.");
+                _music.Toggle();
+                _music.Update(.5, false);
+                if (!_music.Playing || _music.Muted) throw new InvalidOperationException("Resume failed.");
+            }
+            var last = _music.Title;
             _music.Toggle();
-            _music.Update(10, false);
-            if (!_music.Muted) throw new InvalidOperationException("Mute during transition failed.");
+            _music.Next(false);
+            if (_music.Title == last || !_music.Muted || titles.Count != 9 ||
+                Math.Abs(duration - (forest ? 1361.2 : 1277.24)) > 1)
+                throw new InvalidOperationException("Music rotation incomplete.");
             _music.Toggle();
-            _music.Update(.5, false);
-            if (!_music.Playing || _music.Muted) throw new InvalidOperationException("Resume failed.");
+            GD.Print($"Score passed · {titles.Count} tracks, {duration:F1}s, {firstTitle} first, skip, mute and resume.");
         }
-        var last = _music.Title;
-        _music.Toggle();
-        _music.Next(false);
-        if (_music.Title == last || !_music.Muted || titles.Count != 9 || !titles.Contains("Still Harbour") ||
-            duration is < 1270 or > 1290) throw new InvalidOperationException("Music rotation incomplete.");
-        _music.Toggle();
+        Rotation(true);
+        _music.SetPlaylist(GameMusic.Original, false);
+        _music.Update(1, false);
+        Rotation(false);
+        _music.SetPlaylist(GameMusic.All, true);
+        var all = new HashSet<string> { _music.Title };
+        for (int i = 1; i < _music.Count; i++)
+        {
+            _music.Next(true);
+            _music.Update(1, true);
+            all.Add(_music.Title);
+        }
+        if (all.Count != 18) throw new InvalidOperationException("Full music rotation incomplete.");
+        _music.SetPlaylist(null, true);
+        _music.Update(1, true);
         // Exercise real mixer playback, including the threaded request and
         // both sides of the automatic overlap, without a two-minute wait.
         var outgoing = GetChildren().OfType<AudioStreamPlayer>().Single(p => p.Stream == _music.Score);
@@ -96,7 +117,21 @@ public sealed partial class Game
         _music.Update(4, true);
         if (outgoing.Stream != null || !_music.Playing)
             throw new InvalidOperationException("Automatic crossfade did not finish.");
-        GD.Print($"Score passed · {titles.Count} tracks, {duration:F1}s, {firstTitle} first, skip, mute, resume and automatic crossfade.");
+        // Change the playlist during prefetch, then repeat a single chosen song.
+        var current = GetChildren().OfType<AudioStreamPlayer>().Single(p => p.Stream == _music.Score);
+        current.Seek((float)current.Stream.GetLength() - 9);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        _music.Update(.2, true);
+        _music.SetPlaylist("market", false);
+        _music.Update(1, false);
+        _music.Next(true);
+        if (_music.Title != "Copper and Linen" || _music.Count != 1 || !_music.Playing)
+            throw new InvalidOperationException("A removed track was still queued.");
+        _music.SetPlaylist("unavailable", false);
+        if (_music.Count != 9 || _music.Title == "Copper and Linen")
+            throw new InvalidOperationException("Missing track fallback failed.");
+        _music.SetPlaylist(null, false);
+        GD.Print("All 18 pieces, automatic crossfade, changed queue, single track and fallback passed.");
 
         Mount(Simulation.New(_rules,42,world:new(MapSize.Small,1,Ages:new())),true);
         var saved=Sim.Save();

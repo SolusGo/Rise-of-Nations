@@ -7,6 +7,7 @@ namespace Sovereign.View;
 
 internal readonly record struct SoundMix(int Effects, int Ambience, int Voices, int Music)
 {
+    public string? Playlist { get; init; }
     public int? CombatLevel { get; init; }
     public int? CommanderLevel { get; init; }
     public int? SoldierLevel { get; init; }
@@ -57,6 +58,7 @@ public sealed partial class Game
     {
         _audio?.SetLevels(levels);
         _music?.SetLevel(levels.Music);
+        _music?.SetPlaylist(levels.Playlist, _view?.Land.Night == true);
     }
 
     private void ShowSoundMix()=>ShowSoundMix(false);
@@ -64,30 +66,100 @@ public sealed partial class Game
 
     private void ShowSoundMix(bool fromBattlefield)
     {
-        var body = CampaignPanel("Sound mix", 346, Math.Min(284,_canvas.GetViewport().GetVisibleRect().Size.Y/2-14));
+        var body = CampaignPanel("Sound mix", 346, Math.Min(316,_canvas.GetViewport().GetVisibleRect().Size.Y/2-14));
         _testingMix = true;
-        Ui.Text(body, _soundMuted ? "Sound effects are muted in the pause menu." :
-            _music!.Muted ? "Music is muted in the pause menu." : "Listen as you adjust the levels. Zero silences a channel.", 14, Ui.Muted);
+        var hint = Ui.Text(body, "", 14, Ui.Muted);
         var draft = _mix;
         var sliders = new List<HSlider>();
         var tabs=Ui.Row(body);
+        var score = Ui.Row(body, 10);
+        var music = _music!;
+        Ui.Text(score, "Now playing", 14, Ui.Muted);
+        var title = Ui.Text(score, music.Title, 16, Ui.Gold);
+        title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        void TrackChanged() => title.Text = music.Title;
+        music.Changed += TrackChanged;
+        title.TreeExiting += () => music.Changed -= TrackChanged;
+        Ui.Button(score, "Next track", () => music.Next(_view.Land.Night),
+            "Skip to the next enabled piece. Select tracks on the Playlist tab.");
         var scroll=new ScrollContainer{SizeFlagsVertical=Control.SizeFlags.ExpandFill,HorizontalScrollMode=ScrollContainer.ScrollMode.Disabled};
         body.AddChild(scroll);
         var pages=Ui.Column(scroll,0);
         pages.SizeFlagsHorizontal=Control.SizeFlags.ExpandFill;
         var main=Ui.Column(pages,8);
         var field=Ui.Column(pages,5);
-        Button mainTab=null!,fieldTab=null!;
-        mainTab=Ui.Button(tabs,"General",()=>Page(false));
-        fieldTab=Ui.Button(tabs,"Battlefield",()=>Page(true));
+        var playlist = Ui.Column(pages, 6);
+        var boxes = new Dictionary<GameMusic.Track, CheckBox>();
+        Button mainTab=null!, fieldTab=null!, musicTab=null!, save=null!;
+        Label count=null!;
+        mainTab=Ui.Button(tabs,"General",()=>Page(main));
+        musicTab=Ui.Button(tabs,"Playlist",()=>Page(playlist));
+        fieldTab=Ui.Button(tabs,"Battlefield",()=>Page(field));
         Ui.Space(tabs);
-        Ui.Button(tabs,"Defaults",()=>{foreach(var slider in sliders)slider.Value=100;});
-        void Page(bool battle)
+        Ui.Button(tabs,"Defaults",()=>
         {
-            field.Visible=fieldTab.Disabled=battle;
-            main.Visible=mainTab.Disabled=!battle;
+            foreach(var slider in sliders) slider.Value=100;
+            Choose(null);
+        }, "Restore all volumes and the Forest lo-fi playlist.");
+        void Page(Control selected)
+        {
+            field.Visible=fieldTab.Disabled=selected==field;
+            main.Visible=mainTab.Disabled=selected==main;
+            playlist.Visible=musicTab.Disabled=selected==playlist;
+            score.Visible=!field.Visible;
+            hint.Text = _music!.Muted && selected != field ? "Music is muted in the pause menu." :
+                selected==playlist ? "Choose the pieces to shuffle. Keep one selected to play it on repeat." :
+                _soundMuted ? "Sound effects are muted in the pause menu." :
+                "Listen as you adjust the levels. Zero silences a channel.";
+            save.Text=selected==playlist ? "Save playlist" : "Save levels";
             scroll.ScrollVertical=0;
         }
+
+        var sets = Ui.Row(playlist, 8);
+        Ui.Text(sets, "Presets", 14, Ui.Muted);
+        Ui.Button(sets, "Forest lo-fi", () => Choose(null), "Play only the nine new lo-fi pieces.");
+        Ui.Button(sets, "Original score", () => Choose(GameMusic.Original), "Play the previous nine pieces.");
+        Ui.Button(sets, "All tracks", () => Choose(GameMusic.All));
+        Ui.Space(sets);
+        count = Ui.Text(sets, "", 14, Ui.Gold);
+        var columns = Ui.Row(playlist, 12);
+        foreach (bool forest in new[] { true, false })
+        {
+            var column = Ui.Column(columns, 0);
+            column.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            Ui.Text(column, forest ? "Forest lo-fi" : "Original score", 15, Ui.Gold);
+            foreach (var track in GameMusic.Library.Where(t => t.Forest == forest))
+            {
+                var box = new CheckBox { Name = "Track_" + track.Id, Text = track.Title,
+                    MouseDefaultCursorShape = Control.CursorShape.PointingHand };
+                box.AddThemeFontSizeOverride("font_size", 15);
+                column.AddChild(box);
+                boxes.Add(track, box);
+                box.Toggled += _ =>
+                {
+                    string chosen = GameMusic.Selection(boxes.Where(b => b.Value.ButtonPressed).Select(b => b.Key));
+                    Choose(chosen == GameMusic.Forest ? null : chosen);
+                };
+            }
+        }
+        void Choose(string? tracks)
+        {
+            draft = draft with { Playlist = tracks };
+            music.SetPlaylist(tracks, _view.Land.Night);
+            RefreshPlaylist();
+        }
+        void RefreshPlaylist()
+        {
+            count.Text = $"{music.Count} of {boxes.Count} enabled";
+            foreach (var (track, box) in boxes)
+            {
+                box.SetPressedNoSignal(music.Includes(track));
+                box.Disabled = music.Count == 1 && box.ButtonPressed;
+                box.TooltipText = box.Disabled ? "Select another track before removing the last one." : "";
+            }
+        }
+        RefreshPlaylist();
+
         var page=main;
         void Channel(string name, string hint, int level, Action<int> change,int min=0,int max=100)
         {
@@ -119,15 +191,6 @@ public sealed partial class Game
         Channel("Ambience", "Village, water and wildlife", draft.Ambience, v => draft = draft with { Ambience = v });
         Channel("Voices", "Civilian and military replies", draft.Voices, v => draft = draft with { Voices = v });
         Channel("Music", "Campaign score", draft.Music, v => draft = draft with { Music = v });
-        var score = Ui.Row(main, 10);
-        var music = _music!;
-        var title = Ui.Text(score, music.Title, 16, Ui.Gold);
-        title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        void TrackChanged() => title.Text = music.Title;
-        music.Changed += TrackChanged;
-        title.TreeExiting += () => music.Changed -= TrackChanged;
-        Ui.Button(score, "Next track", () => music.Next(_view.Land.Night),
-            "Skip this piece. Each of the nine tracks plays once per rotation.");
         var previews = Ui.Row(main);
         Ui.Button(previews, "Test effects", () => _audio?.Survey(SurveyCue.Save));
         Ui.Button(previews, "Test combat", () => _audio?.Battle(BattleCue.RaiseShield,_view.Land.Ground(Camera.FocusPoint,1),Sim.ObservationNation));
@@ -148,12 +211,11 @@ public sealed partial class Game
         Sample("Signal",BattleCue.Rally);
         Sample("Gear",BattleCue.Parry);
         Sample("Ambience",BattleCue.Distant);
-        Page(fromBattlefield);
         var status = Ui.Text(body, "", 13, Ui.Muted);
         var actions = Ui.Row(body);
         Ui.Button(actions, "Cancel", () => {if(fromBattlefield)BattleSettings();else ShowPause();});
         Ui.Space(actions);
-        Ui.Button(actions, "Save levels", () =>
+        save = Ui.Button(actions, "Save levels", () =>
         {
             try
             {
@@ -166,6 +228,8 @@ public sealed partial class Game
                 status.Text = "Could not save levels. Check write access and free space.";
             }
         }, primary: true);
+        save.TooltipText = "Save volume levels and the selected tracks for future sessions.";
+        Page(fromBattlefield ? field : main);
     }
 
     private void VerifySoundMix()
@@ -181,6 +245,26 @@ public sealed partial class Game
             if (_music.Title == previousTitle || _music.Muted != paused ||
                 !_overlay!.FindChildren("*", "Label", true, false).OfType<Label>().Any(l => l.Text == _music.Title))
                 throw new InvalidOperationException("Next track failed to update the sound panel or changed mute.");
+            Press(_overlay!, "Playlist");
+            CheckBox TrackBox(string id) => (CheckBox)_overlay!.FindChild("Track_" + id, true, false);
+            if (!TrackBox("moss").ButtonPressed || TrackBox("market").ButtonPressed)
+                throw new InvalidOperationException("Expected the forest playlist on a fresh profile.");
+            Press(_overlay!, "All tracks");
+            if (_music.Count != 18) throw new InvalidOperationException("Missing songs in full playlist.");
+            Press(_overlay!, "Original score");
+            if (_music.Count != 9 || !TrackBox("market").ButtonPressed)
+                throw new InvalidOperationException("Original playlist failed.");
+            Press(_overlay!, "Forest lo-fi");
+            foreach (var song in GameMusic.Library.Where(t => t.Forest && t.Id != "glade"))
+                TrackBox(song.Id).ButtonPressed = false;
+            if (!TrackBox("glade").Disabled || _music.Count != 1 || _music.Title != "The Hidden Glade")
+                throw new InvalidOperationException("Last song protection or track switch failed.");
+            Press(_overlay!, "Forest lo-fi");
+            TrackBox("market").ButtonPressed = true;
+            var choice = GameMusic.Forest + ",market";
+            if (_music.Count != 10 || _music.Muted != paused)
+                throw new InvalidOperationException("Playlist edit failed.");
+            Press(_overlay!, "General");
             void Adjust(string id, int gain) => ((HSlider)_overlay!.FindChild(id + "Level", true, false)).Value = gain;
             Adjust("Effects", 0);
             if (_audio!.Survey(SurveyCue.Save) || !_audio.CitizenReply(1, Reply.Select))
@@ -192,16 +276,19 @@ public sealed partial class Game
             Adjust("Combat", 37);
             if (_audio.CitizenReply(1, Reply.Select) || !_audio.Survey(SurveyCue.Pin))
                 throw new InvalidOperationException("Voice level changed effects playback.");
-            Press(_overlay!, "Save levels");
+            Press(_overlay!, "Playlist");
+            Press(_overlay!, "Save playlist");
             _mix = SoundMix.Default;
             ReadMix();
-            if (_mix != new SoundMix(73, 42, 0, 25){CombatLevel=37}) throw new InvalidOperationException("Sound levels did not reload.");
+            if (_mix != new SoundMix(73, 42, 0, 25){CombatLevel=37, Playlist=choice}) throw new InvalidOperationException("Sound levels did not reload.");
             if(_mix.Commander!=100 || _mix.Soldier!=100 || _mix.Formation!=100 || _mix.Equipment!=100 ||
                 _mix.FieldAmbience!=100 || _mix.Density!=100 || _mix.Repeat!=100)
                 throw new InvalidOperationException("Existing sound settings changed battlefield levels.");
             Press(_overlay!, "Sound mix");
             Press(_overlay!, "Defaults");
+            if (_music.Count != 9) throw new InvalidOperationException("Music default failed.");
             Press(_overlay!, "Cancel");
+            if (_music.Count != 10 || !_music.Includes(GameMusic.Library.Single(t => t.Id == "market"))) throw new InvalidOperationException("Playlist cancel failed.");
             if (_audio.CitizenReply(1, Reply.Select)) throw new InvalidOperationException("Cancelled mix was applied.");
             Press(_overlay!, "Sound mix");
             Adjust("Voices",80);
@@ -233,7 +320,7 @@ public sealed partial class Game
             Press(_overlay!, "Save levels");
             _mix=SoundMix.Default;
             ReadMix();
-            if(_mix!=new SoundMix(73,42,80,25){CombatLevel=37,CommanderLevel=72,SoldierLevel=57,
+            if(_mix!=new SoundMix(73,42,80,25){Playlist=choice,CombatLevel=37,CommanderLevel=72,SoldierLevel=57,
                 FormationLevel=77,EquipmentLevel=48,FieldAmbienceLevel=32,DensityLevel=50,RepeatLevel=200})
                 throw new InvalidOperationException("Battlefield sound levels did not reload.");
             _mix = SoundMix.Default;

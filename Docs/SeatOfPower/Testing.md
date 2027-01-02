@@ -69,6 +69,28 @@ $report | Set-Content -Encoding utf8 Docs/SeatOfPower/Coverage.csv
 
 Use the Windows Desktop preset in the existing Godot .NET 4.4.1 editor. In an isolated staging directory include the same Core, View, Data, Audio, scenes and resource imports as the original project. Keep development packages in new versioned locations. Keep the original export template directory available to the editor. Run the resulting console executable with a disposable profile for `--headless --audio-driver Dummy -- --smoke`. Check its log for both a success message and errors. A package must include the console and graphical executables, pack, Sovereign.dll, GodotSharp.dll, coreclr.dll and runtime settings. Match exported input hashes against working sources. The C# compiler can fail while the exporter still produces a pack and executable. Do not rely on export exit status alone.
 
+## 0.18.16 Windows release
+
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.16](../../Play%20SOVEREIGN%200.18.16.cmd) use the standard campaign library and save format 31.
+
+The Godot 4.4.1 .NET Windows x64 export matched 1,856 project inputs. All 18 music streams, three JSON files and four shaders in the 1,465-resource pack matched the build inputs. Extracting the ZIP to `.tools/seat-01816-final` reproduced all 189 exported files byte for byte.
+
+| File | SHA-256 |
+| --- | --- |
+| SOVEREIGN-0.18.16-Windows-x64.zip | `F298AC8F7DB8455F947CD8C87861D902FFD022FF656B9A65CB1771DD5F3AEAF7` |
+| SOVEREIGN.exe | `00B78800DEF67EFEBF60AA3CDFB52C9F8D2DF89E5AD6096E95D7F8AA8A06606F` |
+| SOVEREIGN.pck | `21DD29D63CF270A9ED77F44033B93CF2305FC78C0B0499C96645CA45231EC7DC` |
+| Sovereign.dll | `3C451D40E0465C01D6B1FB8B3D31937B16B0885C9437C97A9659B7F0FA16E3E2` |
+
+The following checks used disposable profiles, synthetic campaigns and silent audio output.
+
+* `--smoke --sound-check` exercised the three presets, removal of the current song, single-track protection, saving a custom playlist, cancelling changes, mute, volume and battlefield sound controls.
+* `--smoke --scenery-check` verified both nine-track rotations, the combined shuffle, queue changes during preloading, fallback when all IDs are unknown, and automatic crossfades.
+* `--render-check --opening --sound-mix --playlist` captured the [installed playlist](../Graphics/forest-playlist.jpg). All 18 choices and the save button fit at 1280×720.
+* Forest lo-fi totals 1,361.20 seconds before crossfades. The mixer registered audio at the opening and midpoint of every new piece. A profile with no playlist kept its 50% level. On restart with two selected tracks at that level, **Where Fireflies Sleep** began at 153.16 seconds of **The Hidden Glade** (157 seconds). Both players contributed to the transition.
+* `Tests/Measure-NationLibrary.ps1 -Build 0.18.16` verified the shared library. `Tests/Measure-SeatCarryover.ps1 -From 0.18.15 -To 0.18.16` loaded, advanced and resaved four campaigns.
+* The full `--smoke` suite passed, including music controls, campaign loading, all 748 district registers, construction, formation orders and spectator controls.
+
 ## 0.18.15 Windows release
 
 [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.15](../../Play%20SOVEREIGN%200.18.15.cmd) use the standard campaign library and save format 31.
