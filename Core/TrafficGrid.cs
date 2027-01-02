@@ -19,7 +19,18 @@ internal struct StepHints
 // bound memory even for huge maps, and resolve collisions by exact distance.
 internal sealed class TrafficGrid
 {
-    private const float Spacing = .45f;
+    // Street traffic uses the sum of the two body radii. Formations have
+    // separate foot and mounted clearance, and buildings use their own bounds.
+    private const float WorkerRadius = .16f, SoldierRadius = .225f;
+    private const float StreetMargin = 2 * SoldierRadius;
+
+    internal static float StreetSpacingSquared(Citizen a, Citizen b)
+    {
+        float spacing = (a.Unit is null ? WorkerRadius : SoldierRadius) +
+                        (b.Unit is null ? WorkerRadius : SoldierRadius);
+        return spacing * spacing;
+    }
+
     private const int Side = 256;
     private readonly int[] _heads = new int[Side * Side];
     private readonly int[] _slow = new int[Side / 4 * (Side / 4)];
@@ -157,10 +168,10 @@ internal sealed class TrafficGrid
         float scale=Math.Clamp(rules.Separation,90,125)*.01f;
         float foot=.49f*scale;
         _horse=rules.MountedClearance?.8f*scale:foot;
-        _foot=Math.Max(Spacing,foot);
+        _foot=Math.Max(StreetMargin,foot);
         _footSquared=foot*foot;
         _horseSquared=_horse*_horse;
-        _outerSquared=Math.Max(Spacing*Spacing,_horseSquared);
+        _outerSquared=Math.Max(StreetMargin*StreetMargin,_horseSquared);
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
@@ -183,7 +194,7 @@ internal sealed class TrafficGrid
             if (gap >= _footSquared &&
                 (gap >= _horseSquared || !Simulation.Rider(traveler) && !Simulation.Rider(other))) return false;
         }
-        else if (gap >= Spacing * Spacing || other.Nation != traveler.Nation) return false;
+        else if (other.Nation != traveler.Nation || gap >= StreetSpacingSquared(traveler, other)) return false;
         if (other.Id == traveler.Id || other.Health <= 0) return false;
         return gap <= (other.Position - traveler.Position).LengthSquared + .0001f;
     }
@@ -210,7 +221,7 @@ internal sealed class TrafficGrid
         int x = (int)MathF.Floor(next.X), y = (int)MathF.Floor(next.Y);
         hint = FirstBlocker(x, y, traveler, next);
         if (hint != 0) return false;
-        float margin=Spacing;
+        float margin = traveler.Unit is null ? WorkerRadius + SoldierRadius : StreetMargin;
         if (traveler.Field is { UnderOrders: true })
         {
             margin=_horse<=_foot || !_nearMount[District(x,y)] && !Simulation.Rider(traveler)

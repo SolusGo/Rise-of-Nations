@@ -751,9 +751,11 @@ namespace Sovereign.Core
             Point heading = new(1, 0);
             var next = start + heading * 7;
             var goal = start + heading * 12;
-            people[1].Position = start + new Point(.55f, 0);
-            people[2].Position = start + new Point(.2f, .52f);
-            people[3].Position = start + new Point(.2f, -.52f);
+            // Close the forward and lateral quarter-metre steps even with
+            // the smaller worker bodies, leaving a real exit behind them.
+            people[1].Position = start + new Point(.4f, 0);
+            people[2].Position = start + new Point(.15f, .38f);
+            people[3].Position = start + new Point(.15f, -.38f);
             worker.Activity = Activity.Hauling;
             worker.Cargo = 5;
             worker.CargoKind = Resource.Stone;
@@ -791,7 +793,7 @@ namespace Sovereign.Core
                 game.Move(worker, .1f);
                 copy.Move(copy.State.Citizens[worker.Id], .1f);
                 if (before.DistanceTo(worker.Position) > rules.WalkingSpeed * .1f + .001f ||
-                    people.Skip(1).Any(c => c.Position.DistanceTo(worker.Position) < .45f))
+                    people.Skip(1).Any(c => c.Position.DistanceTo(worker.Position) < .32f))
                     throw new InvalidOperationException("The detour exceeded normal speed or spacing.");
             }
             if (worker.Moving || worker.Position.DistanceTo(goal) > .01f || worker.Cargo != 5 ||
@@ -846,6 +848,7 @@ namespace Sovereign.Core
                 throw new InvalidOperationException("A temporary queue must never poison the shared route cache.");
             // Reproduce a long delivery blocked immediately by a stationary
             // defender. The ordinary grid search can miss a narrow side lane.
+            waiting.Unit = UnitKind.Infantry;
             sim.FollowRoute(carrier, destination, [destination]);
             if (!sim.WalkAroundCrowd(carrier, heading, barrier) || carrier.Position != start ||
                 carrier.Path.Count < 3 || carrier.Destination != destination || carrier.Cargo != 4)
@@ -854,7 +857,7 @@ namespace Sovereign.Core
             {
                 Point before = carrier.Position;
                 sim.Move(carrier, .1f);
-                if (carrier.Position.DistanceTo(waiting.Position) < .45f ||
+                if (carrier.Position.DistanceTo(waiting.Position) < .385f ||
                     !sim.Navigation.Clear(before, carrier.Position, barrier) ||
                     before.DistanceTo(carrier.Position) > rules.WalkingSpeed * .1f + .001f)
                     throw new InvalidOperationException("A bypass must respect walls, movement speed and guard spacing.");
@@ -875,7 +878,7 @@ namespace Sovereign.Core
             for (int i = 0; i < 100 && carrier.Moving; i++)
             {
                 sim.Move(carrier, .1f);
-                if (carrier.Position.DistanceTo(waiting.Position) < .45f)
+                if (carrier.Position.DistanceTo(waiting.Position) < .385f)
                     throw new InvalidOperationException("A long-route bypass walked through another citizen.");
             }
             if (carrier.Moving || carrier.Position.DistanceTo(destination) > .01f || carrier.Cargo != 4)

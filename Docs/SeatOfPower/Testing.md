@@ -69,6 +69,28 @@ $report | Set-Content -Encoding utf8 Docs/SeatOfPower/Coverage.csv
 
 Use the Windows Desktop preset in the existing Godot .NET 4.4.1 editor. In an isolated staging directory include the same Core, View, Data, Audio, scenes and resource imports as the original project. Keep development packages in new versioned locations. Keep the original export template directory available to the editor. Run the resulting console executable with a disposable profile for `--headless --audio-driver Dummy -- --smoke`. Check its log for both a success message and errors. A package must include the console and graphical executables, pack, Sovereign.dll, GodotSharp.dll, coreclr.dll and runtime settings. Match exported input hashes against working sources. The C# compiler can fail while the exporter still produces a pack and executable. Do not rely on export exit status alone.
 
+## 0.18.19 Windows release
+
+[Play 0.18.19](../../Play%20SOVEREIGN%200.18.19.cmd) uses [smaller worker collision radii](Playing.md#worker-spacing) in new and existing campaigns. The save format remains at version 31.
+
+Godot 4.4.1 .NET exported the Windows x64 build from 1,863 matching inputs. The pack contains 1,472 resources. Its three JSON files, four shaders and 18 music streams matched the staged assets. All 189 files extracted to `.tools/seat-01819-final` matched the export byte for byte.
+
+| File | SHA-256 |
+| --- | --- |
+| SOVEREIGN-0.18.19-Windows-x64.zip | `936C9B0FFD30986525CA92581D1A205D52D32332815FBBFD0F30DE883BB36A5B` |
+| SOVEREIGN.exe | `00B78800DEF67EFEBF60AA3CDFB52C9F8D2DF89E5AD6096E95D7F8AA8A06606F` |
+| SOVEREIGN.pck | `CC20476DA4822716E91D5F502AFA800820DE0A7EC86773C51276395941FED5FC` |
+| Sovereign.dll | `0AA071FA76D8DE7DF33D3B0CA7E414AF4D792BD9F68F7F7A03EC1397A684B4F1` |
+
+### Worker traffic and campaign continuity
+
+* In the same 0.18.18 save, a hauler carrying four wood approached two workers standing 72 cm apart. On the first step the 0.18.18 hauler waited. The 0.18.19 hauler moved 72.5 cm straight ahead with the cargo intact.
+* `--route-study` verified the entire crossing, including a reload. All 11,520 mixed worker and soldier traffic checks agreed with a full scan, both with and without cached results.
+* The simulation suites for administration, workplaces, construction, freight routes, rallies, battlefields and foundations also passed. The mountain pass test uses the original terrain generator for its recorded coordinates. New campaigns keep their usual terrain.
+* `Tests/Measure-SeatCarryover.ps1 -From 0.18.18 -To 0.18.19` verified orders, stocks, the following day and a new save in four campaigns. `Tests/Measure-NationLibrary.ps1 -Build 0.18.19` verified shared nations. With local inventories both on and off, a redirected delivery from the older build survived a reload and delivered exactly seven wood.
+* The installed EXE passed the headless workplace, auto-work, rally, storage and input checks. The formation test confirmed immediate order receipt and deferred route assignment with 4,781 visible soldiers.
+* The full Windows `--smoke` run passed, including all 748 district registers, campaign recovery, worker movement and animation, combat, formation controls and demolition.
+
 ## 0.18.18 Windows release
 
 [Play 0.18.18](../../Play%20SOVEREIGN%200.18.18.cmd) uses the standard campaign library. [Military uniforms](Playing.md#military-uniforms) are drawn from data already in version 31 saves.

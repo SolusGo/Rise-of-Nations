@@ -172,6 +172,9 @@ public sealed partial class Simulation
     private static void FieldPassTrial(Balance rules)
     {
         var s=New(rules,7,world:new(MapSize.Large,2));
+        // This recorded bottleneck belongs to the original terrain generator.
+        s.State.VariedRelief=false;
+        s=Load(rules,s.Save());
         foreach(var n in s.State.Nations)n.Computer=false;
         Point p=new(-35,-15);
         var start=p-new Point(9,0);

@@ -15,6 +15,7 @@ public sealed partial class Simulation
         if (blocks.HasRamparts || !Terrain.Walkable(target)) throw new InvalidOperationException("Unexpected route fixture terrain.");
         Navigation.Compare(starts, target, blocks);
         VerifyTownCrossings(blocks);
+        VerifyWorkerLane();
         VerifyTrafficGrid();
         // A newly completed footprint cuts through the existing path. Removing
         // it must restore the original shortest path, including the same ties.
@@ -74,15 +75,57 @@ public sealed partial class Simulation
         }
     }
 
+    private void VerifyWorkerLane()
+    {
+        // Two waiting workers leave 72 cm between their centres. A hauler
+        // should keep the straight path instead of yielding indefinitely.
+        var sim = New(Rules, 42);
+        var crew = sim.IdleWorkers(0).Take(3).ToArray();
+        var carrier = crew[0];
+        var start = sim.State.Nations[0].Capital + new Point(0, 18);
+        var goal = start + new Point(3, 0);
+        carrier.Position = start;
+        carrier.Activity = Activity.Hauling;
+        carrier.Cargo = 4;
+        carrier.CargoKind = Resource.Wood;
+        sim.FollowRoute(carrier, goal, [goal]);
+        crew[1].Position = start + new Point(.44f, .36f);
+        crew[2].Position = start + new Point(.44f, -.36f);
+        var copy = Load(Rules, sim.Save());
+        foreach (var game in new[] { sim, copy })
+        {
+            var walker = game.State.Citizens[carrier.Id];
+            foreach (var c in crew) game._steps.Add(game.State.Citizens[c.Id]);
+            for (int i=0; i<16 && walker.Moving; i++)
+            {
+                float x = walker.Position.X;
+                game.Move(walker, game.Step);
+                if (walker.Position.X <= x || walker.Position.Y != start.Y || walker.TrafficWait != 0)
+                    throw new InvalidOperationException("A hauler stalled or detoured in the narrow lane.");
+            }
+            if (walker.Moving || walker.Position.DistanceTo(goal) > .01f || walker.Cargo != 4)
+                throw new InvalidOperationException("The hauler did not finish the narrow lane with its load.");
+        }
+        if (sim.Save()!=copy.Save()) throw new InvalidOperationException("Worker spacing changed on reload.");
+        Console.WriteLine("Narrow worker lane, cargo and reload passed.");
+    }
+
     private static void VerifyTrafficGrid()
     {
         // Overlap the wrapped buckets of two distant queues. Reversing the
         // census invalidates old hint indices, while movement adds new links.
         var people = Enumerable.Range(0, 320).Select(i => new Citizen
         {
-            Id = i + 1, Nation = i % 3,
+            Id = i + 1, Nation = i % 3, Unit = i % 4 == 0 ? UnitKind.Infantry : null,
             Position = new((i % 16 - 8) * .31f + (i < 160 ? 0 : 256), (i / 16 % 10 - 5) * .28f)
         }).ToArray();
+        static float ExpectedGapSquared(Citizen a, Citizen b) =>
+            (a.Unit is null, b.Unit is null) switch
+            {
+                (true, true) => .32f * .32f,
+                (false, false) => .45f * .45f,
+                _ => .385f * .385f
+            };
         var grid = new TrafficGrid();
         int count = 0, blocked = 0;
         for (int pass = 0; pass < 3; pass++)
@@ -97,7 +140,7 @@ public sealed partial class Simulation
                 {
                     Point next = person.Position + Point.Polar(i * MathF.Tau / 12, .44f);
                     bool room = !people.Any(other => other.Id != person.Id && other.Nation == person.Nation &&
-                        other.Health > 0 && (other.Position - next).LengthSquared < .45f * .45f &&
+                        other.Health > 0 && (other.Position - next).LengthSquared < ExpectedGapSquared(person, other) &&
                         (other.Position - next).LengthSquared <= (other.Position - person.Position).LengthSquared + .0001f);
                     if (grid.RoomToStep(person, next) != room ||
                         grid.RoomToStep(person, next, ref person.StepHints.Straight) != room)

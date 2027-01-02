@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.19 · Worker spacing
+
+* Workers can pass one another in tighter spaces. Their minimum centre-to-centre distance falls from 45 cm to 32 cm. A worker and a soldier need 38.5 cm.
+* Barracks use the same spacing when checking whether someone can step aside. Soldiers in formation, mounted units, buildings, walls and selection targets keep their previous sizes.
+* Existing saves use the new spacing automatically. Save format 31 is unchanged.
+
 ## 0.18.18 · Military uniforms
 
 * Infantry, archers, scouts, flag bearers, militia, spearmen, slingers and clubmen have distinct coats, headgear and map silhouettes.

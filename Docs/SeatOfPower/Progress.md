@@ -1,6 +1,8 @@
-# The Seat of Power · 0.18.18
+# The Seat of Power · 0.18.19
 
-[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01818-windows-release)
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01819-windows-release)
+
+0.18.19 reduces [worker spacing](Playing.md#worker-spacing) and applies the same clearance when finding a way through a barracks queue.
 
 0.18.18 adds [military uniforms](Playing.md#military-uniforms) for all eight land roles, with 16 periods, 14 government families and 765 insignia patterns. Existing soldiers appear in the new uniforms on load.
 

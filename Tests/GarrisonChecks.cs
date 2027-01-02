@@ -307,7 +307,7 @@ public sealed partial class Simulation
             for (int i = 0; i < 12 && resident.Moving; i++) game.AdvanceTraveler(resident);
             game.Civilian(resident, game.Step);
             if (resident.RestedDay != game.Day || resident.Position.DistanceTo(door) > SharedDoorReach ||
-                resident.Position.DistanceTo(other.Position) < .45f)
+                resident.Position.DistanceTo(other.Position) < .32f)
                 throw new InvalidOperationException("Resident must walk to an open spot before resting.");
         }
         if (sim.Save() != copy.Save()) throw new InvalidOperationException("Changed the final approach on reload.");

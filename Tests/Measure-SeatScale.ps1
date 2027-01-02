@@ -5,7 +5,7 @@ param(
     [ValidateRange(3,24)][int]$Days=6,
     [ValidateRange(1,8)][int]$Pairs=1,
     [switch]$SmallTowns,
-    [ValidateSet('0.17.19','0.17.20','0.17.21','0.17.22','0.17.23','0.18.0','0.18.1','0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10','0.18.11','0.18.12','0.18.13','0.18.14','0.18.15','0.18.16','0.18.17','0.18.18')][string]$Build='0.18.0'
+    [ValidateSet('0.17.19','0.17.20','0.17.21','0.17.22','0.17.23','0.18.0','0.18.1','0.18.2','0.18.3','0.18.4','0.18.5','0.18.6','0.18.7','0.18.8','0.18.9','0.18.10','0.18.11','0.18.12','0.18.13','0.18.14','0.18.15','0.18.16','0.18.17','0.18.18','0.18.19')][string]$Build='0.18.0'
 )
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/SeatPreviewHost.ps1"
@@ -84,7 +84,7 @@ foreach(int size in sizes)
         AllocatedMiB=Math.Round(bytes/1048576d,3),State=end}));
 }
 '@
-$previous = if($Build -eq '0.18.18'){'0.18.17'}elseif($Build -eq '0.18.17'){'0.18.16'}elseif($Build -eq '0.18.16'){'0.18.15'}elseif($Build -eq '0.18.15'){'0.18.14'}elseif($Build -eq '0.18.14'){'0.18.13'}elseif($Build -eq '0.18.13'){'0.18.12'}elseif($Build -eq '0.18.12'){'0.18.11'}elseif($Build -eq '0.18.11'){'0.18.10'}elseif($Build -eq '0.18.10'){'0.18.9'}elseif($Build -eq '0.18.9'){'0.18.8'}elseif($Build -eq '0.18.8'){'0.18.7'}elseif($Build -eq '0.18.7'){'0.18.6'}elseif($Build -eq '0.18.6'){'0.18.5'}elseif($Build -eq '0.18.5'){'0.18.4'}elseif($Build -eq '0.18.4'){'0.18.3'}elseif($Build -eq '0.18.3'){'0.18.2'}elseif($Build -eq '0.18.2'){'0.18.1'}elseif($Build -eq '0.18.1'){'0.18.0'}elseif($Build -eq '0.18.0'){'0.17.23'}else{'0.17.' + (([version]$Build).Build - 1)}
+$previous = if($Build -eq '0.18.19'){'0.18.18'}elseif($Build -eq '0.18.18'){'0.18.17'}elseif($Build -eq '0.18.17'){'0.18.16'}elseif($Build -eq '0.18.16'){'0.18.15'}elseif($Build -eq '0.18.15'){'0.18.14'}elseif($Build -eq '0.18.14'){'0.18.13'}elseif($Build -eq '0.18.13'){'0.18.12'}elseif($Build -eq '0.18.12'){'0.18.11'}elseif($Build -eq '0.18.11'){'0.18.10'}elseif($Build -eq '0.18.10'){'0.18.9'}elseif($Build -eq '0.18.9'){'0.18.8'}elseif($Build -eq '0.18.8'){'0.18.7'}elseif($Build -eq '0.18.7'){'0.18.6'}elseif($Build -eq '0.18.6'){'0.18.5'}elseif($Build -eq '0.18.5'){'0.18.4'}elseif($Build -eq '0.18.4'){'0.18.3'}elseif($Build -eq '0.18.3'){'0.18.2'}elseif($Build -eq '0.18.2'){'0.18.1'}elseif($Build -eq '0.18.1'){'0.18.0'}elseif($Build -eq '0.18.0'){'0.17.23'}else{'0.17.' + (([version]$Build).Build - 1)}
 $versions=@('0.15.6',$previous,$Build)
 Invoke-SeatPreviewCheck -Source $source -Versions $versions -Run {
     param($sdk,$hosts,$directory,$rulesByVersion)

@@ -1,6 +1,10 @@
-# Playing The Seat of Power · 0.18.18
+# Playing The Seat of Power · 0.18.19
 
 Use [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) in the installed checkout. If you have the Windows archive, extract the entire folder before starting **SOVEREIGN.exe**.
+
+### Worker spacing
+
+A hauler can now walk straight between two workers standing 72 cm apart without dropping cargo or waiting for them to move. Workers still need a clear route around buildings, walls and impassable ground. The smaller movement radius leaves the area you can click unchanged.
 
 ### Military uniforms
 
@@ -67,7 +71,7 @@ Double-click a foundation to select unfinished sites in view. Choose **Assign cr
 
 ### Building upgrades
 
-[Play 0.18.18](../../Play%20SOVEREIGN%200.18.18.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
+[Play 0.18.19](../../Play%20SOVEREIGN%200.18.19.cmd) and double-click a building to select matching buildings in view. To select matching buildings across your nation, use **Ctrl+B**. Hover over **Upgrade all** to check the maximum cost, then click once to order one level at each eligible site.
 
 With **Auto work** on, free builders take the orders as crews become available. To review just the skipped sites, place the order in the [Batch panel](../Graphics/Command/README.md#upgrade-several-buildings) and choose **Inspect** beside the skipped count.
 

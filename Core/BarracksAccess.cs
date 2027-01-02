@@ -182,7 +182,8 @@ public sealed partial class Simulation
                         if (other.Id == neighbour.Id) continue;
                         Point relative = other.Position - neighbour.Position;
                         float along = Dot(relative, heading);
-                        if (along > 0 && (relative - heading * Math.Min(length, along)).LengthSquared < .45f * .45f ||
+                        if (along > 0 && (relative - heading * Math.Min(length, along)).LengthSquared <
+                                TrafficGrid.StreetSpacingSquared(neighbour, other) ||
                             other.Position.DistanceTo(post) < clearance || other.Moving && other.Destination.DistanceTo(post) < clearance)
                         {
                             obstructed = true;
@@ -244,7 +245,8 @@ public sealed partial class Simulation
                             return true;
                         var relative = c.Position - guard.Position;
                         float along = Dot(relative, heading);
-                        return along > 0 && (relative - heading * Math.Min(1, along)).LengthSquared < .45f * .45f;
+                        return along > 0 && (relative - heading * Math.Min(1, along)).LengthSquared <
+                            TrafficGrid.StreetSpacingSquared(guard, c);
                     }
                     if (people.Any(Obstructed)) continue;
                     if (sites.Any(site => site.Complete && site.Kind is not (BuildingKind.Road or BuildingKind.Wall) &&

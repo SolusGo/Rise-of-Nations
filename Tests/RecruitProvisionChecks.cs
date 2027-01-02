@@ -259,7 +259,11 @@ public sealed partial class Simulation
         {
             var person = run.State.Citizens[trainee.Id];
             run._steps.Clear();
+            // A lone pedestrian leaves both sidesteps open now. Block those
+            // lanes as well to exercise the reserved recruit's route change.
             run._steps.Add(new Citizen { Nation = 0, Id = 10001, Health = 100, Position = start + new Point(0, -.46f) });
+            run._steps.Add(new Citizen { Nation = 0, Id = 10002, Health = 100, Position = start + new Point(.39f, -.25f) });
+            run._steps.Add(new Citizen { Nation = 0, Id = 10003, Health = 100, Position = start + new Point(-.39f, -.25f) });
             if (!run.WaitingForTraining(person)) throw new InvalidOperationException("Lost the barracks reservation.");
             run.Move(person, .075f);
             if (person.Position != start || person.Path.Count < 2 || person.Path[^1] != destination ||

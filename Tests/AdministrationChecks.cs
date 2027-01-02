@@ -279,7 +279,7 @@ internal static class AdministrationChecks
             {
                 if (other == person || person.Nation != other.Nation || other.Health <= 0) return false;
                 float gap = (other.Position - next).LengthSquared;
-                return gap < .45f * .45f && gap <= (other.Position - from).LengthSquared + .0001f;
+                return gap < .32f * .32f && gap <= (other.Position - from).LengthSquared + .0001f;
             });
             Check(grid.RoomToStep(person, next) == room, $"Live spacing for traveler {person.Id}");
             Check(grid.RoomToStep(person, next, ref hint) == room &&
