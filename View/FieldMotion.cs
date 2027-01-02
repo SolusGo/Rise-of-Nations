@@ -121,15 +121,15 @@ internal sealed partial class UnitView
         if(pose.Weapon!=FieldWeapon.Standard)OtherWeapons++;
     }
 
-    private void CarryRound(Transform3D chest,Motion pose,Color cloth,Color skin,UnitKind? role)
+    private void CarryRound(Transform3D chest,Motion pose,Color cloth,Color skin,Citizen citizen)
     {
         float reach=pose.Handoff;
         var shell=new Vector3(.17f*(1-reach),-.09f+.22f*reach,.39f+.28f*reach);
         var right=new Vector3(.34f,-.38f,.07f).Lerp(shell+new Vector3(.105f,-.07f,0),pose.Loader);
         var left=new Vector3(-.34f,-.38f,.07f).Lerp(shell+new Vector3(-.105f,-.07f,0),pose.Loader);
         _hand.Put(chest*new Transform3D(Basis.Identity.Scaled(Vector3.One*(.25f*pose.Loader)),shell),Flint);
-        Arm(chest,-1,left,cloth,skin,false,role);
-        Arm(chest,1,right,cloth,skin,false,role);
+        Arm(chest,-1,left,cloth,skin,false,citizen);
+        Arm(chest,1,right,cloth,skin,false,citizen);
     }
 
     private void Insignia(Citizen c,Motion pose,Transform3D chest,Color banner)

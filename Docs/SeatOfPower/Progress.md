@@ -1,6 +1,8 @@
-# The Seat of Power · 0.18.17
+# The Seat of Power · 0.18.18
 
-[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01817-windows-release)
+[Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) · [Player guide](Playing.md) · [Release checks](Testing.md#01818-windows-release)
+
+0.18.18 adds [military uniforms](Playing.md#military-uniforms) for all eight land roles, with 16 periods, 14 government families and 765 insignia patterns. Existing soldiers appear in the new uniforms on load.
 
 0.18.17 adds [storage priorities and warehouse haulers](Playing.md#storage-priority). Workers follow the selected priority and resource filters in both inventory modes. Physical stock limits and redistribution require Local inventories.
 

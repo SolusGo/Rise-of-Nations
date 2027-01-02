@@ -1,6 +1,8 @@
-# 0.18.17 Windows compatibility
+# 0.18.18 Windows compatibility
 
-The [official launcher](../../Play%20SOVEREIGN.cmd) opens `.tools/seat-01817-final` with the standard Windows campaign library and save format 31. The previous releases and development profiles remain in their own installation folders. See [Open a checkpoint](Playing.md#open-a-checkpoint) for continuing a preview campaign and [Shared designs](../NationPresets.md#shared-designs-on-windows) for personal nations.
+The [official launcher](../../Play%20SOVEREIGN.cmd) opens `.tools/seat-01818-final` with the standard Windows campaign library and save format 31. The previous releases and development profiles remain in their own installation folders. See [Open a checkpoint](Playing.md#open-a-checkpoint) for continuing a preview campaign and [Shared designs](../NationPresets.md#shared-designs-on-windows) for personal nations.
+
+The [0.18.18 release](Testing.md#01818-windows-release) draws uniforms using the soldier's role, equipment and nation. It adds no saved fields. Continue a 0.18.17 campaign from the same library. Campaigns without Ages use medieval dress. The [0.18.17 launcher](../../Play%20SOVEREIGN%200.18.17.cmd) remains available.
 
 The [0.18.17 release](Testing.md#01817-windows-release) keeps the inventory mode of each campaign. Older saves open with Normal priority and no redistribution orders. Each campaign saves its own filters, limits, dedicated posts and active trips. Keep an earlier checkpoint if you plan to go back to a version without storage rules.
 

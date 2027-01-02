@@ -224,7 +224,7 @@ public sealed partial class Game
             }
             Mount(sim,true);
             SetSpeed(0);
-            if(args.Contains("--battle-check"))
+            if(args.Contains("--battle-check") || args.Contains("--field-uniforms"))
             {
                 Camera.Zoom(8); Camera.Animate(1,Vector2.Zero,0);
                 var field=centre+new Point(0,12);
@@ -236,7 +236,19 @@ public sealed partial class Game
                     if(i>=32)units[i].Field=new(){Horse=100};
                 }
                 ChooseUnits(units.Take(40).Select(c=>c.Id));
-                KeyPress(Key.F12);KeyPress(Key.Key1);KeyPress(Key.F3);
+                KeyPress(Key.F12);
+                // Exercise the real field rigs independently of pointer drag,
+                // menu and remapping tests. No desktop input is needed.
+                if (args.Contains("--field-uniforms"))
+                {
+                    KeyPress(Key.F12);
+                    _hud!.Root.Hide();
+                    await CheckFieldPresentation(units,field,Frame,tag=>Shot(tag));
+                    await DrainTestAudio();
+                    GetTree().Quit(0);
+                    return;
+                }
+                KeyPress(Key.Key1);KeyPress(Key.F3);
                 Require(Soldiers.Count==16&&_branch==3,"Formation selection and branch");
                 await Shot("menu");
                 KeyPress(Key.F2);

@@ -543,7 +543,9 @@ internal sealed partial class UnitView
                 entry.Simplified && (entry.Formation?.Officer == c.Id || c.Unit == UnitKind.FlagBearer))
                 throw new InvalidOperationException("Crowd formation mismatch");
             if (entry.Model == Rig.Articulated) continue;
-            var expected = _nations.Color(c.Nation).Lerp(Uniform, .22f + c.Id % 5 * .09f).SrgbToLinear();
+            var livery = _liveries[c.Nation];
+            var expected = new Color(livery.Cloth[c.Id%5].Lerp(_nations.Color(c.Nation), .16f).SrgbToLinear(),
+                (livery.Age + 32*(int)livery.Family)/1024f);
             if (RankTint(c.Nation,c.Id) != expected)
                 throw new InvalidOperationException("Uniform tint mismatch");
         }

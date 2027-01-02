@@ -13,7 +13,6 @@ internal sealed partial class UnitView
     private readonly Batch[] _rankBodies=new Batch[(int)Rig.Articulated];
     // One entry per visible citizen in the current crowd pass, in draw order.
     private readonly List<(Rig Model,Wing? Formation,bool Simplified)> _rigs=[];
-    private readonly List<Color> _rankTints=[];
 
     private void PrepareRankBodies(Node3D root)
     {
@@ -37,24 +36,8 @@ internal sealed partial class UnitView
         };
     }
 
-    // NationVisuals owns a stable palette for this world. Each uniform has
-    // only five variations. Do the original sRGB blend before linearisation.
-    private Color RankTint(int nation,int person)
-    {
-        const int shades=5;
-        int index=nation*shades+person%shades;
-        while(_rankTints.Count<=index)
-        {
-            var banner=_nations.Color(_rankTints.Count/shades);
-            for(int i=0;i<shades;i++)
-                _rankTints.Add(banner.Lerp(Uniform,.22f+i*.09f).SrgbToLinear());
-        }
-        return _rankTints[index];
-    }
+    private Color RankTint(int nation, int person) => _liveries[nation].Ranks[person % 5];
 
-    // Expand Godot's default Y * X * Z Euler product into its three
-    // columns. Every ranker has a uniform scale and no parent transform,
-    // so we can omit both general matrix multiplies without changing axes.
     private static Basis RankBasis(float lean, (float Sin,float Cos) yaw, float bank, float scale)
     {
         var (sx, cx) = MathF.SinCos(lean);
@@ -176,6 +159,20 @@ internal static partial class UnitModels
                 VERTEX.z += .24*aim+.13*strike;
             }
             if (UV.y>=0.0) COLOR.rgb=vec3(UV2,UV.y);
+            // Only the headpiece needs the period and cut at this scale.
+            if (joint>=6.) {
+                float dress=floor(COLOR.a*1024.+.5);
+                float age=mod(dress,32.);
+                float house=floor(dress/32.);
+                float rim=joint==7. ? 2.32 : 1.64;
+                float shako=step(7.5,age)*(1.-step(10.5,age));
+                VERTEX.y += (VERTEX.y-rim)*(.08*mod(house,4.)-.12+.26*shako-.18*step(10.5,age));
+                VERTEX.xz *= 1.+.14*shako;
+                if (UV.y>=0.) {
+                    if (age<4.) COLOR.rgb=vec3(.47,.24,.086);
+                    else if (age>=9. && age<14.) COLOR.rgb=vec3(.12,.15,.136);
+                }
+            }
         }
         void fragment() {
             ALBEDO=COLOR.rgb;
@@ -193,6 +190,14 @@ internal static partial class UnitModels
         }
         Color white=Colors.White;
         bool rider=rig==UnitView.Rig.Rider;
+        var cut=Pattern(rig switch
+        {
+            UnitView.Rig.Sword => UnitKind.Infantry,
+            UnitView.Rig.Bow => UnitKind.Archer,
+            UnitView.Rig.Spear => UnitKind.Spearman,
+            UnitView.Rig.Rider => UnitKind.Scout,
+            _ => throw new ArgumentOutOfRangeException(nameof(rig))
+        });
         float seat=rider?.68f:0;
         if(rider)
         {
@@ -217,11 +222,13 @@ internal static partial class UnitModels
             Bar(mesh,new(side*.225f,1.295f+seat,.01f),new(side*.284f,.99f+seat,.26f),.162f,white);
         }
         Part(0);
-        Loft(mesh,[(.65f+seat,.284f,.198f),(.956f+seat,.221f,.177f),(1.415f+seat,.297f,.189f)],white,facets:5);
+        Loft(mesh,[(1.05f+cut.Hem+seat,cut.Sweep*1.1f,.198f),(.956f+seat,cut.Waist*1.13f,.177f),
+            (1.415f+seat,cut.Shoulder*1.23f,cut.Depth*1.12f)],white,facets:5);
         Part(0,new Color("#c68e66"));
         Loft(mesh,[(1.403f+seat,.079f,.081f),(1.546f+seat,.127f,.138f),(1.703f+seat,.127f,.139f)],white,facets:5);
-        Part(0,rig is UnitView.Rig.Bow or UnitView.Rig.Rider?null:Steel);
-        Loft(mesh,[(1.64f+seat,.177f,.198f),(1.835f+seat,.097f,.112f)],white,facets:5);
+        Part(rider?7:6,rig is UnitView.Rig.Bow or UnitView.Rig.Rider?null:Steel);
+        Loft(mesh,[(1.64f+seat,cut.Brim*1.04f,cut.Brim+.02f),
+            (1.62f+seat+cut.Crown,cut.Peak+.034f,cut.Peak+.05f)],white,facets:5);
         switch(rig)
         {
             case UnitView.Rig.Spear:

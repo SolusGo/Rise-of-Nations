@@ -144,7 +144,7 @@ internal sealed partial class UnitView
 
         internal int Count => _used;
 
-        // Only packed rank meshes use the extra four joint channels.
+        // Animated batches carry joint poses or uniform parameters.
         internal Point RankPosition(int slot) => new(_buffer[slot*Stride+3],_buffer[slot*Stride+11]);
         internal void UploadRanks() => _mesh.Buffer = _buffer;
 
@@ -237,7 +237,7 @@ internal sealed partial class UnitView
     private readonly Simulation _sim;
     private readonly Landscape _land;
     private readonly NationVisuals _nations;
-    private readonly Batch _body, _head, _cap, _hair, _helmet, _hood, _vest, _belt, _apron, _cloak;
+    private readonly Batch _body, _head, _cap, _hair, _belt, _apron, _cloak;
     private readonly Batch _limb, _hand, _boot, _shield, _sword, _knife, _bow, _quiver, _axe, _pick, _hammer, _sickle, _bundle, _timber, _basket;
     private readonly Batch _shade, _dust, _foot, _gaiter, _sleeve, _vambrace, _pauldron, _sunHat;
     private readonly ShaderMaterial _mantle = UnitModels.MovingCloth();
@@ -245,7 +245,7 @@ internal sealed partial class UnitView
     private readonly Batch[] _single;
     private static readonly Color Boot = new("#433631"), Trouser = new("#58524a"), String = new("#c8bb9b");
     private static readonly Color[] WorkerCloth = [new("#c8b89d"), new("#739286"), new("#a55f48"), new("#718596"), new("#b68f60")];
-    private static readonly Color Uniform = new("#3b4650"), CapTrim = new("#d0ad71");
+    private static readonly Color CapTrim = new("#d0ad71");
     private static readonly Color AshWood = new("#ae7546"), Hide = new("#75472f"), Flint = new("#c3c9bf");
     private static readonly Color[] Skin = Enumerable.Range(0, 7)
         .Select(i => new Color("#efc7a6").Lerp(new Color("#985c43"), i / 8f)).ToArray();
@@ -296,7 +296,7 @@ internal sealed partial class UnitView
         }
         _body = Portrait(UnitModels.Tunic); _head = Portrait(UnitModels.Head); _cap = Portrait(UnitModels.Cap);
         _hair = Portrait(UnitModels.Hair);
-        _helmet = Portrait(UnitModels.Helmet,steel); _hood = Portrait(UnitModels.Hood); _vest = Portrait(UnitModels.Vest,steel);
+        PrepareMilitaryDress(root);
         _belt = new(root, UnitModels.Belt()); _apron = new(root, UnitModels.Apron()); _cloak = new(root, UnitModels.Mantle(), material: _mantle);
         _sunHat = Portrait(UnitModels.SunHat);
         _foot = Portrait(UnitModels.Footwear);
@@ -322,7 +322,7 @@ internal sealed partial class UnitView
         _cartridges = new(root, UnitModels.CartridgeBelt());
         _bedroll = new(root, UnitModels.ScoutRoll());
         _sash = new(root, UnitModels.HonourSash());
-        _single = [_plume, _bag, _cartridges, _bedroll, _sash, _body, _head, _cap, _hair, _helmet, _hood, _vest, _belt, _apron, _cloak, _shield, _sword, _knife, _bow, _quiver,
+        _single = [.._coats, .._caps, .._mapTroops, _plume, _bag, _cartridges, _bedroll, _sash, _body, _head, _cap, _hair, _belt, _apron, _cloak, _shield, _sword, _knife, _bow, _quiver,
             _axe, _pick, _hammer, _sickle, _bundle, _timber, _basket,
             _shade, _dust, _foot, _gaiter, _sleeve, _vambrace, _pauldron, _sunHat];
     }
@@ -387,6 +387,7 @@ internal sealed partial class UnitView
     {
         long start = profile ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
         EnsureStandards();
+        UpdateLiveries();
         var viewport = camera.GetViewport().GetVisibleRect().Size;
         float reach = camera.Size * Math.Max(1.4f, viewport.X / Math.Max(1, viewport.Y)) + 16;
         float reachSquared = reach * reach;
@@ -411,7 +412,7 @@ internal sealed partial class UnitView
         _nearbyFlags.Clear();
         Span<int> standards = stackalloc int[_standards.Count];
         standards.Clear();
-        int bearers = 0;
+        int bearers = 0, civilians = 0;
         var population = _sim.State.Citizens.Values;
         bool indexed = population.Count > 512 && reach < _sim.Terrain.Half;
         if (indexed && (_indexedTick != _sim.Tick || _indexedCount != population.Count))
@@ -484,6 +485,7 @@ internal sealed partial class UnitView
                     pose.Leaving = true;
                 }
                 else if (pose != null) pose.Entering = null;
+                civilians++;
             }
             else if (pose is { Entering: not null } or { Leaving: true })
             {
@@ -566,11 +568,13 @@ internal sealed partial class UnitView
         int medium = _distant ? 0 : _drawnCitizens.Count - full;
         int far = _drawnCitizens.Count - full - medium;
         (FullDetailCount, SimplifiedCount, DistantCount) = (full, medium, far);
+        // The civilian tunic no longer includes any soldiers. Reserving it
+        // for an army would repeatedly grow, upload and shrink empty slots.
         foreach (var batch in _single)
-            batch.Begin(batch == _body || batch == _head ? full + medium - packed : 0);
+            batch.Begin(batch == _head ? full + medium - packed : batch == _body && !_distant ? civilians : 0);
         _limb.Begin(full * (_fine ? 4 : 8) + (medium-packed) * 2);
         _hand.Begin(full * 2);
-        _boot.Begin((far + (_fine ? 0 : full)) * 2);
+        _boot.Begin((Math.Min(far,civilians) + (_fine ? 0 : full)) * 2);
         for (int i = 0; i < _standards.Count; i++)
         {
             if (standards[i] != 0 && _standards[i].InstanceCount < standards[i])
@@ -621,7 +625,8 @@ internal sealed partial class UnitView
             var below = openingSample ?? _land.Ground(camera.FocusPoint, -4);
             _rankBodies[0].PrepareMaterial(below);
             _body.PrepareMaterial(below);
-            _helmet.PrepareMaterial(below);
+            _coats[0].PrepareMaterial(below);
+            _mapTroops[0].PrepareMaterial(below);
             _shade.PrepareMaterial(below);
             _cloak.PrepareMaterial(below);
             if (!reducedEffects && !ClothFlags.ReducedMotion) _dust.PrepareMaterial(below);
@@ -837,11 +842,10 @@ internal sealed partial class UnitView
         var service = citizen.Field;
         if (simplified && _distant)
         {
-            // Two coloured shapes below seven pixels. Keep the actual position, facing,
+            // Compact silhouettes below seven pixels. Keep the actual position, facing,
             // walking cadence and allegiance of each person, even at map scale.
             var basePose = new Transform3D(new Basis(Vector3.Up, state.Heading).Scaled(Vector3.One * stature),
                 state.Ground(_land, .03f + MathF.Sin(state.Stride) * state.Pace * .05f));
-            bool soldier = citizen.Unit.HasValue;
             if(Simulation.Rider(citizen))
             {
                 _boot.Put(basePose*new Transform3D(Basis.Identity.Scaled(new(.79f,1.2f,1.56f)),new(0,.75f,0)),Hide);
@@ -849,10 +853,18 @@ internal sealed partial class UnitView
             }
             else if(FieldGun(citizen))
                 _boot.Put(basePose*new Transform3D(Basis.Identity.Scaled(new(.94f,.67f,1.64f)),new(0,.44f,1)),Flint);
-            _boot.Put(basePose * new Transform3D(Basis.Identity.Scaled(new Vector3(soldier ? .88f : .65f, 1.24f, .53f)),
-                new Vector3(0, .74f, 0)), _nations.Color(citizen.Nation));
-            _boot.Put(basePose * new Transform3D(Basis.Identity.Scaled(new Vector3(.46f, .44f, .46f)),
-                new Vector3(0, 1.54f, .06f)), state.Officer ? CapTrim : soldier ? Colors.White : String);
+            if (citizen.Unit is { } branch)
+            {
+                var livery = _liveries[citizen.Nation];
+                _mapTroops[(int)branch].Put(basePose, new Color(livery.Coats[citizen.Id % 5],1f), linear:true);
+            }
+            else
+            {
+                _boot.Put(basePose * new Transform3D(Basis.Identity.Scaled(new Vector3(.65f, 1.24f, .53f)),
+                    new Vector3(0, .74f, 0)), _nations.Color(citizen.Nation));
+                _boot.Put(basePose * new Transform3D(Basis.Identity.Scaled(new Vector3(.46f, .44f, .46f)),
+                    new Vector3(0, 1.54f, .06f)), String);
+            }
             return;
         }
         // A slow wind-up, fast downstroke, brief contact and a softer recovery.
@@ -927,14 +939,22 @@ internal sealed partial class UnitView
             new Vector3(shift, 1.03f + bob, .075f * contact - .08f * cut + lunge));
 
         Color banner = _nations.Color(citizen.Nation);
+        var dress = _liveries[citizen.Nation];
+        int pattern = citizen.Id % 5;
         Color cloth = citizen.Unit is null ? banner.Lerp(WorkerCloth[citizen.Id % WorkerCloth.Length], .54f + citizen.Id % 3 * .12f)
-            : banner.Lerp(Uniform, .22f + citizen.Id % 5 * .09f);
+            : dress.Cloth[pattern];
         Color skin = Skin[citizen.Id % Skin.Length];
-        _body.Put(chest, cloth);
+        Color equipment = citizen.Kit?.Equipped == "plated-armour" ? dress.Reinforced : dress.Plate;
+        if (citizen.Unit is { } role)
+            _coats[(int)role].Put(chest, dress.Coats[pattern], equipment, linear:true);
+        else _body.Put(chest, cloth);
         if(citizen.Unit!=null && service!=null)Insignia(citizen,state,chest,banner);
         if (simplified)
         {
-            _head.Put(chest * Offset(0, .59f, .015f), skin);
+            var headPose = chest * Offset(0, .59f, .015f);
+            _head.Put(headPose, skin);
+            if (citizen.Unit is { } basic)
+                _caps[(int)basic].Put(headPose, dress.Coats[pattern], equipment, linear:true);
             var strideOffset = twist * .24f;
             _limb.Put(root * new Transform3D(Basis.Identity.Scaled(new Vector3(.183f, .88f, .185f)),
                 new Vector3(-.14f, .47f, strideOffset)), Trouser);
@@ -974,7 +994,7 @@ internal sealed partial class UnitView
             else if (citizen.Unit == UnitKind.Slinger) DrawSling(chest, state, recoil, out _, out _);
             return;
         }
-        _belt.Put(chest * Offset(0, -.25f, 0), Colors.White);
+        if (citizen.Unit == null) _belt.Put(chest * Offset(0, -.25f, 0), Colors.White);
         float glance = idle * .54f * Mathf.Sin(_time * .91f + citizen.Id) *
             Mathf.SmoothStep(.16f, .78f, Mathf.Sin(_time * 1.31f + citizen.Id * 3));
         var head = chest * new Transform3D(Basis.FromEuler(new Vector3(-lean * .55f + contact * .2f + breath * 3,
@@ -983,7 +1003,7 @@ internal sealed partial class UnitView
         _head.Put(head, skin);
         if (_fine)
         {
-            if (citizen.Unit == UnitKind.Infantry)
+            if (citizen.Unit == UnitKind.Infantry && dress.Age is >= 3 and <= 9)
             {
                 float bend = ClothFlags.ReducedMotion ? 0 : .09f * Mathf.Sin(5 * _time + citizen.Id) + .14f * state.Pace;
                 var crest = new Transform3D(new Basis(Vector3.Right,-bend), new(0,.125f,0));
@@ -992,36 +1012,21 @@ internal sealed partial class UnitView
             else if (citizen.Unit == UnitKind.FlagBearer && !state.Officer) _sash.Put(chest, Colors.White);
             else if (scout) _bedroll.Put(chest, Colors.White);
             else if (Simulation.Firearm(citizen)) _cartridges.Put(chest, Colors.White);
-            else if (citizen.Adult) _bag.Put(chest, Colors.White);
+            else if (citizen.Adult && citizen.Unit == null) _bag.Put(chest, Colors.White);
         }
-        if (citizen.Unit == UnitKind.Infantry)
+        if (citizen.Unit is { } capRole)
+            _caps[(int)capRole].Put(head, dress.Coats[pattern], equipment, linear:true);
+        if (citizen.Unit == UnitKind.Spearman && !state.Officer)
+            _sash.Put(chest, dress.Facing);
+        if (scout || citizen.Unit is UnitKind.Archer or UnitKind.FlagBearer or UnitKind.Slinger)
         {
-            _helmet.Put(head * Offset(0, .125f, 0), Colors.White);
-            _vest.Put(chest, Colors.White);
-        }
-        else if (citizen.Unit == UnitKind.Spearman)
-        {
-            _helmet.Put(head * Offset(0, .125f, 0), CapTrim);
-            if(!state.Officer)_sash.Put(chest, Colors.White);
-        }
-        else if (citizen.Unit is UnitKind.Militia or UnitKind.Clubman)
-        {
-            _hair.Put(head, Hair[citizen.Id % Hair.Length]);
-            if (citizen.Unit == UnitKind.Militia) _cap.Put(head * Offset(0, .125f, 0), banner);
-            else Segment(head, new(0,.06f,0), new(0,.086f,0), .288f, banner.Lightened(.14f));
-        }
-        else if (scout || citizen.Unit is UnitKind.Archer or UnitKind.FlagBearer or UnitKind.Slinger)
-        {
-            if(Simulation.Firearm(citizen))
-                _helmet.Put(head * Offset(0,.125f,0), Colors.White);
-            else _hood.Put(head * Offset(0, .043f, -.024f), banner.Lerp(cloth, .43f).Darkened(.12f));
-            float flutter = ClothFlags.ReducedMotion ? 0 : Mathf.Sin(_time * 6 + citizen.Id) * (.04f + state.Pace * .12f);
+            float flutter = ClothFlags.ReducedMotion ? 0 : .055f * MathF.Sin(_time * 3 + citizen.Id);
             _cloak.Put(chest * new Transform3D(Basis.FromEuler(new(state.Pace * .31f + flutter, -.23f * state.Bank, .065f * sway)), new Vector3(0, .05f, -.02f)),
-                scout ? banner.Darkened(.16f) : cloth.Darkened(.12f));
+                scout ? dress.Mantle : cloth.Darkened(.12f));
             if (citizen.Unit == UnitKind.Archer && !Simulation.RangedKit(citizen))
                 _quiver.Put(chest * new Transform3D(new Basis(Vector3.Forward, -.25f), new Vector3(.18f, -.035f, -.26f)), Colors.White);
         }
-        else
+        else if (citizen.Unit == null)
         {
             _hair.Put(head, Hair[citizen.Id % Hair.Length]);
             if (citizen.Adult && (product == Resource.Food || carrying && citizen.CargoKind == Resource.Food))
@@ -1144,13 +1149,13 @@ internal sealed partial class UnitView
         Vector3 right = new(.34f + .065f * stride, -.40f + bend - .093f*stride, .08f - swingArm);
         if (citizen.Field is {Captor:>=0})
         {
-            Arm(chest,-1,left.Lerp(new(-.38f,.68f,.19f),pose.Surrender),cloth,skin,false,citizen.Unit);
-            Arm(chest,1,right.Lerp(new(.38f,.68f,.19f),pose.Surrender),cloth,skin,false,citizen.Unit);
+            Arm(chest,-1,left.Lerp(new(-.38f,.68f,.19f),pose.Surrender),cloth,skin,false,citizen);
+            Arm(chest,1,right.Lerp(new(.38f,.68f,.19f),pose.Surrender),cloth,skin,false,citizen);
             return;
         }
         if(pose.Loader>.08f)
         {
-            CarryRound(chest,pose,cloth,skin,citizen.Unit);
+            CarryRound(chest,pose,cloth,skin,citizen);
             return;
         }
         bool carrying = !citizen.CartInUse && citizen.Cargo > 0 && !labor && citizen.Unit is null;
@@ -1439,8 +1444,8 @@ internal sealed partial class UnitView
             }
         }
 
-        Arm(chest, -1, left, cloth, skin, fight, citizen.Unit);
-        Arm(chest, 1, right, cloth, skin, fight, citizen.Unit);
+        Arm(chest, -1, left, cloth, skin, fight, citizen);
+        Arm(chest, 1, right, cloth, skin, fight, citizen);
     }
 
     private void MilitiaShield(Transform3D chest, Vector3 hand, Color banner, float block)
@@ -1517,8 +1522,8 @@ internal sealed partial class UnitView
         radius = radius.Lerp(new(.21f,-1,.06f), fold) + Vector3.Back * (1.2f * MathF.Sin(fold * Mathf.Pi));
         var pouch = right + radius.Normalized() * (.48f + .13f * up - .27f * reload);
         var lip = Vector3.Right * .069f;
-        Segment(chest, right, pouch - lip, .024f, String);
-        Segment(chest, right, pouch + lip, .024f, String);
+        Segment(chest, right, pouch - lip, .036f, String);
+        Segment(chest, right, pouch + lip, .036f, String);
         Segment(chest, pouch - lip, pouch + lip, .086f, Hide);
         if (age < CombatView.SlingRelease || age > .68f)
             Segment(chest, pouch, pouch + Vector3.Up * .067f, .103f, Flint);
@@ -1564,16 +1569,22 @@ internal sealed partial class UnitView
         Segment(tool, new(0, 0, 2.01f), new(0, 0, 2.06f), .34f, new Color("#a4aab0"));
     }
 
-    private void Arm(Transform3D chest, int side, Vector3 hand, Color cloth, Color skin, bool fight, UnitKind? role)
+    private void Arm(Transform3D chest, int side, Vector3 hand, Color cloth, Color skin, bool fight, Citizen citizen)
     {
+        var role = citizen.Unit;
         var shoulder = new Vector3(side * .225f, .28f, -.016f);
         Vector3 elbow = Joint(shoulder, hand, new Vector3(side * .77f, -1, fight ? -.40f : .13f), .379f);
         if (_fine)
         {
             var upper = chest * Along(elbow, shoulder);
             _sleeve.Put(upper, cloth);
-            if (role == UnitKind.Infantry) _pauldron.Put(upper, Colors.White);
-            if (role is not null) _vambrace.Put(chest * Along(hand, elbow), Colors.White);
+            if (role is not null)
+            {
+                var dress = _liveries[citizen.Nation];
+                if (role == UnitKind.Infantry || citizen.Kit?.Equipped == "plated-armour")
+                    _pauldron.Put(upper, dress.Steel);
+                _vambrace.Put(chest * Along(hand, elbow), dress.Facing);
+            }
         }
         else Segment(chest, shoulder, elbow, .166f, cloth.Darkened(.08f));
         Segment(chest, elbow, hand, .108f, skin.Darkened(.07f));

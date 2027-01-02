@@ -214,12 +214,14 @@ public sealed partial class Game
         }
         Check("Head",UnitModels.Head(),UnitModels.Head(true));
         Check("Tunic",UnitModels.Tunic(),UnitModels.Tunic(true));
-        Check("Helmet",UnitModels.Helmet(),UnitModels.Helmet(true));
+        foreach (var role in Enum.GetValues<UnitKind>())
+        {
+            Check($"{role} coat", UnitModels.MilitaryCoat(role,false), UnitModels.MilitaryCoat(role,true));
+            Check($"{role} headgear", UnitModels.Headgear(role,false), UnitModels.Headgear(role,true));
+        }
         Check("Hair",UnitModels.Hair(),UnitModels.Hair(true));
         Check("Cap",UnitModels.Cap(),UnitModels.Cap(true));
         Check("Sun hat",UnitModels.SunHat(),UnitModels.SunHat(true));
-        Check("Hood",UnitModels.Hood(),UnitModels.Hood(true));
-        Check("Cuirass",UnitModels.Vest(),UnitModels.Vest(true));
         Check("Sleeve",UnitModels.Sleeve(),UnitModels.Sleeve(true));
         Check("Gaiter",UnitModels.Gaiter(),UnitModels.Gaiter(true));
         Check("Boot",UnitModels.Footwear(),UnitModels.Footwear(true));

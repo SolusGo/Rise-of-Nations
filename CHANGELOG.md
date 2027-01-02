@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.18.18 · Military uniforms
+
+* Infantry, archers, scouts, flag bearers, militia, spearmen, slingers and clubmen have distinct coats, headgear and map silhouettes.
+* All 16 ages change tailoring and armour finishes. Government traditions shape collars, shoulders, hems and trim. Each government has its own stud pattern on the back panel.
+* Formations use lightweight models at distance. Mounted troops, special weapons, standards, officers and siege crews keep their equipment and animations.
+* Existing armies change appearance when you load a campaign. The save format stays at 31.
+
 ## 0.18.17 · Storage priorities
 
 * Select a completed store and open **Storage** to set Critical, High, Normal, Low or Disabled and choose which resources it accepts. Automatic workers can change destination on the way back from a harvest.

@@ -2062,6 +2062,13 @@ public sealed partial class Game : Node
         string campaignPath = ProjectSettings.GlobalizePath($"user://campaign-smoke-{Guid.NewGuid():N}.json");
         try
         {
+            if (OS.GetCmdlineUserArgs().Contains("--uniform-check"))
+            {
+                VerifyMilitaryDress();
+                await DrainTestAudio();
+                GetTree().Quit();
+                return;
+            }
             if (OS.GetCmdlineUserArgs().Contains("--storage-check"))
             {
                 VerifyStorage();
@@ -2452,6 +2459,7 @@ public sealed partial class Game : Node
             ShowIndustry();
             Press(_overlay!, "Return to campaign");
             VerifyWorkerAnimation();
+            VerifyMilitaryDress();
             VerifyCombat();
             await VerifyRailInput();
             var backlog = Simulation.New(_rules, DefaultSeed);
@@ -3629,6 +3637,7 @@ public sealed partial class Game : Node
                 if (!args.Contains("--motion"))
                     for (int i = 0; i < 8; i++) CombatFrame(1 / 30f);
             }
+            if (args.Contains("--uniform-check")) StageRegiments(args);
             if (args.Contains("--march")) actors = StageMarch();
             if (OS.GetCmdlineUserArgs().Contains("--work-detail"))
             {

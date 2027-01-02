@@ -56,7 +56,7 @@ internal static partial class UnitModels
         {
             float y=-.06f+i*.214f, r=.111f+i*.009f;
             Shell(s,8,[new(y,r,r+.009f,Value:.78f),new(y+.177f,r+.003f,r+.011f),
-                new(y+.251f,r-.012f,r,Value:.76f)],Steel.Lightened(.16f));
+                new(y+.251f,r-.012f,r,Value:.76f)],Colors.White);
         }
         Shell(s,8,[new(.53f,.131f,.135f),new(.68f,.104f,.108f),new(.78f,.047f,.053f)],Iron,crown:true);
         Shell(s,8,[new(-.092f,.117f,.124f),new(-.012f,.117f,.124f)],Brass);

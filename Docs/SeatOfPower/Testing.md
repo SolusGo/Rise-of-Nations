@@ -69,6 +69,44 @@ $report | Set-Content -Encoding utf8 Docs/SeatOfPower/Coverage.csv
 
 Use the Windows Desktop preset in the existing Godot .NET 4.4.1 editor. In an isolated staging directory include the same Core, View, Data, Audio, scenes and resource imports as the original project. Keep development packages in new versioned locations. Keep the original export template directory available to the editor. Run the resulting console executable with a disposable profile for `--headless --audio-driver Dummy -- --smoke`. Check its log for both a success message and errors. A package must include the console and graphical executables, pack, Sovereign.dll, GodotSharp.dll, coreclr.dll and runtime settings. Match exported input hashes against working sources. The C# compiler can fail while the exporter still produces a pack and executable. Do not rely on export exit status alone.
 
+## 0.18.18 Windows release
+
+[Play 0.18.18](../../Play%20SOVEREIGN%200.18.18.cmd) uses the standard campaign library. [Military uniforms](Playing.md#military-uniforms) are drawn from data already in version 31 saves.
+
+Godot 4.4.1 .NET exported the Windows x64 build from 1,863 matching inputs. The pack contains 1,472 resources. The checks compared the three JSON files, four shaders and 18 music streams to the staged assets. All 189 files extracted to `.tools/seat-01818-final` matched the export byte for byte.
+
+| File | SHA-256 |
+| --- | --- |
+| SOVEREIGN-0.18.18-Windows-x64.zip | `7D67EC9808EF6ED47D23A4758BF9F7A19645609D488DADF5EFB9F9C58368BB52` |
+| SOVEREIGN.exe | `00B78800DEF67EFEBF60AA3CDFB52C9F8D2DF89E5AD6096E95D7F8AA8A06606F` |
+| SOVEREIGN.pck | `3D80259CBCB333E2378D45F699DEBB74BAFEE24520C54A98640101ADD1D58134` |
+| Sovereign.dll | `7594D8B06CA7423E760514882917042D9ADB4226E10F87A0804171E9CCC91354` |
+
+### Uniforms and campaign continuity
+
+* `--smoke --uniform-check` compared all eight roles at map, normal and close detail. It checked 765 government patterns across 16 ages, a mid-game change of government and age, the classic campaign fallback and identical save data before and after drawing. Close coats and headgear used at most 736 and 316 triangles respectively. Map models used at most 56 triangles.
+* `--smoke --scenery-check` exercised all four detail levels. The four packed formation rigs retained 452 vertices and 632 triangles combined. `--smoke --input-only` verified the pose buffers and command path with 4,781 visible soldiers.
+* `--render-check --uniform-check --showcase --era=3 --dress-government=Monarchy` produced the [Bronze Age lineup](../Graphics/regiments-bronze.jpg). Compare the [Space Age lineup](../Graphics/regiments-space.jpg) using `--era=15 --dress-government=Directorate`.
+* `--render-check --command-check --field-uniforms` exercised mounted reaction, special weapons, officers, a shield transition, signals, gun loading, projectiles and pause. It verified unchanged simulation data and complete effects cleanup without moving the desktop pointer.
+* `Tests/Measure-MilitaryCarryover.ps1` made four 0.18.17 campaigns with all eight roles, a veteran infantryman and a mounted scout. Two late campaigns also used plated armour. Saves from both releases matched byte for byte after loading and again after saving, reloading and advancing five seconds. Coverage included classic campaigns and ages 3, 9 and 16. The installed Windows renderer then loaded each legacy save, ran at 4× for at least 160 ticks and completed a camera path with no synthetic input left pending.
+* `Tests/Measure-SeatCarryover.ps1 -From 0.18.17 -To 0.18.18` verified orders, stocks and the following day in four campaigns. `Tests/Measure-NationLibrary.ps1 -Build 0.18.18` checked the shared nation library. The installed build also passed `--smoke --storage-check`. In both inventory modes an old delivery was redirected, saved and reloaded, and the worker delivered seven wood exactly once.
+* The complete Windows `--smoke` suite passed, including all 748 district registers, saved campaigns, combat, formation controls, worker animation and demolition.
+
+### Windows battle comparison
+
+These runs used the same Radeon RX 5700 XT, 1440×900 window, High preset, VSync off and a 60 FPS limit. The game ran two 2,500-soldier armies at 4× with synthetic pointer events. The camera path ran for 14 seconds and the battle with 300 soldiers selected for 22 seconds. Input time measures synthetic input to the committed draw. It excludes physical mouse and display latency.
+
+| Scenario | Build | FPS | 4× speed | Frame p95 | Slowest frame | Input p95 | Peak draw calls |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Zoom | 0.18.17 A | 59.94 | 3.99× | 16.75 ms | 38.71 ms | 20.93 ms | 1,370 |
+| Zoom | 0.18.17 B | 59.95 | 3.99× | 16.73 ms | 42.52 ms | 11.10 ms | 1,370 |
+| Zoom | 0.18.18 release | 59.94 | 3.99× | 16.72 ms | 38.59 ms | 18.01 ms | 1,388 |
+| Battle | 0.18.17 A | 59.98 | 3.99× | 18.84 ms | 37.46 ms | 21.54 ms | 1,141 |
+| Battle | 0.18.17 B | 60.01 | 3.99× | 18.10 ms | 29.22 ms | 6.96 ms | 1,138 |
+| Battle | 0.18.18 release | 60.01 | 3.99× | 17.68 ms | 27.97 ms | 7.02 ms | 1,152 |
+
+The table compares two reference runs with the final export. Both release scenarios reached 5,005 visible people and finished with no pending input. More distinct silhouettes added up to 18 peak draw calls in these comparisons. Frame rates stayed near the cap. Timing varies with background load and the cap limits what can be inferred about unused GPU capacity. An earlier 0.18.17 run during development averaged 50 FPS on the camera path and 41 FPS in battle.
+
 ## 0.18.17 Windows release
 
 [Play SOVEREIGN](../../Play%20SOVEREIGN.cmd) and [Play 0.18.17](../../Play%20SOVEREIGN%200.18.17.cmd) use the standard campaign library and save format 31. [Storage guide](Playing.md#storage-priority)
